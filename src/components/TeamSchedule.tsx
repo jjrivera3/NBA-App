@@ -21,7 +21,7 @@ import GameSchedule from "../entities/GameSchedule";
 import useGetGameID from "../hooks/useGetGameId";
 import useNextGame from "../hooks/useNextGame";
 import useTeamColor from "../hooks/useTeamColor";
-import useTeamDetails from "../hooks/useTeamDetails";
+import getTeamDetails from "../hooks/useTeamDetails";
 import useTeamInfo from "../hooks/useTeamInfo";
 import useTeamScheduleScores from "../hooks/useTeamScheduleScores";
 import { formatDate } from "../utils/teamHelper";
@@ -29,6 +29,7 @@ import TeamHeading from "./TeamHeading";
 import UpcomingGame from "./UpcomingGame";
 import TeamHeadingSkeleton from "./skeletons/TeamHeadSkeleton";
 import UpcomingGameSkeleton from "./skeletons/UpcomingGameSkeleton";
+import { seasonLabel } from "../utils/season";
 
 type ScheduleScore = {
   gameID: string;
@@ -80,11 +81,9 @@ const TeamSchedule = () => {
     (team) => team.abbreviation === selectedAbv?.abbreviation
   );
 
-  // Conditional hook call based on adjustedTeamAbv1
+  // The hook does nothing until it has a team (enabled: !!teamAbv).
   const { data: scheduleScoresData, isLoading: isScheduleLoading } =
-    adjustedTeamAbv1
-      ? useTeamScheduleScores(adjustedTeamAbv1)
-      : ({ data: null, isLoading: false } as const);
+    useTeamScheduleScores(adjustedTeamAbv1 ?? "");
 
   // Guard against string | undefined and avoid never[] by typing the fallback
   const rawSchedule = scheduleScoresData?.body?.schedule;
@@ -98,10 +97,7 @@ const TeamSchedule = () => {
       )
     : undefined;
 
-  const { data: gameIdData } = useGetGameID(matchingTeam?.teamId, "2025", {
-    refetchOnWindowFocus: false,
-    staleTime: 10 * 60 * 1000,
-  });
+  const { data: gameIdData } = useGetGameID(matchingTeam?.teamId);
 
   const espnLogo1 =
     selectedTeam?.teamID === "29" ? Utah_Jazz : selectedTeam?.espnLogo1;
@@ -114,7 +110,7 @@ const TeamSchedule = () => {
     selectedTeam && nextGame && selectedTeam.teamID === nextGame?.teamIDHome;
   const opponentId = isHomeTeam ? nextGame?.teamIDAway : nextGame?.teamIDHome;
 
-  const opponentDetails = useTeamDetails(opponentId ?? null);
+  const opponentDetails = getTeamDetails(opponentId ?? null);
   const { logoImage: opponentLogo, abbrev: opponentAbbrev } =
     opponentDetails || {};
   const nextGameDate = nextGame ? formatDate(nextGame.gameDate) : "";
@@ -158,7 +154,7 @@ const TeamSchedule = () => {
                 color="white"
                 mb={5}
               >
-                2024-2025 Season Schedule
+                {seasonLabel(undefined, true)} Season Schedule
               </Text>
               {isMobile ? (
                 <Box>
@@ -171,7 +167,7 @@ const TeamSchedule = () => {
                         const opponentId = isHomeGame
                           ? game.teamIDAway
                           : game.teamIDHome;
-                        const opponentDetails = useTeamDetails(
+                        const opponentDetails = getTeamDetails(
                           opponentId ?? null
                         );
                         const {
@@ -341,7 +337,7 @@ const TeamSchedule = () => {
                           const opponentId = isHomeGame
                             ? game.teamIDAway
                             : game.teamIDHome;
-                          const opponentDetails = useTeamDetails(
+                          const opponentDetails = getTeamDetails(
                             opponentId ?? null
                           );
                           const {

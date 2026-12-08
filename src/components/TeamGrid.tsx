@@ -13,6 +13,7 @@ import TeamHeadingSkeleton from "./skeletons/TeamHeadSkeleton";
 import { useTeamStore } from "../useTeamStore";
 import { useEffect } from "react";
 import TeamGridProps from "../entities/TeamGriptProps";
+import Player from "../entities/Player";
 
 const TeamGrid = ({ teamAbv }: TeamGridProps) => {
   const lowercasedTeamAbv = teamAbv.toLowerCase();
@@ -45,7 +46,9 @@ const TeamGrid = ({ teamAbv }: TeamGridProps) => {
     selectedTeam = teamInfo.body; // Adjust this based on your actual data structure
   }
 
-  const roster = selectedTeam?.Roster ? Object.values(selectedTeam.Roster) : [];
+  const roster = selectedTeam?.Roster
+    ? (Object.values(selectedTeam.Roster) as Player[])
+    : [];
 
   const playersWithRatings = usePlayerRatingsMap(roster);
   const sortedPlayers = useSortedPlayers(playersWithRatings);

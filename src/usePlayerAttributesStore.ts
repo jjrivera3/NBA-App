@@ -1,49 +1,11 @@
 // src/stores/usePlayerAttributesStore.ts
 import { create } from "zustand";
 import { mountStoreDevtool } from "simple-zustand-devtools";
+import Ratings from "./entities/Ratings";
 
 interface PlayerAttributesState {
   firstColor: string | null;
-  playerRating: {
-    name: any;
-    slug?: string;
-    overallAttribute: any;
-    closeShot: number;
-    midRangeShot: number;
-    threePointShot: number;
-    freeThrow: number;
-    shotIQ: number;
-    offensiveConsistency: number;
-    speed: number;
-    agility: number;
-    strength: number;
-    vertical: number;
-    stamina: number;
-    hustle: number;
-    overallDurability: number;
-    layup: number;
-    standingDunk: number;
-    drivingDunk: number;
-    postHook: number;
-    postFade: number;
-    postControl: number;
-    drawFoul: number;
-    hands: number;
-    passAccuracy: number;
-    ballHandle: number;
-    speedWithBall: number;
-    passIQ: number;
-    passVision: number;
-    interiorDefense: number;
-    perimeterDefense: number;
-    steal: number;
-    block: number;
-    helpDefenseIQ: number;
-    passPerception: number;
-    defensiveConsistency: number;
-    offensiveRebound: number;
-    defensiveRebound: number;
-  } | null;
+  playerRating: Ratings | null;
   averages: {
     insideScoringAverage: number;
     outsideScoringAverage: number;
@@ -52,7 +14,7 @@ interface PlayerAttributesState {
     playmakingAverage: number;
     defenseAverage: number;
   } | null;
-  setPlayerRating: (rating: any) => void;
+  setPlayerRating: (rating: Ratings) => void;
   setFirstColor: (color: string) => void;
 }
 

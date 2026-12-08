@@ -1,13 +1,15 @@
-import { Box, Flex, Image, Text, VStack } from "@chakra-ui/react";
+import { Box, Flex, Image, ResponsiveValue, Text, VStack } from "@chakra-ui/react";
+import { Property } from "csstype";
+import { TeamWithLeaders } from "../../entities/GameEvent";
 import React from "react";
 
 const TopPerformers: React.FC<{
-  awayTeam: any;
-  homeTeam: any;
-  getTopPerformerDisplayValue: any;
-  display?: any; // Add display prop as optional
+  awayTeam: TeamWithLeaders;
+  homeTeam: TeamWithLeaders;
+  getTopPerformerDisplayValue: (team: TeamWithLeaders | undefined) => string;
+  display?: ResponsiveValue<Property.Display>;
 }> = ({ awayTeam, homeTeam, getTopPerformerDisplayValue, display }) => {
-  const getRatingLeader = (team: any) => {
+  const getRatingLeader = (team: TeamWithLeaders | undefined) => {
     return team?.leaders?.find(
       (leader: { name: string }) => leader.name === "rating"
     )?.leaders?.[0];

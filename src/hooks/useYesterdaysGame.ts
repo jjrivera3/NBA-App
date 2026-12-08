@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import APIClient from "../services/nba-api-client";
+import GameData from "../entities/GameData";
 import { scoreboardTopic, useLiveTopic } from "./useLiveTopic";
 
 interface TodaysGameParams {
@@ -7,12 +8,6 @@ interface TodaysGameParams {
   month: string;
   day: string;
   limit: string;
-  events?: Array<any>;
-}
-
-interface GameData {
-  events?: Array<any>; // Replace `any` with the actual structure of your events
-  // Add other properties from the structure if necessary
 }
 
 const useYesterdaysTodaysGame = (

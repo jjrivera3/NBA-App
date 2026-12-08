@@ -1,3 +1,5 @@
+import Ratings from "../entities/Ratings";
+
 export interface ScoringAverages {
   insideScoring: number;
   outsideScoring: number;
@@ -12,7 +14,7 @@ export const calculateAverage = (attributes: number[]): number => {
   );
 };
 
-export const calculateScoringAverages = (rating: any) => {
+export const calculateScoringAverages = (rating: Partial<Ratings>) => {
   return {
     insideScoring: calculateAverage([
       rating.layup || 0,

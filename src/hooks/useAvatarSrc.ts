@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import playerAvatar from "../assets/player_avatar.png";
 
-const useAvatarSrc = (player: { espnID: any } | null) => {
+const useAvatarSrc = (player: { espnID?: string } | null) => {
   const [avatarSrc, setAvatarSrc] = useState(playerAvatar); // Default avatar
 
   useEffect(() => {

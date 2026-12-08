@@ -1,10 +1,12 @@
+import Ratings from "../entities/Ratings";
+
 export const calculateAverage = (attributes: number[]): number =>
   Math.round(
     attributes.reduce((acc, curr) => acc + curr, 0) / attributes.length
   );
 
 export const calculateInsideScoringAverage = (
-  playerRating: any
+  playerRating: Partial<Ratings> | null
 ): number | null =>
   playerRating
     ? calculateAverage([
@@ -20,7 +22,7 @@ export const calculateInsideScoringAverage = (
     : null;
 
 export const calculateOutsideScoringAverage = (
-  playerRating: any
+  playerRating: Partial<Ratings> | null
 ): number | null =>
   playerRating
     ? calculateAverage([
@@ -33,7 +35,7 @@ export const calculateOutsideScoringAverage = (
       ])
     : null;
 
-export const calculateReboundingAverage = (playerRating: any): number | null =>
+export const calculateReboundingAverage = (playerRating: Partial<Ratings> | null): number | null =>
   playerRating
     ? calculateAverage([
         playerRating.offensiveRebound || 0,
@@ -41,7 +43,7 @@ export const calculateReboundingAverage = (playerRating: any): number | null =>
       ])
     : null;
 
-export const calculateAthleticismAverage = (playerRating: any): number | null =>
+export const calculateAthleticismAverage = (playerRating: Partial<Ratings> | null): number | null =>
   playerRating
     ? calculateAverage([
         playerRating.speed || 0,
@@ -54,7 +56,7 @@ export const calculateAthleticismAverage = (playerRating: any): number | null =>
       ])
     : null;
 
-export const calculateDefenseAverage = (playerRating: any): number | null =>
+export const calculateDefenseAverage = (playerRating: Partial<Ratings> | null): number | null =>
   playerRating
     ? calculateAverage([
         playerRating.interiorDefense || 0,

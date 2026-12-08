@@ -14,6 +14,7 @@ import {
   useBreakpointValue,
 } from "@chakra-ui/react";
 import Player from "../entities/Player";
+import Ratings from "../entities/Ratings";
 import playerAvatar from "../assets/player_avatar.png";
 import { Link } from "react-router-dom";
 import { svgString } from "../services/svgString";
@@ -24,7 +25,7 @@ import { Property } from "csstype"; // Import for type safety
 interface Props {
   player: Player;
   firstColor: string;
-  playerRating: any;
+  playerRating?: Ratings | null;
 }
 
 const ComparePlayerCard = ({ player, firstColor, playerRating }: Props) => {
@@ -55,7 +56,7 @@ const ComparePlayerCard = ({ player, firstColor, playerRating }: Props) => {
     }
   }, [player]);
 
-  const playerOverallRating = playerRating.overallAttribute ?? 0;
+  const playerOverallRating = playerRating?.overallAttribute ?? 0;
 
   const teamAbbreviation = player.team === "GS" ? "GSW" : player.team;
   const playerProfileUrl = `/${teamAbbreviation

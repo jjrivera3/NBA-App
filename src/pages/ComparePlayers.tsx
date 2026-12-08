@@ -6,12 +6,15 @@ import AttributeComparison from "../components/AttributeComparison"; // Import t
 import { calculateScoringAverages } from "../utils/playerRatingUtilty";
 import ComparePlayerStats from "../components/ComparePlayerStats";
 import { useBreakpointValue } from "@chakra-ui/react";
+import { seasonLabel } from "../utils/season";
+import Player from "../entities/Player";
+import Ratings from "../entities/Ratings";
 
 const ComparePlayers = () => {
-  const [player1, setPlayer1] = useState<any | null>(null);
-  const [player2, setPlayer2] = useState<any | null>(null);
-  const [rating1, setRating1] = useState<any | null>(null);
-  const [rating2, setRating2] = useState<any | null>(null);
+  const [player1, setPlayer1] = useState<Player | null>(null);
+  const [player2, setPlayer2] = useState<Player | null>(null);
+  const [rating1, setRating1] = useState<Ratings | null>(null);
+  const [rating2, setRating2] = useState<Ratings | null>(null);
 
   const areBothPlayersSelected =
     player1 !== null &&
@@ -27,12 +30,12 @@ const ComparePlayers = () => {
     return "#900";
   };
 
-  const handlePlayer1Select = (player: any, rating: any) => {
+  const handlePlayer1Select = (player: Player, rating: Ratings) => {
     setPlayer1(player);
     setRating1(rating);
   };
 
-  const handlePlayer2Select = (player: any, rating: any) => {
+  const handlePlayer2Select = (player: Player, rating: Ratings) => {
     setPlayer2(player);
     setRating2(rating);
   };
@@ -130,7 +133,7 @@ const ComparePlayers = () => {
                 mb={3}
                 color="#f8991d"
               >
-                2024-2025 Stats
+                {seasonLabel(undefined, true)} Stats
               </Text>
               <Box border="1px solid #636363" borderRadius="md">
                 <ComparePlayerStats

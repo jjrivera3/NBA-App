@@ -1,5 +1,5 @@
 import { Box, Flex, Text, VStack } from "@chakra-ui/react";
-import GameEvent from "../../entities/GameEvent";
+import GameEvent, { Competitor, TeamWithLeaders } from "../../entities/GameEvent";
 import ScoreboardScoreCardSkeleton from "../skeletons/ScoreboardScoreCardSkeleton";
 import ScheduledGameDetails from "./ScheduledGameDetails";
 import ScoreboardScoreCard from "./ScoreboardScoreCard";
@@ -9,8 +9,8 @@ import ScoreboardGameCardScheduled from "./ScheduledGameCard";
 interface GameEventsProps {
   events: GameEvent[];
   isLoading: boolean;
-  error: any;
-  getTopPerformerDisplayValue: (team: any) => string;
+  error: unknown;
+  getTopPerformerDisplayValue: (team: TeamWithLeaders | undefined) => string;
   selectedDate: string;
 }
 
@@ -61,7 +61,7 @@ const GameEvents: React.FC<GameEventsProps> = ({
             competition.status.type.name === "STATUS_SCHEDULED";
 
           // Helper function to get team record
-          const getRecordSummary = (team: any) => {
+          const getRecordSummary = (team: Competitor | undefined) => {
             const overallRecord = team?.records?.find(
               (record: { name: string }) => record.name === "overall"
             );
@@ -184,7 +184,7 @@ const GameEvents: React.FC<GameEventsProps> = ({
                       competition.tickets?.[0]?.numberAvailable ?? 0,
                     links:
                       competition.tickets?.[0]?.links.map(
-                        (link: { href: any }) => link.href
+                        (link) => link.href
                       ) ?? [],
                   }}
                 />

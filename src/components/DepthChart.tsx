@@ -1,6 +1,5 @@
 import { Box, Text, VStack, Flex } from "@chakra-ui/react";
 import { useParams } from "react-router-dom";
-import { useEffect } from "react";
 import { lighten } from "polished";
 import nbaTeams from "../data/nbateams";
 import useDepthChart from "../hooks/useDepthChart";
@@ -27,19 +26,7 @@ const positionNames = {
 const DepthChart = () => {
   const { teamAbv } = useParams<{ teamAbv: string }>();
 
-  useEffect(() => {
-    if (teamAbv) {
-      console.log("Team Abbreviation:", teamAbv);
-    } else {
-      console.warn("teamAbv is undefined");
-    }
-  }, [teamAbv]);
-
-  if (!teamAbv) {
-    return <Text color="white">Invalid team or team not found.</Text>;
-  }
-
-  const lowercasedTeamAbv = teamAbv.toLowerCase();
+  const lowercasedTeamAbv = teamAbv?.toLowerCase();
   const selectedAbv = nbaTeams.find(
     (team) => team.info.abbrev.toLowerCase() === lowercasedTeamAbv
   );
@@ -62,10 +49,7 @@ const DepthChart = () => {
     ? lighten(lightValue, teamColor)
     : "#cccccc";
 
-  console.log(teamColor);
-
   // Find the selected team in the depth chart data
-  // @ts-ignore
   const selectedTeam = depthChart?.body?.find((team) => team.teamID === teamId);
   const teamDepthChart = selectedTeam?.depthChart;
 
@@ -73,13 +57,16 @@ const DepthChart = () => {
   const depths = ["Starter", "2nd", "3rd", "4th", "5th"];
 
   // Safely accessing selectedTeamInfo and its properties
-  //@ts-ignore
-  const selectedTeamInfo = teamInfo?.body?.find(
-    (team: { teamID: string | null }) => team.teamID === teamId
-  );
+  const selectedTeamInfo = Array.isArray(teamInfo?.body)
+    ? teamInfo.body.find((team: { teamID: string | null }) => team.teamID === teamId)
+    : undefined;
 
   // Combine loading states for both `teamInfo` and `depthChart`
   const isLoading = isTeamInfoLoading || isDepthChartLoading;
+
+  if (!teamAbv) {
+    return <Text color="white">Invalid team or team not found.</Text>;
+  }
 
   if (isLoading) {
     return (

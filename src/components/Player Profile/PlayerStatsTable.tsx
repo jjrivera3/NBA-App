@@ -40,6 +40,14 @@ const statKeys: StatKeys[] = [
 ];
 
 const StatsTable = ({ stats, nbateams }: StatsTableProps) => {
+  const totalGamesPlayed = stats.reduce((total, stat) => {
+    return stat.season !== "Career" ? total + Number(stat.gamesPlayed) : total;
+  }, 0);
+
+  const totalGamesStarted = stats.reduce((total, stat) => {
+    return stat.season !== "Career" ? total + Number(stat.gamesStarted) : total;
+  }, 0);
+
   useEffect(() => {
     const table = $("#statsTable").DataTable({
       paging: false,
@@ -47,9 +55,9 @@ const StatsTable = ({ stats, nbateams }: StatsTableProps) => {
       lengthChange: false,
       order: [[0, "asc"]],
       info: false,
-      //@ts-ignore
       columnDefs: statKeys.map((_, index) => ({
-        orderSequence: ["desc", "asc", null],
+        // "" = back to the original order (DataTables 2)
+        orderSequence: ["desc", "asc", ""],
         targets: index + 2,
       })),
       select: true,
@@ -57,7 +65,7 @@ const StatsTable = ({ stats, nbateams }: StatsTableProps) => {
         // Set the background color for alternate rows (optional)
         $(row).css("background-color", index % 2 === 0 ? "#2b2b2b" : "#202020");
 
-        const dataArray = _data as any[];
+        const dataArray = _data as string[];
 
         // Access the second element safely
         const teamAbbrev = dataArray[1]; // The second column in the row is the team abbreviation
@@ -147,15 +155,7 @@ const StatsTable = ({ stats, nbateams }: StatsTableProps) => {
     return () => {
       table.destroy();
     };
-  }, [stats, nbateams]); // Re-run effect on stats or nbateams change
-
-  const totalGamesPlayed = stats.reduce((total, stat) => {
-    return stat.season !== "Career" ? total + Number(stat.gamesPlayed) : total;
-  }, 0);
-
-  const totalGamesStarted = stats.reduce((total, stat) => {
-    return stat.season !== "Career" ? total + Number(stat.gamesStarted) : total;
-  }, 0);
+  }, [stats, nbateams, totalGamesPlayed, totalGamesStarted]);
 
   const lastStat = stats[stats.length - 1];
 

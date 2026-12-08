@@ -46,9 +46,25 @@ export function fetchScoreboard(date: string) {
 export async function fetchBoxScore(gameId: string) {
   const summary = (await get("nbasummary", { id: gameId })) as {
     boxScore?: { players?: unknown[] };
+    header?: {
+      competitions?: {
+        date: string;
+        status: { type: { name: string; state: string; shortDetail: string } };
+      }[];
+    };
   };
   if (!summary.boxScore?.players?.length) {
     throw new Error(`Box score ${gameId}: not available yet`);
   }
-  return { ...summary.boxScore, id: gameId };
+  // Same shape as the frontend's useBoxScore (src/hooks/useBoxScore.ts).
+  const competition = summary.header?.competitions?.[0];
+  const game = competition && {
+    date: competition.date,
+    status: {
+      name: competition.status.type.name,
+      state: competition.status.type.state,
+      shortDetail: competition.status.type.shortDetail,
+    },
+  };
+  return { ...summary.boxScore, id: gameId, game };
 }

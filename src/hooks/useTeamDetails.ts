@@ -1,7 +1,9 @@
 // src/hooks/useTeamDetails.ts
 import nbaTeams from "../data/nbateams";
 
-const useTeamDetails = (teamId: string | null) => {
+// A plain lookup in the local team data (no React state), so it can be called
+// anywhere, including inside loops.
+const getTeamDetails = (teamId: string | null) => {
   if (!teamId) return null;
 
   const team = nbaTeams.find((t) => t.teamId === teamId);
@@ -17,4 +19,4 @@ const useTeamDetails = (teamId: string | null) => {
   return null;
 };
 
-export default useTeamDetails;
+export default getTeamDetails;

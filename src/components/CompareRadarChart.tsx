@@ -9,11 +9,25 @@ import {
   calculateOutsideScoringAverage,
   calculateReboundingAverage,
 } from "../utils/playerRatingUtils";
-import { Chart } from "chart.js";
+import {
+  Chart,
+  Filler,
+  Legend,
+  LineElement,
+  PointElement,
+  RadialLinearScale,
+  Tooltip,
+  TooltipItem,
+} from "chart.js";
+import Ratings from "../entities/Ratings";
+
+// Register what this chart needs here: since pages are code-split, the
+// player page's chart (which used to register these) may never have loaded.
+Chart.register(RadialLinearScale, PointElement, LineElement, Filler, Tooltip, Legend);
 
 interface PlayerRadarChartProps {
-  player1: any;
-  player2: any;
+  player1: Ratings;
+  player2: Ratings;
 }
 
 const CompareRadarChart: React.FC<PlayerRadarChartProps> = ({
@@ -130,7 +144,7 @@ const CompareRadarChart: React.FC<PlayerRadarChartProps> = ({
         titleFont: { size: 14 },
         bodyFont: { size: 14 },
         callbacks: {
-          label: (context: any) =>
+          label: (context: TooltipItem<"radar">) =>
             `${context.dataset.label}: ${context.parsed.r}`,
         },
       },

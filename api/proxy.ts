@@ -15,7 +15,20 @@ const ALLOWED_HOSTS = new Set([
   "tank01-fantasy-stats.p.rapidapi.com",
 ]);
 
-export default async function handler(req: any, res: any) {
+// The parts of Vercel's request/response objects this handler uses.
+interface Req {
+  headers: Record<string, string | string[] | undefined>;
+  method?: string;
+  url?: string;
+}
+interface Res {
+  status(code: number): Res;
+  setHeader(name: string, value: string): unknown;
+  json(body: unknown): void;
+  send(body: string): void;
+}
+
+export default async function handler(req: Req, res: Res) {
   const host = req.headers["x-rapidapi-host"];
 
   if (typeof host !== "string" || !ALLOWED_HOSTS.has(host)) {
@@ -31,7 +44,7 @@ export default async function handler(req: any, res: any) {
 
   // The upstream path arrives in the `path` query param (from the vercel.json
   // rewrite); every other query param is the real upstream query string.
-  const parsed = new URL(req.url, "http://internal");
+  const parsed = new URL(req.url ?? "/", "http://internal");
   let path = parsed.searchParams.getAll("path").join("/");
   parsed.searchParams.delete("path");
 

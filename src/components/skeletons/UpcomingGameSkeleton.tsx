@@ -13,6 +13,7 @@ import {
   Td,
   useBreakpointValue,
 } from "@chakra-ui/react";
+import { seasonLabel } from "../../utils/season";
 
 const UpcomingGameSkeleton: React.FC = () => {
   const isMobile = useBreakpointValue({ base: true, md: false });
@@ -70,7 +71,7 @@ const UpcomingGameSkeleton: React.FC = () => {
           color="white"
           mb={5}
         >
-          2024-2025 Season Schedule
+          {seasonLabel(undefined, true)} Season Schedule
         </Text>
 
         {isMobile ? (

@@ -1,5 +1,6 @@
 import { Box, Flex, Image, Text, VStack } from "@chakra-ui/react";
 import React from "react";
+import { GameOdds } from "../../entities/GameEvent";
 
 interface GameProps {
   game: {
@@ -16,10 +17,7 @@ interface GameProps {
     shortDetail: string;
     gameDateFormatted: string;
     time: string;
-    odds?: {
-      details: string;
-      overUnder: string;
-    } | null;
+    odds?: GameOdds | null;
   };
 }
 

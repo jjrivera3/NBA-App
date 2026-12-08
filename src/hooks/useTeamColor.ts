@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import nbaTeams from "../data/nbateams";
 
-const useTeamColor = (selectedTeamId: string | null) => {
+const useTeamColor = (selectedTeamId: string | null | undefined) => {
   return useMemo(() => {
     if (!selectedTeamId) return null;
 

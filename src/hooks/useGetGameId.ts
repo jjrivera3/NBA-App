@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
+import { currentSeasonYear } from "../utils/season";
 
-const useGetGameID = (teamId: any, season = "2025", _options = {}) => {
+const useGetGameID = (teamId: string | undefined, season = String(currentSeasonYear())) => {
   return useQuery({
-    queryKey: ["gameData", teamId],
+    queryKey: ["gameData", teamId, season],
     queryFn: async () => {
       if (!teamId) throw new Error("teamId is required");
 
@@ -23,10 +24,8 @@ const useGetGameID = (teamId: any, season = "2025", _options = {}) => {
       return response.data;
     },
     enabled: !!teamId, // Only run if teamId is provided
-    // refetchOnWindowFocus: options.refetchOnWindowFocus ?? false,
-    // refetchInterval: options.refetchInterval ?? false,
-    // staleTime: options.staleTime ?? 10 * 60 * 1000,
-    // keepPreviousData: true,
+    staleTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
   });
 };
 

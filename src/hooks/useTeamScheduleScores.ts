@@ -1,18 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
 import APIClient from "../services/fantasy-stats-api-client";
+import { currentSeasonYear } from "../utils/season";
 
 const useTeamScheduleScores = (teamAbv1: string) => {
   const apiClient = new APIClient("/getNBATeamSchedule");
+  const season = String(currentSeasonYear());
 
   return useQuery({
-    queryKey: ["teamScheduleResults", teamAbv1],
+    queryKey: ["teamScheduleResults", teamAbv1, season],
     queryFn: async () => {
       if (!teamAbv1) {
         throw new Error("No teamID provided"); // Handle case when teamId is null
       }
       const params = {
         teamAbv: teamAbv1,
-        season: "2025", // Use the desired season here
+        season,
       };
       const data = await apiClient.getAll({ params });
       return data;

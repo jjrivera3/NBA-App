@@ -5,17 +5,12 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import useTodaysGame from "../../hooks/useTodaysGame";
 import DateNavigation from "./DateNavigation";
 import GameEvents from "./GameEvents";
+import GameEvent, { TeamWithLeaders } from "../../entities/GameEvent";
 
 interface GameData {
   events: GameEvent[];
 }
 
-interface GameEvent {
-  id: string;
-  date: string;
-  competitions: any[];
-  selectedDate: string;
-}
 
 const Scoreboard: React.FC = () => {
   const location = useLocation();
@@ -63,7 +58,7 @@ const Scoreboard: React.FC = () => {
     }
   }, [location.state?.selectedDate]);
 
-  const getTopPerformerDisplayValue = (team: any) => {
+  const getTopPerformerDisplayValue = (team: TeamWithLeaders | undefined) => {
     const ratingLeader = team?.leaders?.find(
       (leader: { name: string }) => leader.name === "rating"
     );

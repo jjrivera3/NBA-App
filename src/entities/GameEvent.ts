@@ -1,11 +1,34 @@
+export interface GameOdds {
+  details?: string;
+  overUnder?: number | string;
+  provider?: { name: string };
+}
+
+export interface GameTickets {
+  summary?: string;
+  numberAvailable?: number;
+  links: { href: string }[];
+}
+
+export interface GameVenue {
+  fullName: string;
+  address: { city: string; state: string };
+}
+
+/** One team in a game, as ESPN's scoreboard describes it. */
+export type Competitor = GameEvent["competitions"][number]["competitors"][number];
+
+/** A team plus its stat leaders (what the Top Performers panel shows). */
+export type TeamWithLeaders = Partial<Competitor["team"]> & { leaders?: Competitor["leaders"] };
+
 export default interface GameEvent {
   id: string;
   date: string;
   selectedDate: string;
   competitions: {
-    odds: any;
-    tickets: any;
-    venue: any;
+    odds?: GameOdds[];
+    tickets?: GameTickets[];
+    venue: GameVenue;
     id: string;
     competitors: {
       homeAway: string;
@@ -14,16 +37,9 @@ export default interface GameEvent {
         color: string;
         logo: string;
         abbreviation: string;
-        records:
-          | {
-              name: string;
-              abbreviation: string;
-              type: string;
-              summary: string;
-            }[]
-          | undefined;
       };
       score: string;
+      records?: { name: string; abbreviation: string; type: string; summary: string }[];
       linescores?: { value: number }[];
       leaders?: {
         name: string;

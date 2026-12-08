@@ -1,7 +1,11 @@
+import { GameOdds } from "./GameEvent";
+
 export default interface GameData {
   events: {
-    id: any;
+    id: string;
+    odds?: GameOdds[];
     competitions?: {
+      odds?: GameOdds[];
       date: string;
       competitors: {
         homeAway: string;
@@ -14,7 +18,7 @@ export default interface GameData {
     }[];
     status: {
       type: {
-        shortDetail: any;
+        shortDetail: string;
         name: string;
       };
     };

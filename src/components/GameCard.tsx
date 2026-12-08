@@ -28,7 +28,7 @@ interface GameProps {
     time: string;
     odds?: {
       details: string;
-      overUnder: string;
+      overUnder: string | number;
     } | null;
   };
 }

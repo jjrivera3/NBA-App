@@ -1,3 +1,5 @@
+import Player from "./Player";
+
 export default interface Team {
   teamId: string;
   name: string;
@@ -11,7 +13,5 @@ export default interface Team {
     colors: string[];
     logoImage: string;
   };
-  Roster: {
-    [key: string]: any; // Define Roster as a dictionary of players
-  };
+  Roster?: Record<string, Player>;
 }

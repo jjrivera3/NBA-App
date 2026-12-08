@@ -1,3 +1,4 @@
+import TeamStore from "../entities/TeamStore";
 import axios, { AxiosRequestConfig } from "axios";
 
 export interface FetchResponse<T> {
@@ -16,8 +17,8 @@ export interface FetchResponse<T> {
     conference: string;
     teamName: string;
     teamCity: string;
-    schedule: any;
-    forEach(arg0: (team: any) => void): unknown;
+    schedule?: unknown;
+    forEach(callback: (team: TeamStore) => void): void;
     teamId: string;
     seasonId: string;
     roster: T[]; // Roster is the array of players
@@ -45,6 +46,10 @@ class FantasyStatsAPIClient<T> {
       .get<FetchResponse<T>>(this.endpoint, config)
       .then((res) => res.data);
   };
+
+  /** Same request, for endpoints whose response doesn't fit FetchResponse. */
+  getAs = <R>(config?: AxiosRequestConfig) =>
+    fantasyStatsAxiosInstance.get<R>(this.endpoint, config).then((res) => res.data);
 }
 
 export default FantasyStatsAPIClient;

@@ -1,13 +1,18 @@
 import { useMemo } from "react";
 
-const useSortedPlayers = (players: any[]) => {
-  return useMemo(() => {
-    return players.sort((a, b) => {
-      const ratingA = a.rating?.overallAttribute || 0;
-      const ratingB = b.rating?.overallAttribute || 0;
-      return ratingB - ratingA; // Sort from high to low
-    });
-  }, [players]);
-};
+interface Rated {
+  rating?: { overallAttribute?: number } | null;
+}
+
+/** Players sorted by 2K overall rating, highest first (unrated last). */
+const useSortedPlayers = <T extends Rated>(players: T[]) =>
+  useMemo(
+    () =>
+      // Copy first: sort() mutates, and `players` is another hook's memoized value.
+      [...players].sort(
+        (a, b) => (b.rating?.overallAttribute || 0) - (a.rating?.overallAttribute || 0)
+      ),
+    [players]
+  );
 
 export default useSortedPlayers;

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Box, Text } from "@chakra-ui/react";
 import usePlayerSearch from "../hooks/usePlayerSearch";
+import Player from "../entities/Player";
+import Ratings from "../entities/Ratings";
 import useFindRating from "../hooks/useFindRating";
 import useRatings from "../hooks/useRatings";
 import useTeamColor from "../hooks/useTeamColor";
@@ -10,7 +12,7 @@ import { getMappedPlayerName2 } from "../utils/playerNameMap2";
 
 interface PlayerSearchWrapperProps {
   label: string;
-  onPlayerSelect: (player: any, rating: any) => void;
+  onPlayerSelect: (player: Player, rating: Ratings) => void;
   areBothPlayersSelected: boolean;
 }
 
@@ -22,10 +24,10 @@ const PlayerSearchWrapper: React.FC<PlayerSearchWrapperProps> = ({
   const { players } = usePlayerSearch();
   const ratings = useRatings();
   const findRating = useFindRating();
-  const [filteredPlayers, setFilteredPlayers] = useState<any[]>([]);
+  const [filteredPlayers, setFilteredPlayers] = useState<Player[]>([]);
   const [searchText, setSearchText] = useState("");
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const [selectedPlayer, setSelectedPlayer] = useState<any | null>(null);
+  const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
 
   const teamColor = useTeamColor(selectedPlayer?.teamID);
 
@@ -89,9 +91,9 @@ const PlayerSearchWrapper: React.FC<PlayerSearchWrapperProps> = ({
     }
   };
 
-  const handlePlayerSelect = (player: any) => {
+  const handlePlayerSelect = (player: Player) => {
     // Map the playerName to its standardized version
-    let playerName = normalizeName(player.longName);
+    const playerName = normalizeName(player.longName);
 
     const updatedPlayer = { ...player, longName: playerName };
     setSelectedPlayer(updatedPlayer);

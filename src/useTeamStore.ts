@@ -1,9 +1,10 @@
 import { mountStoreDevtool } from "simple-zustand-devtools";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import Player from "./entities/Player";
 
 interface TeamState {
-  conference: any;
+  conference: string | null;
   firstColor: string | null;
   teamID: string | null;
   espnLogo1: string | null;
@@ -11,22 +12,23 @@ interface TeamState {
   teamName: string | null;
   wins: number | null;
   loss: number | null;
-  playersWithRatings: any[];
+  playersWithRatings: Player[];
   setTeamData: (data: {
     loss: string | number | null | undefined;
     wins: string | number | null | undefined;
-    conference: any;
+    conference: string | null | undefined;
     firstColor: string;
     teamID: string;
     espnLogo1: string;
     teamCity: string;
     teamName: string;
   }) => void;
-  setPlayersWithRatings: (players: any[]) => void;
+  setPlayersWithRatings: (players: Player[]) => void;
 }
 
 export const useTeamStore = create(
-  persist<TeamState>(
+  // Only the data is saved to localStorage, not the setter functions.
+  persist<TeamState, [], [], Omit<TeamState, "setTeamData" | "setPlayersWithRatings">>(
     (set) => ({
       firstColor: null,
       teamID: null,
@@ -44,7 +46,7 @@ export const useTeamStore = create(
           espnLogo1: data.espnLogo1,
           teamCity: data.teamCity,
           teamName: data.teamName,
-          conference: data.conference,
+          conference: data.conference ?? null,
           wins: data.wins ? Number(data.wins) : null, // Convert to number
           loss: data.loss ? Number(data.loss) : null, // Convert to number
         })),
@@ -55,7 +57,6 @@ export const useTeamStore = create(
     }),
     {
       name: "team-store", // The key in localStorage
-      //@ts-ignore
       partialize: (state) => ({
         playersWithRatings: state.playersWithRatings,
         firstColor: state.firstColor,

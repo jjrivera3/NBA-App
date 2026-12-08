@@ -6,6 +6,7 @@ import "datatables.net-select";
 import { Box, Text } from "@chakra-ui/react";
 import { lighten } from "polished";
 import { usePlayerStore } from "../../usePlayerStore";
+import { seasonLabel } from "../../utils/season";
 
 interface Stat {
   season: string;
@@ -159,7 +160,7 @@ const PlayerCurrentSeasonStatsTable = ({
         textAlign="left"
         color="gray.200"
       >
-        2024-25 Regular Season
+        {seasonLabel()} Regular Season
       </Text>
       <Box overflowX="auto" background="#26262640" padding="5px">
         <table

@@ -2,15 +2,18 @@ import { Flex, HStack, Text } from "@chakra-ui/react";
 
 interface AttributeComparisonProps {
   label: string;
-  player1Value: number;
-  player2Value: number;
+  // The stats API sends numbers as strings ("29.5"); missing values are null.
+  player1Value: number | string | null;
+  player2Value: number | string | null;
 }
 
 const ComparePlayerStats: React.FC<AttributeComparisonProps> = ({
   label,
-  player1Value,
-  player2Value,
+  player1Value: raw1,
+  player2Value: raw2,
 }) => {
+  const player1Value = Number(raw1 ?? 0) || 0;
+  const player2Value = Number(raw2 ?? 0) || 0;
   const difference = player1Value - player2Value;
   const roundedDifference = difference.toFixed(1); // Round to 1 decimal place
 

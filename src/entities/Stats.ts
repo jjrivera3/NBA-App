@@ -12,9 +12,9 @@ export default interface Stats {
   stl: string;
   mins: string;
   gamesPlayed: string;
-  ftp: null;
-  tptfgp: null;
-  fgp: null;
+  ftp: string | null;
+  tptfgp: string | null;
+  fgp: string | null;
   pts: string;
   reb: string;
   ast: string;

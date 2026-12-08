@@ -12,7 +12,7 @@ interface ScheduledGameDetailsProps {
   odds: {
     provider: { name: string };
     details: string;
-    overUnder: number;
+    overUnder: number | string;
   } | null;
   tickets: {
     summary: string;

@@ -8,7 +8,6 @@ interface Player {
     pts?: string;
     reb?: string;
     ast?: string;
-    [key: string]: any;
   };
   espnHeadshot?: string;
   team?: string;
@@ -38,7 +37,7 @@ function useTopPlayerStats() {
       allTeamsData.body.forEach((team) => {
         if (team && team.Roster) {
           Object.values(team.Roster).forEach((player) => {
-            players.push(player as Player);
+            players.push(player);
           });
         }
       });

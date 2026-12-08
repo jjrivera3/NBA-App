@@ -7,6 +7,7 @@ import {
   PointElement,
   RadialLinearScale,
   Tooltip,
+  TooltipItem,
 } from "chart.js";
 import ChartDataLabels from "chartjs-plugin-datalabels";
 import { rgba } from "polished";
@@ -95,7 +96,7 @@ const PlayerRadarChart: React.FC = () => {
         enabled: true,
         displayColors: false,
         callbacks: {
-          label: (context: any) =>
+          label: (context: TooltipItem<"radar">) =>
             `${context.dataset.label}: ${context.parsed.r}`,
         },
         backgroundColor: "rgba(0, 0, 0, 0.7)",

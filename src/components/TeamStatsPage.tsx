@@ -35,6 +35,8 @@ const TeamStatsPage = () => {
   const defaultColor = "#000000";
 
   const showImage = useBreakpointValue({ base: false, md: false, lg: true });
+  const nameFontSize = useBreakpointValue({ base: "12px", md: "13px" });
+  const useLongNames = useBreakpointValue({ base: false, lg: true });
 
   useEffect(() => {
     const table = $("#teamStatsTable").DataTable({
@@ -196,10 +198,7 @@ const TeamStatsPage = () => {
                       left: 0,
                       zIndex: 1, // Keeps the player name above other rows
                       fontWeight: "500",
-                      fontSize: useBreakpointValue({
-                        base: "12px",
-                        md: "13px",
-                      }),
+                      fontSize: nameFontSize,
                       color: "white",
                       display: "flex",
                       alignItems: "center",
@@ -219,11 +218,7 @@ const TeamStatsPage = () => {
                         }}
                       />
                     )}
-                    {useBreakpointValue({
-                      base: player.shortName,
-                      md: player.shortName,
-                      lg: player.longName,
-                    })}
+                    {useLongNames ? player.longName : player.shortName}
                   </td>
                   <td style={cellStyle}>{player.pos}</td>
                   <td style={cellStyle}>{player.stats?.gamesPlayed || "-"}</td>

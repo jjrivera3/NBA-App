@@ -1,6 +1,6 @@
 import { Box, Flex, Skeleton, SkeletonText } from "@chakra-ui/react";
 import { lighten } from "polished";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useParams } from "react-router-dom";
 import PlayerAdditionalInfo from "../components/Player Profile/PlayerAdditionalInfo";
 import PlayerAttributes from "../components/Player Profile/PlayerAttributes";
@@ -40,9 +40,10 @@ const PlayerDetailPage = () => {
   const rating = findRating(findPlayer?.body?.[0]?.espnName);
 
   // Create a new object by adding the rating
-  const playerWithRating = findPlayer?.body?.[0]
-    ? { ...findPlayer.body[0], rating }
-    : null;
+  const playerWithRating = useMemo(
+    () => (findPlayer?.body?.[0] ? { ...findPlayer.body[0], rating } : null),
+    [findPlayer, rating]
+  );
 
   useEffect(() => {
     if (playerWithRating) {
@@ -55,7 +56,6 @@ const PlayerDetailPage = () => {
         const team = nbateams.find(
           (team) => team.teamId === playerWithRating.teamID
         );
-        console.log(player?.team);
 
         setPlayerData({
           player: playerWithRating,

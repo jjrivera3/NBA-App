@@ -1,15 +1,17 @@
+import Player from "./Player";
+
 // Define the structure for a team
 export default interface Team {
-  Roster(Roster: any): unknown;
-  teamName(arg0: string, teamName: any): unknown;
-  color: any;
+  Roster: Record<string, Player>;
+  teamName?: string;
+  color: string;
   logo: string;
   abbreviation: string;
   teamId: string;
   name: string;
   light: number;
   info: {
-    name: any;
+    name: string;
     city: string;
     abbrev: string;
     colors: string[];

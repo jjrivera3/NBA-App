@@ -17,7 +17,6 @@ interface Player {
     pts?: string;
     reb?: string;
     ast?: string;
-    [key: string]: any;
   };
   espnHeadshot?: string;
   team?: string;
@@ -81,19 +80,19 @@ function TopPlayers({
     {
       title: "Points Per Game",
       data: top10Pts,
-      statKey: "pts",
+      statKey: "pts" as const,
       statLabel: "PTS",
     },
     {
       title: "Rebounds Per Game",
       data: top10Reb,
-      statKey: "reb",
+      statKey: "reb" as const,
       statLabel: "REB",
     },
     {
       title: "Assists Per Game",
       data: top10Ast,
-      statKey: "ast",
+      statKey: "ast" as const,
       statLabel: "AST",
     },
   ];

@@ -67,21 +67,14 @@ const useGameData = () => {
     }
   );
 
-  const totalEvents =
-    (yestData as GameData)?.events?.length +
-    (todayData as GameData)?.events?.length;
-
-  console.log(totalEvents);
 
   useEffect(() => {
-    //@ts-ignore
     if (todayData?.events) {
       const liveGameStatus = [
         "STATUS_IN_PROGRESS",
         "STATUS_HALFTIME",
         "STATUS_END_PERIOD",
       ];
-      //@ts-ignore
       const hasLiveGames = todayData.events.some((game) => {
         const statusType = game.status.type.name;
         return liveGameStatus.includes(statusType);
@@ -129,8 +122,8 @@ const useGameData = () => {
         statusType !== "STATUS_IN_PROGRESS" &&
         statusType !== "STATUS_HALFTIME" &&
         statusType !== "STATUS_END_PERIOD"
-          ? (competition as any)?.odds?.[0]?.details ||
-            (game as any)?.odds?.[0]?.details ||
+          ? competition?.odds?.[0]?.details ||
+            game?.odds?.[0]?.details ||
             ""
           : "";
       const overUnder =
@@ -138,8 +131,8 @@ const useGameData = () => {
         statusType !== "STATUS_IN_PROGRESS" &&
         statusType !== "STATUS_HALFTIME" &&
         statusType !== "STATUS_END_PERIOD"
-          ? (competition as any)?.odds?.[0]?.overUnder ||
-            (game as any)?.odds?.[0]?.overUnder ||
+          ? competition?.odds?.[0]?.overUnder ||
+            game?.odds?.[0]?.overUnder ||
             ""
           : "";
 

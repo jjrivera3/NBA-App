@@ -35,8 +35,6 @@ const useTodaysGame = (
     refetchOnWindowFocus: options.refetchOnWindowFocus,
     refetchInterval: isLive ? false : options.refetchInterval,
     staleTime: options.staleTime ?? 10 * 60 * 1000, // Adjust staleTime as needed
-    //@ts-ignore
-    keepPreviousData: true, // Keep the current data while fetching new data
   });
 };
 

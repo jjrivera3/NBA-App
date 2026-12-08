@@ -112,15 +112,28 @@ const BoxScore = () => {
     }
   };
 
-  const gameStatus = normalizeStatus(
-    game?.statusType || selectedEvent?.competitions[0].status.type.name
-  );
+  // Prefer the box score's own status: it stays current while the page is
+  // open and exists when the page is opened directly from a link.
+  const liveState = data?.game?.status.state;
+  const gameStatus =
+    liveState === "post"
+      ? "Final"
+      : liveState === "in"
+      ? "In Progress"
+      : normalizeStatus(
+          game?.statusType || selectedEvent?.competitions[0].status.type.name
+        );
 
   const renderBoxScoreHeader = () => {
     const isFinal = gameStatus === "Final";
     const isInProgress = gameStatus === "In Progress"; // Check if game is in progress
 
-    const formattedDate = game?.gameDateFormatted
+    const formattedDate = data?.game?.date
+      ? new Date(data.game.date).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+        })
+      : game?.gameDateFormatted
       ? game.gameDateFormatted
       : game?.date
       ? new Date(game.date).toLocaleDateString("en-US", {
@@ -138,6 +151,7 @@ const BoxScore = () => {
       : "Date Unavailable";
 
     const shortDetail =
+      data?.game?.status.shortDetail ||
       game?.shortDetail ||
       selectedEvent?.competitions[0]?.status.type.shortDetail;
 

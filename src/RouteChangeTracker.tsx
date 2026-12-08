@@ -3,7 +3,7 @@ import { useLocation, Outlet } from "react-router-dom";
 
 declare global {
   interface Window {
-    gtag: (...args: any[]) => void;
+    gtag: (...args: unknown[]) => void;
   }
 }
 

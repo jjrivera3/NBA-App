@@ -2,9 +2,9 @@ import Ratings from "./Ratings";
 import Stats from "./Stats";
 
 export default interface Player {
-  injury: any;
-  statistics: any;
-  longName: any;
+  injury?: unknown;
+  statistics?: unknown;
+  longName: string;
   exp: string;
   college: string;
   bDay: number;
@@ -17,9 +17,12 @@ export default interface Player {
   height?: string;
   weight?: string;
   espnHeadshot: string;
+  nbaComHeadshot?: string;
+  shortName?: string;
   jerseyNum?: string;
   espnName: string;
-  rating: Ratings;
+  /** undefined until looked up; null when the player has no 2K rating. */
+  rating?: Ratings | null;
   espnID: string;
   bRefID: string;
   teamID: string;

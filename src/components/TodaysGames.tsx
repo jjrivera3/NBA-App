@@ -13,11 +13,10 @@ import { Link } from "react-router-dom";
 
 const TodaysGames = () => {
   const { games, isLoading, error, refetch } = useGameData();
-  const sliderRef = useRef<any>(null);
+  const sliderRef = useRef<Slider>(null);
 
   const slidesToShow = 5;
 
-  console.log("These are the games", games);
 
   const settings = {
     dots: false,

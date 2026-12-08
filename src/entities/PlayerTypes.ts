@@ -1,5 +1,7 @@
+import { Stat } from "./Stats";
+
 export interface PlayerStats {
-  body: any; // Replace `any` with the correct type for your player stats data, e.g., `PlayerStat[]`
+  body: Stat[];
 }
 
 export interface UsePlayerStatsData {
