@@ -17,7 +17,10 @@ const useTeamRoster = (teamId: string | null) => {
   const roster = useMemo(() => (team?.Roster ? (Object.values(team.Roster) as Player[]) : []), [team]);
   const players = usePlayerRatingsMap(roster);
 
-  return { ...query, team, players };
+  // Every team's row (for league ranks), when tank01 sent them all.
+  const teams = Array.isArray(body) ? body : team ? [team] : [];
+
+  return { ...query, team, teams, players };
 };
 
 export default useTeamRoster;
