@@ -1,109 +1,94 @@
-import { Box, Heading, VStack } from "@chakra-ui/react";
-import { format, parse } from "date-fns";
-import React, { useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { Box, Flex, Heading, SimpleGrid, Skeleton, Text } from "@chakra-ui/react";
+import { format, isSameDay, isValid, parse } from "date-fns";
+import { useNavigate, useParams } from "react-router-dom";
 import useTodaysGame from "../../hooks/useTodaysGame";
-import DateNavigation from "./DateNavigation";
-import GameEvents from "./GameEvents";
-import GameEvent, { TeamWithLeaders } from "../../entities/GameEvent";
+import { gamePhase, tipOff } from "../../utils/games";
+import { panel } from "../Home/panel";
+import DateStrip, { TodayButton } from "./DateStrip";
+import ScoreboardGame, { ScoreboardEvent } from "./ScoreboardGame";
 
-interface GameData {
-  events: GameEvent[];
-}
+const ORDER = { live: 0, upcoming: 1, final: 2, other: 3 };
 
-
-const Scoreboard: React.FC = () => {
-  const location = useLocation();
+/** The Scores page: a date strip and that day's games, two per row. */
+const Scoreboard = () => {
   const navigate = useNavigate();
-  const { dateParam } = useParams(); // Get date from URL
-  const [selectedDate, setSelectedDate] = useState<Date>(
-    dateParam
-      ? parse(dateParam, "MM-dd-yy", new Date())
-      : location.state?.selectedDate
-      ? new Date(location.state.selectedDate)
-      : new Date()
+  const { dateParam } = useParams();
+  const parsed = dateParam ? parse(dateParam, "MM-dd-yy", new Date()) : new Date();
+  const selected = isValid(parsed) ? parsed : new Date();
+
+  const { data, isLoading, error } = useTodaysGame(
+    {
+      year: String(selected.getFullYear()),
+      month: String(selected.getMonth() + 1).padStart(2, "0"),
+      day: String(selected.getDate()).padStart(2, "0"),
+      limit: "0",
+    },
+    { refetchOnWindowFocus: false, refetchInterval: false, staleTime: 10 * 60 * 1000 }
   );
-  const [showCalendar, setShowCalendar] = useState(false);
-  const calendarRef = useRef<HTMLDivElement>(null);
 
-  const year = selectedDate.getFullYear().toString();
-  const month = (selectedDate.getMonth() + 1).toString().padStart(2, "0");
-  const day = selectedDate.getDate().toString().padStart(2, "0");
+  const go = (d: Date) => navigate(`/scoreboard/${format(d, "MM-dd-yy")}`, { replace: true });
 
-  const todayDate = { year, month, day, limit: "0" };
-  const { data, isLoading, error, refetch } = useTodaysGame(todayDate, {
-    refetchOnWindowFocus: false,
-    refetchInterval: false,
-    staleTime: 10 * 60 * 1000,
-  });
-
-  // Cast `data` to GameData
-  const todayData = data as GameData | undefined;
-
-  const handleDateChange = (date: Date | null) => {
-    if (date) {
-      setSelectedDate(date);
-      setShowCalendar(false);
-      refetch();
-
-      // Update URL with selected date
-      navigate(`/scoreboard/${format(date, "MM-dd-yy")}`);
-    }
-  };
-
-  // Update `selectedDate` if navigating back with a specific date in `location.state`
-  useEffect(() => {
-    if (location.state?.selectedDate) {
-      setSelectedDate(new Date(location.state.selectedDate));
-    }
-  }, [location.state?.selectedDate]);
-
-  const getTopPerformerDisplayValue = (team: TeamWithLeaders | undefined) => {
-    const ratingLeader = team?.leaders?.find(
-      (leader: { name: string }) => leader.name === "rating"
-    );
-    return ratingLeader?.leaders?.[0]?.displayValue || "No stats available";
-  };
+  const events = ((data?.events ?? []) as unknown as ScoreboardEvent[])
+    .filter((e) => e.status.type.name !== "STATUS_CANCELED")
+    .sort((a, b) => ORDER[gamePhase(a.status.type)] - ORDER[gamePhase(b.status.type)]);
+  const phases = events.map((e) => gamePhase(e.status.type));
+  const live = phases.filter((p) => p === "live").length;
+  const finals = phases.filter((p) => p === "final").length;
+  const summary =
+    events.length === 0
+      ? ""
+      : [
+          `${events.length} game${events.length === 1 ? "" : "s"}`,
+          live ? `${live} live` : "",
+          finals === events.length ? "all final" : finals ? `${finals} final` : "",
+          !live && !finals ? `first tip ${tipOff(events[0].competitions?.[0]?.date)}` : "",
+        ]
+          .filter(Boolean)
+          .join(" · ");
 
   return (
-    <VStack spacing={6} p={{ base: 0, md: 4 }} align="left" width="100%">
-      <Heading
-        fontSize={{ base: "18px", md: "3xl" }}
-        fontWeight={500}
-        color="#f8991d"
-        mr={{ base: 0, md: 4 }}
-      >
-        Scoreboard
-      </Heading>
-      <DateNavigation
-        selectedDate={selectedDate}
-        handleDateChange={handleDateChange}
-      />
+    <Flex direction="column" gap={{ base: 4, md: 5 }}>
+      <Flex align="center" justify="space-between">
+        <Heading as="h1" fontSize={{ base: "22px", md: "30px" }} fontWeight={700}>
+          Scores
+        </Heading>
+        {!isSameDay(selected, new Date()) && <TodayButton onClick={() => go(new Date())} />}
+      </Flex>
 
-      {showCalendar && (
-        <Box
-          ref={calendarRef}
-          position="absolute"
-          zIndex={10}
-          mt={6}
-          bg="white"
-          borderRadius="md"
-          boxShadow="lg"
-        ></Box>
+      <DateStrip selected={selected} onChange={go} />
+
+      <Flex align="baseline" gap={3} wrap="wrap" mt={1}>
+        <Heading as="h2" fontSize={{ base: "16px", md: "20px" }} fontWeight={700}>
+          {format(selected, "EEEE, MMMM d")}
+          {isSameDay(selected, new Date()) ? " · Today" : ""}
+        </Heading>
+        <Text color="gray.400" fontSize="14px">
+          {summary}
+        </Text>
+      </Flex>
+
+      {isLoading ? (
+        <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={5}>
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} h="230px" borderRadius="12px" startColor="#26272c" endColor="#2f3037" />
+          ))}
+        </SimpleGrid>
+      ) : error ? (
+        <Box {...panel} p={6} color="gray.300">
+          Couldn't load games for this day. Try again in a minute.
+        </Box>
+      ) : events.length === 0 ? (
+        <Box {...panel} p={6} color="gray.300">
+          No games on {format(selected, "EEEE, MMMM d")}.
+        </Box>
+      ) : (
+        <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={{ base: 3, md: 5 }}>
+          {events.map((e) => (
+            <ScoreboardGame key={e.id} event={e} />
+          ))}
+        </SimpleGrid>
       )}
-
-      <Heading as="h2" fontSize="18px" color="#f8991d" fontWeight={600}>
-        {format(selectedDate, "MMMM d, yyyy")}
-      </Heading>
-
-      <GameEvents
-        events={todayData?.events || []}
-        isLoading={isLoading}
-        error={error}
-        getTopPerformerDisplayValue={getTopPerformerDisplayValue}
-        selectedDate={format(selectedDate, "yyyy-MM-dd")}
-      />
-    </VStack>
+    </Flex>
   );
 };
 

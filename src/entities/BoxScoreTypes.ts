@@ -27,10 +27,12 @@ export interface Player {
         id: string;
         displayName: string;
         headshot?: { href: string };
+        position?: { abbreviation?: string };
       };
       stats: string[];
       didNotPlay: boolean;
       reason?: string;
+      starter?: boolean;
     }[];
     totals: string[];
   }[];
@@ -51,4 +53,18 @@ export interface BoxScoreGameInfo {
     state: "pre" | "in" | "post";
     shortDetail: string; // "Final", "Q3 4:12", "Halftime"
   };
+  competitors?: BoxScoreCompetitor[];
+  venue?: { name?: string; city?: string };
+  attendance?: number;
+  officials?: string[];
+}
+
+export interface BoxScoreCompetitor {
+  homeAway: "home" | "away";
+  abbreviation: string;
+  name: string; // "Warriors"
+  color?: string;
+  score?: string;
+  record?: string; // "12-10"
+  linescores: string[];
 }

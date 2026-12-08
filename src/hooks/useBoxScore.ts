@@ -15,7 +15,22 @@ interface Options {
 interface SummaryResponse {
   boxScore?: Omit<BoxScoreData, "id" | "game">;
   header?: {
-    competitions?: { date: string; status: { type: BoxScoreGameInfo["status"] } }[];
+    competitions?: {
+      date: string;
+      status: { type: BoxScoreGameInfo["status"] };
+      competitors?: {
+        homeAway: "home" | "away";
+        score?: string;
+        team?: { abbreviation?: string; name?: string; color?: string };
+        record?: { type?: string; summary?: string }[];
+        linescores?: { displayValue?: string }[];
+      }[];
+    }[];
+  };
+  gameInfo?: {
+    venue?: { fullName?: string; address?: { city?: string } };
+    attendance?: number;
+    officials?: { displayName?: string }[];
   };
 }
 
@@ -43,13 +58,28 @@ const useBoxScore = (gameId: string, options: Options) => {
           state: competition.status.type.state,
           shortDetail: competition.status.type.shortDetail,
         },
+        competitors: competition.competitors?.map((c) => ({
+          homeAway: c.homeAway,
+          abbreviation: c.team?.abbreviation ?? "",
+          name: c.team?.name ?? c.team?.abbreviation ?? "",
+          color: c.team?.color,
+          score: c.score,
+          record: c.record?.find((r) => r.type === "total")?.summary,
+          linescores: (c.linescores ?? []).map((l) => l.displayValue ?? ""),
+        })),
+        venue: summary.gameInfo?.venue && {
+          name: summary.gameInfo.venue.fullName,
+          city: summary.gameInfo.venue.address?.city,
+        },
+        attendance: summary.gameInfo?.attendance,
+        officials: summary.gameInfo?.officials?.map((o) => o.displayName ?? "").filter(Boolean),
       };
       return { ...summary.boxScore, id: gameId, game } as BoxScoreData;
     },
     refetchOnWindowFocus: options.refetchOnWindowFocus,
     retry: 1,
     refetchInterval: isLive ? false : options.refetchInterval,
-    staleTime: options.staleTime ?? 10 * 60 * 1000, // Adjust staleTime as needed
+    staleTime: options.staleTime ?? 10 * 60 * 1000,
   });
 };
 
