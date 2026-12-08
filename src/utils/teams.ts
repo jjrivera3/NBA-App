@@ -15,3 +15,15 @@ const TANK01_TO_ABBREV: Record<string, string> = { GS: "GSW", NO: "NOP", NY: "NY
 /** Team page path for any feed's abbreviation ("GS" → "/gsw"). */
 export const teamPath = (abv: string) =>
   `/${(TANK01_TO_ABBREV[abv.toUpperCase()] ?? abv).toLowerCase()}`;
+
+// Our abbreviation → tank01's spelling (the inverse of TANK01_TO_ABBREV).
+const ABBREV_TO_TANK01: Record<string, string> = { GSW: "GS", NOP: "NO", NYK: "NY", SAS: "SA", PHX: "PHO" };
+
+/** tank01's abbreviation for one of ours ("GSW" → "GS"). */
+export const toTank01Abv = (abv: string) => ABBREV_TO_TANK01[abv.toUpperCase()] ?? abv.toUpperCase();
+
+/** "1st", "2nd", "3rd", "11th"… */
+export const ordinal = (n: number) => {
+  const s = ["th", "st", "nd", "rd"], v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+};

@@ -119,13 +119,13 @@ const TeamSchedule = () => {
   return (
     <>
       {isTeamInfoLoading || isScheduleLoading ? (
-        <Box mt={7} mb={5}>
+        <Box mb={5}>
           <TeamHeadingSkeleton />
           <UpcomingGameSkeleton />
         </Box>
       ) : (
         selectedTeam && (
-          <Box pt={7}>
+          <Box>
             <TeamHeading
               teamCity={selectedTeam.teamCity}
               teamName={selectedTeam.teamName}

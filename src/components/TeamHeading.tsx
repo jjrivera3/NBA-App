@@ -1,144 +1,121 @@
-import { Box, Flex, Heading, Image, Text, VStack } from "@chakra-ui/react";
+import { Box, Flex, Heading, Image, Text } from "@chakra-ui/react";
 import { Link as RouterLink, useLocation } from "react-router-dom";
+import useTeamSummary from "../hooks/useTeamSummary";
+import { teamLogo } from "../utils/teamLogo";
+import { nickname, ordinal, teamsByAbv } from "../utils/teams";
 
 interface Props {
   teamCity: string;
   teamName: string;
   conference: string;
   espnLogo1: string;
-  wins: number; // Update to number
-  loss: number; // Update to number
+  wins: number;
+  loss: number;
   firstColor: string;
   teamAbv: string;
 }
 
-const TeamHeading = ({
-  teamCity,
-  teamName,
-  conference,
-  espnLogo1,
-  wins,
-  loss,
-  firstColor,
-  teamAbv,
-}: Props) => {
-  const location = useLocation();
+const dateFmt = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric" });
+const timeFmt = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
 
-  const NAV_ITEMS = [
-    { label: "Roster", to: `/${teamAbv}` },
-    { label: "Schedule", to: `/${teamAbv}/schedule` },
-    { label: "Team Stats", to: `/${teamAbv}/team-stats` },
-    { label: "Depth Chart", to: `/${teamAbv}/depth-chart` },
+/**
+ * Team page header: logo, name, record, conference rank, last five, the next
+ * game, and the Roster / Schedule / Team Stats / Depth Chart tabs.
+ */
+const TeamHeading = ({ teamCity, teamName, wins, loss, firstColor, teamAbv }: Props) => {
+  const { pathname } = useLocation();
+  const slug = teamAbv.toLowerCase();
+  const { rank, conference, lastFive, upcoming } = useTeamSummary(slug);
+  const next = upcoming[0];
+  const nextTeam = next ? teamsByAbv.get(next.opponent) : undefined;
+
+  const tabs = [
+    { label: "Roster", to: `/${slug}` },
+    { label: "Schedule", to: `/${slug}/schedule` },
+    { label: "Team Stats", to: `/${slug}/team-stats` },
+    { label: "Depth Chart", to: `/${slug}/depth-chart` },
   ];
+
+  const facts = [
+    rank && conference ? `${ordinal(rank)} in the ${conference}` : null,
+    lastFive ? `${lastFive} in last 5` : null,
+  ].filter(Boolean);
 
   return (
     <Box
-      borderRadius={5}
-      padding={5}
-      paddingY="20px"
-      paddingX="20px"
-      background={`linear-gradient(295deg, ${firstColor} 0%, rgba(0, 0, 0, 0.3) 60%, rgb(12 12 12 / 80%) 100%)`}
+      as="section"
+      mb={{ base: 4, md: 6 }}
+      px={{ base: 4, md: 7 }}
+      pt={{ base: 5, md: 6 }}
+      borderRadius="14px"
+      border="1px solid #2c2d33"
+      bg={`linear-gradient(100deg, ${firstColor} 0%, ${firstColor}cc 35%, #1b1c20 100%)`}
     >
-      <Flex
-        align={{ base: "center", md: "center" }}
-        justify="space-between"
-        mb={0}
-        direction={{ base: "column", md: "row" }}
-        mt={{ base: 6, md: 0 }} // Added margin-top on mobile
-      >
-        <Flex
-          direction="column"
-          align={{ base: "center", md: "flex-start" }}
-          mb={{ base: 4, md: 0 }}
-        >
-          <Flex
-            direction={{ base: "row", md: "row" }}
-            align="center"
-            mb={{ base: 2, md: 0 }}
-          >
-            <Image
-              boxSize={{ base: "30px", md: "40px" }}
-              src={espnLogo1}
-              mr={{ base: 2, md: 0 }}
-            />
-            <Heading
-              paddingLeft={{ base: 0, md: "12px" }}
-              textAlign={{ base: "center", md: "left" }}
-              fontSize={{ base: "24px", md: "3xl" }}
-            >
-              <Text as="span" fontWeight={200} color="rgba(255, 255, 255, 0.9)">
-                {teamCity}
-              </Text>{" "}
-              <Text as="span" fontWeight={600} color="rgba(255, 255, 255, 0.9)">
-                {teamName}
-              </Text>
-            </Heading>
-          </Flex>
-          <VStack
-            align="center"
-            display={{ base: "flex", md: "none" }}
-            spacing={0}
-            mb={{ base: 2, md: 0 }}
-            mt={{ base: 3, md: 0 }}
-          >
-            <Text fontWeight={600} color="rgba(255, 255, 255, 0.9)">
-              {conference}
+      <Flex align="center" gap={{ base: 3.5, md: 5 }} wrap="wrap">
+        <Image src={teamLogo(teamAbv, 160)} alt={`${teamName} logo`} boxSize={{ base: "56px", md: "84px" }} objectFit="contain" />
+        <Box flex="1" minW="200px">
+          <Heading as="h1" fontSize={{ base: "22px", md: "34px" }} fontWeight={700} lineHeight={1.1}>
+            {teamCity}{" "}
+            <Text as="span" fontWeight={500} color="whiteAlpha.800">
+              {teamName}
             </Text>
-            <Text color="rgba(255, 255, 255, 0.9)">
-              <Text as="span" fontWeight={600}>
-                Record:
-              </Text>
-              <Text as="span" fontWeight={400}>
-                {" "}
-                {wins}-{loss}
-              </Text>
-            </Text>
-          </VStack>
-          <Flex
-            mt={4}
-            align="center"
-            direction={{ base: "column", md: "row" }}
-            wrap={{ base: "wrap", md: "nowrap" }}
-            justify={{ base: "center", md: "flex-start" }}
-            width={{ base: "100%", md: "auto" }}
-          >
-            {NAV_ITEMS.map((item) => {
-              const isActive = location.pathname === item.to;
-              return (
-                <RouterLink to={item.to} key={item.label}>
-                  <Text
-                    fontSize="14px"
-                    color={isActive ? "white" : "gray.300"}
-                    fontWeight={isActive ? "500" : "400"}
-                    textAlign="center"
-                    px={3}
-                    py={1} // Reduced padding for a slimmer appearance
-                    mb={{ base: 2, md: 0 }}
-                    borderRadius="4px" // Slightly rounded corners for a slim look
-                    bg={isActive ? `${firstColor}` : "transparent"}
-                    width={{ base: "100%", md: "auto" }}
-                  >
-                    {item.label}
-                  </Text>
-                </RouterLink>
-              );
-            })}
-          </Flex>
-        </Flex>
-        <VStack align="flex-end" display={{ base: "none", md: "flex" }}>
-          <Text fontWeight={600} color="rgba(255, 255, 255, 0.9)">
-            {conference}
-          </Text>
-          <Text color="rgba(255, 255, 255, 0.9)">
-            <Text as="span" fontWeight={600}>
-              Record:
-            </Text>
-            <Text as="span" fontWeight={400}>
-              {" "}
+          </Heading>
+          <Text mt={1.5} fontSize={{ base: "13px", md: "15px" }} color="whiteAlpha.800">
+            <Text as="strong" color="white">
               {wins}-{loss}
             </Text>
+            {facts.map((f) => ` · ${f}`)}
           </Text>
-        </VStack>
+        </Box>
+        {next && nextTeam && (
+          <Flex
+            align="center"
+            gap={3.5}
+            bg="rgba(17,18,20,0.55)"
+            border="1px solid"
+            borderColor="whiteAlpha.200"
+            borderRadius="12px"
+            px={4}
+            py={3}
+            w={{ base: "100%", md: "auto" }}
+          >
+            <Box flex="1">
+              <Text fontSize="12px" fontWeight={700} color="#f8991d" textTransform="uppercase" letterSpacing="0.06em">
+                Next game
+              </Text>
+              <Text fontSize="15px" fontWeight={600}>
+                {next.home ? "vs" : "@"} {nickname(nextTeam.name)}
+              </Text>
+              <Text fontSize="13px" color="gray.300">
+                {dateFmt.format(next.start)} · {timeFmt.format(next.start)}
+              </Text>
+            </Box>
+            <Image src={teamLogo(next.opponent)} alt="" boxSize="44px" objectFit="contain" />
+          </Flex>
+        )}
+      </Flex>
+
+      <Flex as="nav" aria-label="Team" gap={{ base: 5, md: 7 }} mt={{ base: 4, md: 6 }} overflowX="auto" whiteSpace="nowrap">
+        {tabs.map((tab) => {
+          const active = pathname.replace(/\/$/, "") === tab.to;
+          return (
+            <Text
+              as={RouterLink}
+              to={tab.to}
+              key={tab.label}
+              aria-current={active ? "page" : undefined}
+              pb={3}
+              fontSize={{ base: "14px", md: "15px" }}
+              fontWeight={active ? 600 : 500}
+              color={active ? "white" : "gray.300"}
+              borderBottom="3px solid"
+              borderColor={active ? "#f8991d" : "transparent"}
+              _hover={{ color: "white" }}
+            >
+              {tab.label}
+            </Text>
+          );
+        })}
       </Flex>
     </Box>
   );

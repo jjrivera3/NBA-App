@@ -71,7 +71,7 @@ const DepthChart = () => {
   if (isLoading) {
     return (
       <>
-        <Box mt={7}>
+        <Box>
           <TeamHeadingSkeleton />
           <DepthChartSkeleton />
         </Box>
@@ -88,7 +88,7 @@ const DepthChart = () => {
   return (
     <>
       {selectedTeamInfo && (
-        <Box pt={7}>
+        <Box>
           <TeamHeading
             teamCity={selectedTeamInfo.teamCity}
             teamName={selectedTeamInfo.teamName}

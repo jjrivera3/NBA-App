@@ -112,7 +112,7 @@ const TeamStatsPage = () => {
 
   return (
     <>
-      <Box pt={7}>
+      <Box>
         <TeamHeading
           teamCity={selectedTeam?.teamCity}
           teamName={selectedTeam?.teamName}
