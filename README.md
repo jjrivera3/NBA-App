@@ -108,12 +108,13 @@ The Vite dev server proxies `/live` to it automatically.
 
 On the frontend, `src/services/live-socket.ts` keeps one shared socket, and `useLiveTopic` writes pushed data into the React Query cache, so components update without polling. If the socket drops, the hooks fall back to polling.
 
-**Deploying:** Vercel functions can't hold WebSockets, so `server/` runs on Render, set up by `render.yaml`:
+**Deploying:** Vercel functions can't hold WebSockets, so `server/` runs on Railway, configured by `server/railway.json` (build, start, health check, redeploy only when `server/` changes):
 
-- Render → New → Blueprint → this repo. Enter `RAPIDAPI_KEY` when asked; `ALLOWED_ORIGINS` (the site's domains) is in `render.yaml`.
-- In Vercel, set `VITE_LIVE_URL=wss://<render-service>.onrender.com/live` and redeploy. This URL is public; it's not a secret.
-- Check it at `https://<render-service>.onrender.com/health`.
-- The RapidAPI key now lives in three places: Vercel, Render and your local `.env`. When you rotate it, update all three.
+- Railway → New Project → Deploy from GitHub repo → this repo. In the service's Settings set **Root Directory** to `/server` and **Config file path** to `/server/railway.json`.
+- Variables: `RAPIDAPI_KEY` (the RapidAPI key) and `ALLOWED_ORIGINS=https://www.heatcheckhub.com,https://heatcheckhub.com,https://nba-app-ivory.vercel.app`. Railway sets `PORT` itself.
+- Settings → Networking → Generate Domain. Check it at `https://<domain>/health`.
+- In Vercel, set `VITE_LIVE_URL=wss://<domain>/live` and redeploy. This URL is public; it's not a secret.
+- The RapidAPI key lives in three places: Vercel, Railway and your local `.env`. When you rotate it, update all three.
 
 ## Contributing
 
