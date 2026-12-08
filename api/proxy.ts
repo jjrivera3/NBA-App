@@ -166,6 +166,8 @@ export function cacheSeconds(path: string, params: URLSearchParams, body: string
       return HOUR;
     case "getNBAPlayerInfo":
       return 6 * HOUR;
+    case "getNBAGamesForPlayer": // a player's game log; changes after each game
+      return 15 * MINUTE;
     case "players": // career / season stats (basketball-head)
       return 6 * HOUR;
     default:

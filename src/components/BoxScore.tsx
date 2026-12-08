@@ -10,21 +10,9 @@ import PlayerTable from "./BoxScoreView/PlayerTable";
 import { sides } from "./BoxScoreView/stats";
 import TeamStats from "./BoxScoreView/TeamStats";
 import GameAnalysis from "./GameAnalysis/GameAnalysis";
-import { ORANGE } from "./Home/panel";
 import BoxScoreSkeleton from "./skeletons/BoxScoreSkeleton";
+import { underlineTab } from "./underlineTab";
 
-const tab = {
-  px: 0,
-  pb: 3,
-  mr: { base: 5, md: 7 },
-  fontSize: { base: "14px", md: "15px" },
-  fontWeight: 500,
-  color: "gray.300",
-  borderBottom: "3px solid transparent",
-  whiteSpace: "nowrap" as const,
-  _selected: { color: "white", fontWeight: 600, borderColor: ORANGE },
-  _hover: { color: "white" },
-};
 
 /** A game's page: header, leaders, then box score / team stats / flow / shots. */
 const BoxScore = () => {
@@ -81,10 +69,10 @@ const BoxScore = () => {
 
       <Tabs isLazy variant="unstyled" mt={1}>
         <TabList borderBottom="1px solid #2c2d33" overflowX="auto" overflowY="hidden">
-          <Tab {...tab}>Box Score</Tab>
-          <Tab {...tab}>Team Stats</Tab>
-          <Tab {...tab}>Game Flow</Tab>
-          <Tab {...tab}>Shot Chart</Tab>
+          <Tab {...underlineTab}>Box Score</Tab>
+          <Tab {...underlineTab}>Team Stats</Tab>
+          <Tab {...underlineTab}>Game Flow</Tab>
+          <Tab {...underlineTab}>Shot Chart</Tab>
         </TabList>
         <TabPanels>
           <TabPanel px={0} pt={{ base: 4, md: 5 }}>

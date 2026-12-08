@@ -119,7 +119,6 @@ const WinProbabilityChart = ({ gameId, home, away, colors }: Props) => {
             },
             plugins: {
               legend: { display: false },
-              datalabels: { display: false },
               tooltip: {
                 displayColors: false,
                 callbacks: {
