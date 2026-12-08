@@ -96,7 +96,7 @@ const Side = ({ player, side, players, onPick }: SideProps) => {
               {player.jerseyNum ? ` · #${player.jerseyNum}` : ""}
             </Text>
           </Flex>
-          <Text as={Link} to={playerPath(player)} display="block" fontSize={{ md: "22px", xl: player.espnName.length > 16 ? "24px" : "28px" }} fontWeight={700} lineHeight={1.15} overflowWrap="normal" wordBreak="normal" hyphens="manual" mt={1} _hover={{ textDecoration: "underline" }}>
+          <Text as={Link} to={playerPath(player)} display="block" fontSize={{ md: "22px", xl: player.espnName.length > 16 ? "24px" : "28px" }} fontWeight={700} lineHeight={1.15} mt={1} _hover={{ textDecoration: "underline" }}>
             {player.espnName}
           </Text>
           <Text fontSize="14px" color="gray.400" mt={0.5}>
