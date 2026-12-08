@@ -1,16 +1,17 @@
 import { Box, Flex, Heading, Text } from "@chakra-ui/react";
 import Player from "../../entities/Player";
-import { SIDE_COLORS, STAT_ROWS, leader, statValue } from "../../utils/compare";
+import { STAT_ROWS, leader, sideColor, statValue } from "../../utils/compare";
 import { panel } from "../Home/panel";
 import MirrorRow from "./MirrorRow";
+import SideValue from "./SideValue";
 
 const Value = ({ v, lead }: { v: number | null; lead: boolean }) => (
-  <Text fontSize={{ base: "15px", md: "17px" }} fontWeight={lead ? 700 : 500} color={lead ? "white" : "gray.500"}>
+  <Text fontSize={{ base: "15px", md: "17px" }} fontWeight={lead ? 700 : 500} color="white">
     {v === null ? "—" : v.toFixed(1)}
   </Text>
 );
 
-/** Season averages as mirrored bars; the leader's side is in color. */
+/** Season averages as mirrored bars, with the leader's margin in a chip. */
 const SeasonAverages = ({ left, right }: { left: Player; right: Player }) => (
   <Box {...panel} px={{ base: 3.5, md: 6 }} pt={{ base: 2, md: 4 }} pb={3} h="100%">
     <Flex justify="space-between" align="baseline" display={{ base: "none", md: "flex" }} mb={1}>
@@ -25,23 +26,32 @@ const SeasonAverages = ({ left, right }: { left: Player; right: Player }) => (
       const l = statValue(left, s.key), r = statValue(right, s.key);
       const max = Math.max(l ?? 0, r ?? 0) || 1;
       const w = leader(l, r, s.lowerIsBetter);
+      const diff = l !== null && r !== null ? Math.abs(l - r) : 0;
       return (
         <MirrorRow
           key={s.key}
           label={s.label}
-          left={<Value v={l} lead={w < 0} />}
-          right={<Value v={r} lead={w > 0} />}
+          left={
+            <SideValue diff={w < 0 ? diff : null} decimals={1}>
+              <Value v={l} lead={w < 0} />
+            </SideValue>
+          }
+          right={
+            <SideValue diff={w > 0 ? diff : null} decimals={1} right>
+              <Value v={r} lead={w > 0} />
+            </SideValue>
+          }
           leftPct={((l ?? 0) / max) * 100}
           rightPct={((r ?? 0) / max) * 100}
-          leftColor={w < 0 ? SIDE_COLORS[0] : null}
-          rightColor={w > 0 ? SIDE_COLORS[1] : null}
+          leftColor={sideColor(0, w <= 0)}
+          rightColor={sideColor(1, w >= 0)}
           labelWidth={{ base: "74px", md: "110px" }}
-          valueWidth={{ base: "42px", md: "64px" }}
+          valueWidth={{ base: "50px", md: "112px" }}
         />
       );
     })}
     <Text mt={2} fontSize="12px" color="gray.500">
-      The leader's side is in color. For turnovers, fewer is better.
+      The green chip is how far ahead the leader is. For turnovers, fewer is better.
     </Text>
   </Box>
 );

@@ -27,6 +27,7 @@ export interface HomeGame {
   start: Date;
   detail: string; // "Q3 5:12", "Final", "Final/OT"
   odds: string; // "BOS -5.5 · O/U 216.5" for games not started
+  tv: string; // "Prime Video": the national broadcast, else the first local one
   away: HomeGameTeam;
   home: HomeGameTeam;
   competitors: ScoreboardCompetitor[];
@@ -63,6 +64,9 @@ const toGame = (event: Event, day: HomeGame["day"]): HomeGame | null => {
       ? [odds.details, odds.overUnder ? `O/U ${odds.overUnder}` : ""].filter(Boolean).join(" · ")
       : "";
 
+  const casts = competition.broadcasts ?? [];
+  const tv = (casts.find((b) => b.market === "national") ?? casts[0])?.names?.[0] ?? "";
+
   return {
     id: event.id,
     phase,
@@ -70,6 +74,7 @@ const toGame = (event: Event, day: HomeGame["day"]): HomeGame | null => {
     start: new Date(competition.date),
     detail: event.status.type.shortDetail,
     odds: oddsText,
+    tv,
     away: side("away"),
     home: side("home"),
     competitors: competition.competitors,

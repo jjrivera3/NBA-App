@@ -4,6 +4,9 @@ import Ratings from "../entities/Ratings";
 /** Colors for the left and right player, readable on the dark theme. */
 export const SIDE_COLORS = ["#6ea8ff", "#c49bff"] as const;
 
+/** A side's bar color: the player's color, dimmed (not gray) when trailing. */
+export const sideColor = (side: 0 | 1, ahead: boolean) => (ahead ? SIDE_COLORS[side] : `${SIDE_COLORS[side]}80`);
+
 export const STAT_ROWS: { key: keyof Player["stats"]; label: string; short: string; lowerIsBetter?: boolean }[] = [
   { key: "pts", label: "Points", short: "PTS" },
   { key: "reb", label: "Rebounds", short: "REB" },

@@ -4,6 +4,7 @@ import Ratings from "../../entities/Ratings";
 import { GROUP_NAMES, SIDE_COLORS, groupAverage } from "../../utils/compare";
 import { ORANGE, panel } from "../Home/panel";
 import RatingRadar from "../RatingRadar";
+import { GREEN } from "../StatStrip";
 
 const lastName = (p: Player) => p.espnName.split(" ").slice(1).join(" ") || p.espnName;
 
@@ -36,6 +37,7 @@ const RadarCard = ({ left, right }: { left: Player; right: Player }) => {
             series={sides.map((r, i) => ({ label: lastName(players[i]), values: GROUP_NAMES.map((g) => groupAverage(r, g)), color: SIDE_COLORS[i] }))}
             readout={(i) => {
               const [a, b] = sides.map((r) => groupAverage(r, GROUP_NAMES[i]));
+              const ahead = a > b ? lastName(left) : lastName(right);
               return (
                 <>
                   <Text as="strong" color={ORANGE}>
@@ -48,6 +50,9 @@ const RadarCard = ({ left, right }: { left: Player; right: Player }) => {
                   ·{" "}
                   <Text as="span" color={SIDE_COLORS[1]} fontWeight={b >= a ? 700 : 400}>
                     {lastName(right)} {b}
+                  </Text>{" "}
+                  <Text as="strong" color={GREEN} whiteSpace="nowrap">
+                    {a === b ? "(even)" : `(+${Math.abs(a - b)} ${ahead})`}
                   </Text>
                 </>
               );

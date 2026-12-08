@@ -8,7 +8,7 @@ interface Props {
   /** Bar lengths, 0–100. */
   leftPct: number;
   rightPct: number;
-  /** Bar color per side, or null for the trailing (gray) side. */
+  /** Bar color per side, or null for a gray bar. */
   leftColor: string | null;
   rightColor: string | null;
   /** Column widths on phones and desktop. */
@@ -41,7 +41,7 @@ const MirrorRow = ({ label, left, right, leftPct, rightPct, leftColor, rightColo
       {label}
     </Text>
     <Bar pct={rightPct} color={rightColor} />
-    <Box textAlign="right">{right}</Box>
+    <Box display="flex" justifyContent="flex-end">{right}</Box>
   </Grid>
 );
 

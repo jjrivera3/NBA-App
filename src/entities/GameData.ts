@@ -33,6 +33,7 @@ export default interface GameData {
       odds?: GameOdds[];
       date: string;
       competitors: ScoreboardCompetitor[];
+      broadcasts?: { market?: string; names?: string[] }[];
     }[];
     status: {
       type: {

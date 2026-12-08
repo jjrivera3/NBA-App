@@ -1,14 +1,15 @@
 import { Box, Flex, Heading, HStack, SimpleGrid, Text } from "@chakra-ui/react";
 import { useState } from "react";
 import Player from "../../entities/Player";
-import { GROUP_NAMES, RATING_GROUPS, SIDE_COLORS, groupAverage } from "../../utils/compare";
+import { GROUP_NAMES, RATING_GROUPS, groupAverage, sideColor } from "../../utils/compare";
 import { ratingTier } from "../../utils/ratingTier";
 import { panel } from "../Home/panel";
 import MirrorRow from "./MirrorRow";
+import SideValue from "./SideValue";
 
 const TABS = ["Overview", ...GROUP_NAMES];
 
-const Badge = ({ v, lead }: { v: number; lead: boolean }) => {
+const Badge = ({ v }: { v: number }) => {
   const [ink, bg] = ratingTier(v);
   return (
     <Text
@@ -21,7 +22,6 @@ const Badge = ({ v, lead }: { v: number; lead: boolean }) => {
       color={ink}
       bg={bg}
       borderRadius="6px"
-      opacity={lead ? 1 : 0.6}
     >
       {v}
     </Text>
@@ -92,14 +92,22 @@ const RatingsCard = ({ left, right }: { left: Player; right: Player }) => {
             <MirrorRow
               key={label}
               label={label}
-              left={<Badge v={l} lead={l >= r} />}
-              right={<Badge v={r} lead={r >= l} />}
+              left={
+                <SideValue diff={l > r ? l - r : null}>
+                  <Badge v={l} />
+                </SideValue>
+              }
+              right={
+                <SideValue diff={r > l ? r - l : null} right>
+                  <Badge v={r} />
+                </SideValue>
+              }
               leftPct={l}
               rightPct={r}
-              leftColor={l >= r ? SIDE_COLORS[0] : null}
-              rightColor={r >= l ? SIDE_COLORS[1] : null}
-              labelWidth={{ base: "100px", md: "140px" }}
-              valueWidth={{ base: "36px", md: "44px" }}
+              leftColor={sideColor(0, l >= r)}
+              rightColor={sideColor(1, r >= l)}
+              labelWidth={{ base: "92px", md: "130px" }}
+              valueWidth={{ base: "38px", md: "88px" }}
             />
           ))}
         </SimpleGrid>
