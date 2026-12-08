@@ -15,7 +15,6 @@ import { useNavigate } from "react-router-dom";
 import usePlayerSearch from "../hooks/usePlayerSearch";
 import Player from "../entities/Player";
 import { normalizeName } from "../utils/normalizeName";
-import useFindRating from "../hooks/useFindRating";
 
 interface SearchInputProps {
   onSearchClose: () => void;
@@ -26,7 +25,6 @@ const SearchInput: React.FC<SearchInputProps> = ({
   onTeamSelect,
 }) => {
   const ref = useRef<HTMLInputElement>(null);
-  const findRating = useFindRating();
   const [filteredPlayers, setFilteredPlayers] = useState<Player[]>([]);
   const [searchText, setSearchText] = useState("");
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -63,22 +61,10 @@ const SearchInput: React.FC<SearchInputProps> = ({
       const selectedPlayer = filteredPlayers[selectedIndex];
 
       if (selectedPlayer) {
-        const playerRating = findRating(selectedPlayer.longName);
-
-        const updatedPlayer = {
-          ...selectedPlayer,
-          rating: playerRating || null,
-        };
-
         // Reset selected team
         onTeamSelect(null, "");
 
-        handleSelectPlayer(
-          updatedPlayer.longName,
-          updatedPlayer.playerID,
-          updatedPlayer.team,
-          navigate
-        );
+        handleSelectPlayer(selectedPlayer.longName, selectedPlayer.team, navigate);
 
         setSearchText("");
         setFilteredPlayers([]);
@@ -88,22 +74,10 @@ const SearchInput: React.FC<SearchInputProps> = ({
   };
 
   const handlePlayerClick = (player: Player) => {
-    const playerRating = findRating(player.longName);
-
-    const updatedPlayer = {
-      ...player,
-      rating: playerRating || null,
-    };
-
     // Reset selected team
     onTeamSelect(null, "");
 
-    handleSelectPlayer(
-      updatedPlayer.longName,
-      updatedPlayer.playerID,
-      updatedPlayer.team,
-      navigate
-    );
+    handleSelectPlayer(player.longName, player.team, navigate);
 
     setSearchText("");
     setFilteredPlayers([]);

@@ -42,7 +42,7 @@ const LeaderRows = ({ players, stat, count }: { players: Leader[]; stat: StatKey
               py={2.5}
               textAlign="left"
               _hover={{ color: ORANGE }}
-              onClick={() => p.playerID && p.team && handleSelectPlayer(name, p.playerID, p.team, navigate)}
+              onClick={() => p.team && handleSelectPlayer(name, p.team, navigate)}
             >
               <Text w="16px" color="gray.400" fontSize="13px" textAlign="right" flex="none">
                 {i + 1}
