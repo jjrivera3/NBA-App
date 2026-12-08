@@ -7,14 +7,13 @@ import { useParams } from "react-router-dom";
 import Utah_Jazz from "../assets/Utah_Jazz.png";
 import nbaTeams from "../data/nbateams";
 import useTeamColor from "../hooks/useTeamColor";
-import useTeamInfo from "../hooks/useTeamInfo";
+import useTeamRoster from "../hooks/useTeamRoster";
+import { headshot } from "../utils/players";
 import TeamHeading from "./TeamHeading";
-import { useTeamStore } from "../useTeamStore";
 
 const TeamStatsPage = () => {
   const { teamAbv } = useParams<{ teamAbv: string }>();
   const lowercasedTeamAbv = teamAbv?.toLowerCase();
-  const playersWithRatings = useTeamStore((state) => state.playersWithRatings);
 
   const selectedAbv = nbaTeams.find(
     (team) => team.info.abbrev.toLowerCase() === lowercasedTeamAbv
@@ -22,13 +21,8 @@ const TeamStatsPage = () => {
   const teamId = selectedAbv ? selectedAbv.teamId : null;
 
   const teamColor = useTeamColor(teamId);
-  const { data: teamInfo } = useTeamInfo(teamId, { schedules: "true" });
-
-  const selectedTeam = Array.isArray(teamInfo?.body)
-    ? teamInfo.body.find(
-        (team: { teamID: string | null }) => team.teamID === teamId
-      )
-    : undefined;
+  // Same cached request as the Roster tab, so this works when opened directly.
+  const { team: selectedTeam, players: playersWithRatings } = useTeamRoster(teamId);
 
   const espnLogo1 =
     selectedTeam?.teamID === "29" ? Utah_Jazz : selectedTeam?.espnLogo1;
@@ -38,7 +32,12 @@ const TeamStatsPage = () => {
   const nameFontSize = useBreakpointValue({ base: "12px", md: "13px" });
   const useLongNames = useBreakpointValue({ base: false, lg: true });
 
+  // DataTables takes over the table's DOM, so build it only once the roster is
+  // here, and give React a fresh table (via key) whenever the roster changes.
+  const rosterKey = playersWithRatings.length ? `${teamId}:${playersWithRatings.map((p) => p.playerID).join(",")}` : "";
+
   useEffect(() => {
+    if (!rosterKey) return;
     const table = $("#teamStatsTable").DataTable({
       paging: false,
       searching: false,
@@ -77,7 +76,7 @@ const TeamStatsPage = () => {
       table.destroy();
       $("#teamStatsTable thead th").off("mouseover mouseout");
     };
-  }, [playersWithRatings]);
+  }, [rosterKey]);
 
   const thStyle: React.CSSProperties = {
     fontFamily: "var(--chakra-fonts-heading)",
@@ -132,7 +131,9 @@ const TeamStatsPage = () => {
         position="relative"
         maxWidth="100%" // Ensure the box fits within the screen
       >
+        {rosterKey && (
         <table
+          key={rosterKey}
           id="teamStatsTable"
           className="table table-striped table-bordered"
           style={{
@@ -208,13 +209,15 @@ const TeamStatsPage = () => {
                   >
                     {showImage && (
                       <img
-                        src={player.nbaComHeadshot}
+                        src={headshot(player)}
                         alt={player.longName || "Player Image"}
                         style={{
                           width: "35px",
                           height: "35px",
                           borderRadius: "50%",
                           objectFit: "cover",
+                          objectPosition: "top",
+                          background: "#1b1c20",
                         }}
                       />
                     )}
@@ -240,6 +243,7 @@ const TeamStatsPage = () => {
             })}
           </tbody>
         </table>
+        )}
       </Box>
     </>
   );

@@ -1,13 +1,9 @@
 import { Box, Flex, Text } from "@chakra-ui/react";
-import { useEffect } from "react";
 import nbaTeams from "../data/nbateams";
 import TeamGridProps from "../entities/TeamGriptProps";
-import Player from "../entities/Player";
-import usePlayerRatingsMap from "../hooks/usePlayerRatingsMap";
 import useSortedPlayers from "../hooks/useSortedPlayers";
 import useTeamColor from "../hooks/useTeamColor";
-import useTeamInfo from "../hooks/useTeamInfo";
-import { useTeamStore } from "../useTeamStore";
+import useTeamRoster from "../hooks/useTeamRoster";
 import { injuredPlayers } from "../utils/injury";
 import Utah_Jazz from "../assets/Utah_Jazz.png";
 import TeamHeading from "./TeamHeading";
@@ -23,44 +19,11 @@ const TeamGrid = ({ teamAbv }: TeamGridProps) => {
   const slug = teamAbv.toLowerCase();
   const teamId = nbaTeams.find((team) => team.info.abbrev.toLowerCase() === slug)?.teamId ?? null;
   const teamColor = useTeamColor(teamId);
-  const { data: teamInfo, isLoading } = useTeamInfo(teamId, {
-    rosters: "true",
-    statsToGet: "averages",
-    schedules: "true",
-  });
-
-  const setTeamData = useTeamStore((state) => state.setTeamData);
-  const setPlayersWithRatings = useTeamStore((state) => state.setPlayersWithRatings);
-
-  // tank01 returns every team; pick ours.
-  const selectedTeam = Array.isArray(teamInfo?.body)
-    ? teamInfo.body.find((team) => team.teamID === teamId)
-    : teamInfo?.body && typeof teamInfo.body === "object"
-      ? teamInfo.body
-      : null;
-
-  const roster = selectedTeam?.Roster ? (Object.values(selectedTeam.Roster) as Player[]) : [];
-  const playersWithRatings = usePlayerRatingsMap(roster);
+  const { team: selectedTeam, players: playersWithRatings, isLoading } = useTeamRoster(teamId);
   const players = useSortedPlayers(playersWithRatings);
   const hurt = injuredPlayers(players);
 
   const espnLogo1 = selectedTeam?.teamID === "29" ? Utah_Jazz : selectedTeam?.espnLogo1;
-
-  useEffect(() => {
-    if (selectedTeam) {
-      setTeamData({
-        firstColor: teamColor || defaultColor,
-        teamID: selectedTeam.teamID,
-        espnLogo1: espnLogo1,
-        teamCity: selectedTeam.teamCity,
-        teamName: `${selectedTeam.teamCity} ${selectedTeam.teamName}`,
-        conference: selectedTeam.conference,
-        wins: selectedTeam.wins,
-        loss: selectedTeam.loss,
-      });
-    }
-    if (playersWithRatings) setPlayersWithRatings(playersWithRatings);
-  }, [selectedTeam, setTeamData, teamColor, espnLogo1, playersWithRatings, setPlayersWithRatings]);
 
   return (
     <>
