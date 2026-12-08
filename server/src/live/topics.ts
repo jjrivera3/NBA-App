@@ -1,4 +1,4 @@
-// Topic manager: the core of the live server.
+// Topic manager: the core of the live updates.
 //
 // A "topic" is one piece of upstream data that clients can subscribe to,
 // e.g. "scoreboard:20261208" or "boxscore:401704954". However many clients
@@ -8,6 +8,7 @@
 // Polling speed adapts to the games: fast while a game is live, slower when
 // tip-off is near, and rarely when nothing is happening.
 
+import { Injectable } from "@nestjs/common";
 import { fetchBoxScore, fetchScoreboard } from "./rapidapi.js";
 
 const envMs = (name: string, fallback: number) => {
@@ -68,6 +69,7 @@ function resolveFetcher(key: string): (() => Promise<unknown>) | null {
   return null;
 }
 
+@Injectable()
 export class TopicManager {
   private topics = new Map<string, Topic>();
 

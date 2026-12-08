@@ -1,0 +1,27 @@
+// Heat Check Hub database. After changing this file:
+//   npm run db:migrate -- --name <what-changed>   (creates + applies a migration locally)
+// Production applies pending migrations on start (npm start runs `prisma migrate deploy`).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// A signed-in person. Clerk owns sign-in; this row is what our data hangs off
+/// (5v5 rosters, challenges, ...). Created on first authenticated request.
+model User {
+  id          String   @id @default(cuid())
+  clerkId     String   @unique
+  username    String?
+  displayName String?
+  imageUrl    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("users")
+}

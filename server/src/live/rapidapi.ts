@@ -1,5 +1,5 @@
 // Thin server-side wrapper around the RapidAPI NBA endpoints the live
-// server needs. The key comes from the environment and never leaves the server.
+// updates need. The key comes from the environment and never leaves the server.
 
 const NBA_HOST = "api-basketball-nba.p.rapidapi.com";
 const TIMEOUT_MS = 10_000;

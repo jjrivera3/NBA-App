@@ -40,3 +40,5 @@ jobs:
           cache-dependency-path: server/package-lock.json
       - run: npm ci
       - run: npm run build
+      # Unit tests. The API tests skip without TEST_DATABASE_URL.
+      - run: npm test

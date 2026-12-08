@@ -85,33 +85,48 @@ Do **not** prefix them with `VITE_`: anything starting with `VITE_` is bundled i
 npm run dev
 ```
 
-### 5. (Optional) Start the Live-Updates Server
+### 5. (Optional) Start the Backend Server
 
-Live scores and box scores are pushed over a WebSocket by the server in `server/`. Without it the app falls back to polling.
+The server in `server/` serves accounts (`/api/...`) and live updates (`/live`). Without it the app still works: live scores fall back to polling. It needs a Postgres database.
 
 ```bash
 cd server
 npm install
-cp .env.example .env   # then put your RAPIDAPI_KEY in it
-npm run dev            # listens on http://localhost:8787
+cp .env.example .env   # set DATABASE_URL, and RAPIDAPI_KEY / Clerk keys as needed
+npm run db:migrate     # create the tables
+npm run start:dev      # listens on http://localhost:8787
 ```
 
 The Vite dev server proxies `/live` to it automatically.
 
-## Live-Updates Server
+## Backend Server
 
-`server/` is a small Node (Express + `ws`) server. Clients subscribe to topics such as `scoreboard:20261208` or `boxscore:<gameId>`. The server polls RapidAPI **once per topic**, however many people are watching, and pushes each change to every subscriber:
+`server/` is one NestJS app (TypeScript, ESM) with:
 
-- every 15s while a game is live, every 60s close to tip-off, every 10min otherwise
-- topics nobody is watching are not polled
-- `GET /health` shows connected clients, active topics and the upstream call count
+- **Postgres through Prisma.** The schema is `server/prisma/schema.prisma`; migrations are in `server/prisma/migrations/`. Change the schema, then run `npm run db:migrate` to create a migration. `npm run db:studio` opens a table browser. Production applies migrations on start (`prisma migrate deploy`).
+- **Clerk sign-in.** Every route needs a Clerk session token (`Authorization: Bearer <token>`) unless it is marked `@Public()`. `GET /api/me` returns the signed-in user, creating their row on first visit.
+- **Live updates** over a WebSocket at `/live`. Clients subscribe to topics such as `scoreboard:20261208` or `boxscore:<gameId>`. The server polls RapidAPI **once per topic**, however many people are watching, and pushes each change to every subscriber:
+  - every 15s while a game is live, every 60s close to tip-off, every 10min otherwise
+  - topics nobody is watching are not polled
+- `GET /health` checks the database and shows connected clients, active topics and the upstream call count.
 
 On the frontend, `src/services/live-socket.ts` keeps one shared socket, and `useLiveTopic` writes pushed data into the React Query cache, so components update without polling. If the socket drops, the hooks fall back to polling.
 
-**Deploying:** Vercel functions can't hold WebSockets, so `server/` runs on Railway, configured by `server/railway.json` (build, start, health check, redeploy only when `server/` changes):
+| Command (in `server/`) | What it does |
+| --- | --- |
+| `npm run start:dev` | Run with reload |
+| `npm run build` | Generate the Prisma client and compile |
+| `npm run typecheck` | Typecheck only |
+| `npm test` | Unit tests; the API tests also run when `TEST_DATABASE_URL` points at a database whose name ends in `_test` (its data is wiped) |
+| `npm run db:migrate` | Create and apply a migration after a schema change |
+
+Environment variables (see `server/.env.example`): `DATABASE_URL`, `CLERK_SECRET_KEY` (and optionally `CLERK_JWT_KEY` to verify tokens without a network call), `RAPIDAPI_KEY`, `ALLOWED_ORIGINS`, `PORT`. In production the server refuses to start without a Clerk key and `ALLOWED_ORIGINS`.
+
+**Deploying:** Vercel functions can't hold WebSockets or database connections well, so `server/` runs on Railway, configured by `server/railway.json` (build, start, health check, redeploy only when `server/` changes):
 
 - Railway → New Project → Deploy from GitHub repo → this repo. In the service's Settings set **Root Directory** to `/server` and **Config file path** to `/server/railway.json`.
-- Variables: `RAPIDAPI_KEY` (the RapidAPI key) and `ALLOWED_ORIGINS=https://www.heatcheckhub.com,https://heatcheckhub.com,https://nba-app-ivory.vercel.app`. Railway sets `PORT` itself.
+- In the same project, add a **Postgres** database (New → Database → PostgreSQL).
+- Variables on the server service: `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `CLERK_SECRET_KEY` (Clerk dashboard → API keys), `RAPIDAPI_KEY`, and `ALLOWED_ORIGINS=https://www.heatcheckhub.com,https://heatcheckhub.com,https://nba-app-ivory.vercel.app`. Railway sets `PORT` itself.
 - Settings → Networking → Generate Domain. Check it at `https://<domain>/health`.
 - In Vercel, set `VITE_LIVE_URL=wss://<domain>/live` and redeploy. This URL is public; it's not a secret.
 - The RapidAPI key lives in three places: Vercel, Railway and your local `.env`. When you rotate it, update all three.
