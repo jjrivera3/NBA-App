@@ -9,7 +9,7 @@ interface Player {
     reb?: string;
     ast?: string;
   };
-  espnHeadshot?: string;
+  espnID?: string;
   team?: string;
 }
 

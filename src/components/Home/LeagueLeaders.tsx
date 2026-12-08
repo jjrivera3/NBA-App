@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import useTopPlayerStats from "../../hooks/useTopPlayerStats";
 import usePlayerSearch from "../../hooks/usePlayerSearch";
+import { headshot, playerAvatar } from "../../utils/players";
 import { teamLogo } from "../../utils/teamLogo";
 import { ORANGE, panel } from "./panel";
 
@@ -10,7 +11,7 @@ interface Leader {
   playerID?: string;
   longName?: string;
   espnName?: string;
-  espnHeadshot?: string;
+  espnID?: string;
   team?: string;
   stats?: { pts?: string; reb?: string; ast?: string };
 }
@@ -48,7 +49,9 @@ const LeaderRows = ({ players, stat, count }: { players: Leader[]; stat: StatKey
                 {i + 1}
               </Text>
               <Image
-                src={p.espnHeadshot}
+                // Built from the ESPN id: tank01's espnHeadshot is a placeholder for some players.
+                src={headshot(p)}
+                fallbackSrc={playerAvatar}
                 alt=""
                 w="48px"
                 h="35px"
