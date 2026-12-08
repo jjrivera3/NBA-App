@@ -1,4 +1,5 @@
 import playerAvatar from "../assets/player_avatar.png";
+import { teamPath } from "./teams";
 
 interface PlayerLike {
   team: string;
@@ -8,7 +9,7 @@ interface PlayerLike {
 
 /** Player page URL, e.g. /gsw/stephen-curry (same scheme as the old player cards). */
 export const playerPath = (p: PlayerLike) =>
-  `/${(p.team === "GS" ? "GSW" : p.team).toLowerCase()}/${(p.espnName || "").toLowerCase().replace(/\s+/g, "-")}`;
+  `${teamPath(p.team)}/${(p.espnName || "").toLowerCase().replace(/\s+/g, "-")}`;
 
 export const headshot = (p: { espnID?: string }) =>
   p.espnID ? `https://a.espncdn.com/i/headshots/nba/players/full/${p.espnID}.png` : playerAvatar;

@@ -12,9 +12,11 @@ export const nickname = (name: string) =>
 // tank01 spells five teams differently from our team data.
 const TANK01_TO_ABBREV: Record<string, string> = { GS: "GSW", NO: "NOP", NY: "NYK", SA: "SAS", PHO: "PHX" };
 
+/** Our abbreviation for tank01's ("GS" → "GSW"). */
+export const fromTank01Abv = (abv: string) => TANK01_TO_ABBREV[abv.toUpperCase()] ?? abv.toUpperCase();
+
 /** Team page path for any feed's abbreviation ("GS" → "/gsw"). */
-export const teamPath = (abv: string) =>
-  `/${(TANK01_TO_ABBREV[abv.toUpperCase()] ?? abv).toLowerCase()}`;
+export const teamPath = (abv: string) => `/${fromTank01Abv(abv).toLowerCase()}`;
 
 // Our abbreviation → tank01's spelling (the inverse of TANK01_TO_ABBREV).
 const ABBREV_TO_TANK01: Record<string, string> = { GSW: "GS", NOP: "NO", NYK: "NY", SAS: "SA", PHX: "PHO" };
