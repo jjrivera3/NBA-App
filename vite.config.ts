@@ -15,6 +15,11 @@ export default defineConfig(({ mode }) => {
       // request to the upstream named by the x-rapidapi-host header and injects
       // the key from .env — so the key still never ships to the browser.
       proxy: {
+        // Live-updates WebSocket served by server/ (run `npm run dev` in server/).
+        '/live': {
+          target: 'ws://localhost:8787',
+          ws: true,
+        },
         '/api/rapidapi': {
           target: 'https://placeholder.invalid',
           changeOrigin: true,
