@@ -137,9 +137,3 @@ export const teamShooting = (players: Player[]) => ({
   fgp: pct(sum(players, "fgm"), sum(players, "fga")),
   tpp: pct(sum(players, "tptfgm"), sum(players, "tptfga")),
 });
-
-/** "2026-27": the season starts in October. */
-export const seasonLabel = (d = new Date()) => {
-  const start = d.getMonth() >= 9 ? d.getFullYear() : d.getFullYear() - 1;
-  return `${start}-${String((start + 1) % 100).padStart(2, "0")}`;
-};

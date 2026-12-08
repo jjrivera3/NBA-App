@@ -6,7 +6,8 @@ import Stats from "../../entities/Stats";
 import { parseInjury } from "../../utils/injury";
 import { headshot, playerAvatar, playerPath } from "../../utils/players";
 import { ORANGE, panel } from "../Home/panel";
-import { canLead, columnBests, display, gp, seasonLabel, teamRow, value, View, VIEWS } from "./teamStats";
+import { seasonLabel } from "../../utils/season";
+import { canLead, columnBests, display, gp, teamRow, value, View, VIEWS } from "./teamStats";
 
 const BG = "#26272c";
 const LINE = "1px solid #303137";
