@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import axios from "axios";
+import { getJSON } from "../services/http";
 import Ratings from "../entities/Ratings";
 
 const NO_RATINGS: Ratings[] = [];
@@ -12,7 +12,7 @@ const NO_RATINGS: Ratings[] = [];
 const useRatings = (): Ratings[] => {
   const { data } = useQuery({
     queryKey: ["ratings"],
-    queryFn: () => axios.get<Ratings[]>("/api/ratings").then((res) => res.data),
+    queryFn: () => getJSON<Ratings[]>("/api/ratings"),
     staleTime: 60 * 60 * 1000, // ratings change weekly; refresh at most hourly
     gcTime: Infinity,
     refetchOnWindowFocus: false,

@@ -1,5 +1,5 @@
 import { Box, Flex, Heading, SimpleGrid, Skeleton, Text } from "@chakra-ui/react";
-import { format, isSameDay, isValid, parse } from "date-fns";
+import { fromUrlDate, isSameDay, longDate, toUrlDate } from "../../utils/dates";
 import { useNavigate, useParams } from "react-router-dom";
 import useTodaysGame from "../../hooks/useTodaysGame";
 import { gamePhase, tipOff } from "../../utils/games";
@@ -13,8 +13,7 @@ const ORDER = { live: 0, upcoming: 1, final: 2, other: 3 };
 const Scoreboard = () => {
   const navigate = useNavigate();
   const { dateParam } = useParams();
-  const parsed = dateParam ? parse(dateParam, "MM-dd-yy", new Date()) : new Date();
-  const selected = isValid(parsed) ? parsed : new Date();
+  const selected = (dateParam && fromUrlDate(dateParam)) || new Date();
 
   const { data, isLoading, error } = useTodaysGame(
     {
@@ -26,7 +25,7 @@ const Scoreboard = () => {
     { refetchOnWindowFocus: false, refetchInterval: false, staleTime: 10 * 60 * 1000 }
   );
 
-  const go = (d: Date) => navigate(`/scoreboard/${format(d, "MM-dd-yy")}`, { replace: true });
+  const go = (d: Date) => navigate(`/scoreboard/${toUrlDate(d)}`, { replace: true });
 
   const events = ((data?.events ?? []) as unknown as ScoreboardEvent[])
     .filter((e) => e.status.type.name !== "STATUS_CANCELED")
@@ -59,7 +58,7 @@ const Scoreboard = () => {
 
       <Flex align="baseline" gap={3} wrap="wrap" mt={1}>
         <Heading as="h2" fontSize={{ base: "16px", md: "20px" }} fontWeight={700}>
-          {format(selected, "EEEE, MMMM d")}
+          {longDate(selected)}
           {isSameDay(selected, new Date()) ? " · Today" : ""}
         </Heading>
         <Text color="gray.400" fontSize="14px">
@@ -79,7 +78,7 @@ const Scoreboard = () => {
         </Box>
       ) : events.length === 0 ? (
         <Box {...panel} p={6} color="gray.300">
-          No games on {format(selected, "EEEE, MMMM d")}.
+          No games on {longDate(selected)}.
         </Box>
       ) : (
         <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={{ base: 3, md: 5 }}>

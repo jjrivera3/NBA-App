@@ -1,5 +1,5 @@
 import TeamStore from "../entities/TeamStore";
-import axios, { AxiosRequestConfig } from "axios";
+import { getJSON, RequestConfig } from "./http";
 
 export interface FetchResponse<T> {
   loss: string;
@@ -25,13 +25,9 @@ export interface FetchResponse<T> {
   };
 }
 
-const fantasyStatsAxiosInstance = axios.create({
-  // Routes through our serverless proxy, which injects the key server-side.
-  baseURL: "/api/rapidapi",
-  headers: {
-    "x-rapidapi-host": "tank01-fantasy-stats.p.rapidapi.com",
-  },
-});
+// Routes through our serverless proxy, which injects the key server-side.
+const BASE = "/api/rapidapi";
+const HEADERS = { "x-rapidapi-host": "tank01-fantasy-stats.p.rapidapi.com" };
 
 class FantasyStatsAPIClient<T> {
   endpoint: string;
@@ -41,15 +37,11 @@ class FantasyStatsAPIClient<T> {
   }
 
   // Add config param to accept dynamic params like teamID and others
-  getAll = (config?: AxiosRequestConfig) => {
-    return fantasyStatsAxiosInstance
-      .get<FetchResponse<T>>(this.endpoint, config)
-      .then((res) => res.data);
-  };
+  getAll = (config?: RequestConfig) =>
+    getJSON<FetchResponse<T>>(BASE + this.endpoint, { ...config, headers: HEADERS });
 
   /** Same request, for endpoints whose response doesn't fit FetchResponse. */
-  getAs = <R>(config?: AxiosRequestConfig) =>
-    fantasyStatsAxiosInstance.get<R>(this.endpoint, config).then((res) => res.data);
+  getAs = <R>(config?: RequestConfig) => getJSON<R>(BASE + this.endpoint, { ...config, headers: HEADERS });
 }
 
 export default FantasyStatsAPIClient;

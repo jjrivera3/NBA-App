@@ -1,12 +1,14 @@
 import { Box, Skeleton, Text } from "@chakra-ui/react";
-import { useMemo } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import { BoxScoreData } from "../../entities/BoxScoreTypes";
 import { GameFlowData } from "../../entities/GameV2";
 import useGameV2 from "../../hooks/useGameV2";
 import GameFlowSummary from "./GameFlowSummary";
 import ShotChart from "./ShotChart";
 import { teamColors } from "./teamColors";
-import WinProbabilityChart from "./WinProbabilityChart";
+
+// chart.js is most of the box score page's download; fetch it when Game Flow opens.
+const WinProbabilityChart = lazy(() => import("./WinProbabilityChart"));
 
 interface Props {
   gameId: string;
@@ -37,7 +39,9 @@ const GameAnalysis = ({ gameId, view, boxScore }: Props) => {
   const colors = teamColors(flow.home, flow.away);
   return view === "flow" ? (
     <>
-      <WinProbabilityChart gameId={gameId} home={flow.home} away={flow.away} colors={colors} />
+      <Suspense fallback={<Skeleton h="360px" mt={5} borderRadius="md" />}>
+        <WinProbabilityChart gameId={gameId} home={flow.home} away={flow.away} colors={colors} />
+      </Suspense>
       <GameFlowSummary flow={flow} colors={colors} />
     </>
   ) : (

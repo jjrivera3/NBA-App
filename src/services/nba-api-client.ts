@@ -1,12 +1,7 @@
-import axios, { AxiosRequestConfig } from "axios";
+import { getJSON, RequestConfig } from "./http";
 
-const nbaAxiosInstance = axios.create({
-  // Routes through our serverless proxy, which injects the key server-side.
-  baseURL: "/api/rapidapi",
-  headers: {
-    "x-rapidapi-host": "api-basketball-nba.p.rapidapi.com",
-  },
-});
+// Routes through our serverless proxy, which injects the key server-side.
+const HEADERS = { "x-rapidapi-host": "api-basketball-nba.p.rapidapi.com" };
 
 class NBAAPIClient {
   endpoint: string;
@@ -15,11 +10,11 @@ class NBAAPIClient {
     this.endpoint = endpoint;
   }
 
-  getAll = <T>(config?: AxiosRequestConfig): Promise<T> => {
+  getAll = <T>(config?: RequestConfig): Promise<T> => {
     // Only append config.url when present; otherwise a trailing slash
     // (e.g. "/nbascoreboard/") makes RapidAPI 404.
     const path = config?.url ? `${this.endpoint}/${config.url}` : this.endpoint;
-    return nbaAxiosInstance.get<T>(path, config).then((res) => res.data);
+    return getJSON<T>(`/api/rapidapi${path}`, { ...config, headers: HEADERS });
   };
 }
 

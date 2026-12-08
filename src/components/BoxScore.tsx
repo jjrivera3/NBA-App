@@ -1,5 +1,5 @@
 import { Box, Button, Flex, Image, Tab, TabList, TabPanel, TabPanels, Tabs, Text } from "@chakra-ui/react";
-import { format } from "date-fns";
+import { shortDate, toUrlDate } from "../utils/dates";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import useBoxScore from "../hooks/useBoxScore";
@@ -55,13 +55,13 @@ const BoxScore = () => {
     <Flex direction="column" gap={{ base: 4, md: 5 }}>
       <Text
         as={Link}
-        to={date ? `/scoreboard/${format(date, "MM-dd-yy")}` : "/scoreboard"}
+        to={date ? `/scoreboard/${toUrlDate(date)}` : "/scoreboard"}
         fontSize="14px"
         color="gray.300"
         _hover={{ color: "white" }}
         w="fit-content"
       >
-        ‹ Scores{date ? ` · ${format(date, "EEE, MMM d")}` : ""}
+        ‹ Scores{date ? ` · ${shortDate(date)}` : ""}
       </Text>
 
       <GameHeader away={away} home={home} game={data.game} />

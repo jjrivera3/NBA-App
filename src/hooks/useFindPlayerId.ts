@@ -1,20 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
-import axios from "axios";
+import Player from "../entities/Player";
+import { getJSON } from "../services/http";
 
 // Define the API client
 const fetchPlayerInfo = async (playerName: string) => {
-  const options = {
-    method: "GET",
-    // Routes through our serverless proxy, which injects the key server-side.
-    url: "/api/rapidapi/getNBAPlayerInfo",
+  // Routes through our serverless proxy, which injects the key server-side.
+  // tank01 sends a list when several players match the name.
+  return getJSON<{ body?: Player | Player[] }>("/api/rapidapi/getNBAPlayerInfo", {
     params: { playerName, statsToGet: "averages" },
-    headers: {
-      "x-rapidapi-host": "tank01-fantasy-stats.p.rapidapi.com",
-    },
-  };
-
-  const response = await axios.request(options);
-  return response.data;
+    headers: { "x-rapidapi-host": "tank01-fantasy-stats.p.rapidapi.com" },
+  });
 };
 
 // Create the custom hook

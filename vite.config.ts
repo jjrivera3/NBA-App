@@ -63,6 +63,22 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), vercelFunctionsInDev()],
+    build: {
+      rollupOptions: {
+        output: {
+          // Libraries change far less often than our code. In their own files
+          // they stay in visitors' browser caches across our deploys.
+          manualChunks(id: string) {
+            if (!id.includes('node_modules')) return undefined
+            // React and Chakra share one chunk: split apart, Rollup's shared
+            // CommonJS helpers make them import each other and the app crashes on load.
+            if (/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom|@remix-run|@chakra-ui|@emotion|framer-motion|@popperjs|stylis)\//.test(id)) return 'vendor'
+            if (/node_modules\/@tanstack\//.test(id)) return 'query'
+            return undefined
+          },
+        },
+      },
+    },
     server: {
       proxy: {
         // Live-updates WebSocket served by server/ (run `npm run dev` in server/).

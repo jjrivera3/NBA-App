@@ -1,9 +1,11 @@
 import { ChevronLeftIcon, ChevronRightIcon } from "@chakra-ui/icons";
-import { Box, Button, Flex, IconButton, Popover, PopoverBody, PopoverContent, PopoverTrigger, Text, useDisclosure } from "@chakra-ui/react";
-import { addDays, format, isSameDay } from "date-fns";
-import DatePicker from "react-datepicker";
-import "react-datepicker/dist/react-datepicker.css";
+import { Box, Button, Flex, IconButton, Popover, PopoverBody, PopoverContent, PopoverTrigger, Spinner, Text, useDisclosure } from "@chakra-ui/react";
+import { addDays, isSameDay, monthDay, weekdayShort } from "../../utils/dates";
+import { lazy, Suspense } from "react";
 import { FaCalendarAlt } from "react-icons/fa";
+
+// The calendar library is most of this page's download; fetch it on first open.
+const CalendarPicker = lazy(() => import("./CalendarPicker"));
 
 interface Props {
   selected: Date;
@@ -50,11 +52,11 @@ const DateStrip = ({ selected, onChange }: Props) => {
               textAlign="center"
             >
               <Text fontSize="12px" fontWeight={600} color={on ? "#111" : "gray.300"}>
-                {format(d, "EEE")}
+                {weekdayShort(d)}
                 {isToday && <Text as="span" display={{ base: "none", md: "inline" }}> · Today</Text>}
               </Text>
               <Text fontSize={{ base: "14px", md: "16px" }} fontWeight={700}>
-                {format(d, "MMM d")}
+                {monthDay(d)}
               </Text>
             </Box>
           );
@@ -76,16 +78,15 @@ const DateStrip = ({ selected, onChange }: Props) => {
         </PopoverTrigger>
         <PopoverContent w="auto" bg="white" border="none">
           <PopoverBody p={0}>
-            <DatePicker
-              inline
-              selected={selected}
-              onChange={(d: Date | null) => {
-                if (d) {
+            <Suspense fallback={<Flex w="240px" h="250px" align="center" justify="center"><Spinner color="gray.500" /></Flex>}>
+              <CalendarPicker
+                selected={selected}
+                onPick={(d) => {
                   onChange(d);
                   cal.onClose();
-                }
-              }}
-            />
+                }}
+              />
+            </Suspense>
           </PopoverBody>
         </PopoverContent>
       </Popover>
