@@ -51,9 +51,9 @@ const navItemProps = (active: boolean) => ({
 });
 
 const Brand = ({ compact }: { compact?: boolean }) => (
-  <Flex as={Link} to="/" align="center" gap={2.5} flex="none">
-    <Image src={logo} alt="" height={compact ? "28px" : "32px"} width="auto" />
-    <Text fontSize={compact ? "18px" : "20px"} fontFamily="'Poppins', sans-serif" whiteSpace="nowrap">
+  <Flex as={Link} to="/" align="center" gap={2} flex="none">
+    <Image src={logo} alt="" height={compact ? "24px" : "26px"} width="auto" />
+    <Text fontSize={compact ? "16px" : "18px"} fontFamily="'Poppins', sans-serif" whiteSpace="nowrap">
       <Text as="span" fontWeight={700} color="#f8991d">
         Heat Check
       </Text>{" "}
