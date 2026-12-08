@@ -1,240 +1,242 @@
 import {
-  HStack,
-  Image,
-  Text,
   Box,
-  IconButton,
-  useDisclosure,
+  Button,
   Drawer,
-  DrawerOverlay,
-  DrawerContent,
-  DrawerCloseButton,
-  DrawerHeader,
   DrawerBody,
+  DrawerCloseButton,
+  DrawerContent,
+  DrawerHeader,
+  DrawerOverlay,
+  Flex,
+  HStack,
+  IconButton,
+  Image,
+  Popover,
+  PopoverBody,
+  PopoverContent,
+  PopoverTrigger,
+  Portal,
+  Text,
   VStack,
-  useBreakpointValue,
-  Link as ChakraLink,
+  useDisclosure,
 } from "@chakra-ui/react";
-import { HamburgerIcon, SearchIcon } from "@chakra-ui/icons";
-import SearchInput from "./SearchInput";
-import logo from "../assets/logo.svg";
-import TeamList from "../components/TeamList";
+import { ChevronDownIcon, HamburgerIcon, SearchIcon } from "@chakra-ui/icons";
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import logo from "../assets/logo.svg";
+import SearchInput from "./SearchInput";
+import TeamDirectory from "./TeamDirectory";
+import { teamSlugs } from "../utils/teams";
 
 interface NavBarProps {
   onTeamSelect: (teamId: string | null, teamAbv: string) => void;
   selectedTeamId: string | null;
 }
 
-const NavBar: React.FC<NavBarProps> = ({ onTeamSelect, selectedTeamId }) => {
-  const { isOpen, onOpen, onClose } = useDisclosure();
-  const {
-    isOpen: isSearchOpen,
-    onOpen: onSearchOpen,
-    onClose: onSearchClose,
-  } = useDisclosure();
-  const isMobile = useBreakpointValue({
-    base: true,
-    sm: true,
-    md: true,
-    lg: false,
-  });
-  const logoSize = useBreakpointValue({ base: "28px", md: "34px" });
-  const logoTextSize = useBreakpointValue({ base: "18px", md: "17px" });
+const NAV_LINKS = [
+  { label: "Scores", to: "/scoreboard" },
+  { label: "Standings", to: "/standings" },
+  { label: "Compare", to: "/compare-players" },
+];
 
-  const handleSelectTeam = (teamId: string | null, teamAbv: string) => {
-    onTeamSelect(teamId, teamAbv);
-    onClose();
-    onSearchClose();
-  };
+const navItemProps = (active: boolean) => ({
+  px: 3.5,
+  py: 2,
+  borderRadius: "lg",
+  fontSize: "15px",
+  fontWeight: active ? 600 : 500,
+  color: active ? "white" : "gray.300",
+  bg: active ? "#2a2b31" : "transparent",
+  _hover: { color: "white", bg: "#2a2b31" },
+});
+
+const Brand = ({ compact }: { compact?: boolean }) => (
+  <Flex as={Link} to="/" align="center" gap={2.5} flex="none">
+    <Image src={logo} alt="" height={compact ? "28px" : "32px"} width="auto" />
+    <Text fontSize={compact ? "18px" : "20px"} fontFamily="'Poppins', sans-serif" whiteSpace="nowrap">
+      <Text as="span" fontWeight={700} color="#f8991d">
+        Heat Check
+      </Text>{" "}
+      <Text as="span" fontWeight={500} color="white">
+        Hub
+      </Text>
+    </Text>
+  </Flex>
+);
+
+const NavBar: React.FC<NavBarProps> = ({ onTeamSelect }) => {
+  const menu = useDisclosure();
+  const search = useDisclosure();
+  const teams = useDisclosure();
+  const { pathname } = useLocation();
+
+  const firstSegment = pathname.split("/")[1]?.toLowerCase() ?? "";
+  const onTeamPage = teamSlugs.has(firstSegment);
+  const isActive = (to: string) =>
+    to === "/scoreboard"
+      ? pathname.startsWith("/scoreboard") || pathname.startsWith("/boxscore")
+      : pathname.startsWith(to);
 
   return (
-    <HStack
-      paddingY="25px"
-      paddingX="15px"
-      justify="space-between"
-      width="100%"
-      bg="gray.800"
-      color="white"
-      boxShadow="md"
+    <Box
+      as="header"
+      bg="#111214"
+      borderBottom="1px solid #2c2d33"
+      position="sticky"
+      top={0}
+      zIndex="sticky"
     >
-      <Link
-        to="/"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          textDecoration: "none",
-        }}
+      <Flex
+        maxW="1304px"
+        mx="auto"
+        px={{ base: 4, md: 8 }}
+        py={3}
+        align="center"
+        gap={{ base: 3, lg: 8 }}
       >
-        <Image
-          src={logo}
-          height={logoSize}
-          width="auto"
-          marginRight={2}
-          objectFit="contain"
-        />
-        <Text fontSize={logoTextSize} fontFamily="'Poppins', sans-serif">
-          <Text as="span" fontWeight="600" color="#f37021">
-            Heat Check
-          </Text>{" "}
-          <Text as="span" fontWeight="400" fontFamily="'Poppins', sans-serif">
-            Hub
-          </Text>
-        </Text>
-      </Link>
-
-      {!isMobile && (
-        <Box flex="1" marginX={4} overflow="visible">
-          <SearchInput
-            onSearchClose={onSearchClose}
-            onTeamSelect={onTeamSelect}
-          />
+        <Box display={{ base: "none", lg: "block" }}>
+          <Brand />
         </Box>
-      )}
+        <Box display={{ base: "block", lg: "none" }} flex="1">
+          <Brand compact />
+        </Box>
 
-      <HStack spacing={2}>
-        {isMobile && (
+        {/* Desktop links */}
+        <HStack as="nav" aria-label="Main" spacing={1} display={{ base: "none", lg: "flex" }}>
+          <Button as={Link} to="/scoreboard" variant="unstyled" height="auto" {...navItemProps(isActive("/scoreboard"))}>
+            Scores
+          </Button>
+          <Popover
+            isOpen={teams.isOpen}
+            onOpen={teams.onOpen}
+            onClose={teams.onClose}
+            placement="bottom-start"
+            gutter={10}
+            // Keep the wide menu on screen instead of running off the right edge.
+            modifiers={[{ name: "preventOverflow", options: { padding: 24, altAxis: true, tether: false } }]}
+            isLazy
+          >
+            <PopoverTrigger>
+              <Button
+                variant="unstyled"
+                height="auto"
+                display="flex"
+                rightIcon={<ChevronDownIcon boxSize={5} transform={teams.isOpen ? "rotate(180deg)" : undefined} />}
+                {...navItemProps(onTeamPage || teams.isOpen)}
+              >
+                Teams
+              </Button>
+            </PopoverTrigger>
+            <Portal>
+              <PopoverContent
+                width="min(1120px, calc(100vw - 48px))"
+                bg="#232429"
+                borderColor="#3a3b42"
+                borderRadius="14px"
+                boxShadow="0 24px 60px rgba(0,0,0,0.55)"
+                color="white"
+                _focus={{ boxShadow: "0 24px 60px rgba(0,0,0,0.55)" }}
+              >
+                <PopoverBody px={6} py={5}>
+                  <TeamDirectory columns={6} onPick={teams.onClose} />
+                </PopoverBody>
+              </PopoverContent>
+            </Portal>
+          </Popover>
+          {NAV_LINKS.slice(1).map((link) => (
+            <Button
+              key={link.to}
+              as={Link}
+              to={link.to}
+              variant="unstyled"
+              height="auto"
+              {...navItemProps(isActive(link.to))}
+            >
+              {link.label}
+            </Button>
+          ))}
+        </HStack>
+
+        <Box ml="auto" flex="0 1 380px" display={{ base: "none", lg: "block" }}>
+          <SearchInput onSearchClose={search.onClose} onTeamSelect={onTeamSelect} />
+        </Box>
+
+        {/* Mobile buttons */}
+        <HStack spacing={2} display={{ base: "flex", lg: "none" }}>
           <IconButton
-            aria-label="Search"
+            aria-label="Search players"
             icon={<SearchIcon />}
-            variant="ghost"
-            onClick={onSearchOpen}
-            color="#f8991d"
-            _hover={{ backgroundColor: "transparent", color: "#f37021" }}
-            _active={{ backgroundColor: "transparent" }}
+            onClick={search.onOpen}
+            bg="#232429"
+            color="gray.100"
+            _hover={{ bg: "#2f3037" }}
           />
-        )}
+          <IconButton
+            aria-label="Open menu"
+            icon={<HamburgerIcon boxSize={5} />}
+            onClick={menu.onOpen}
+            bg="#232429"
+            color="gray.100"
+            _hover={{ bg: "#2f3037" }}
+          />
+        </HStack>
+      </Flex>
 
-        <IconButton
-          aria-label="Open menu"
-          icon={<HamburgerIcon />}
-          variant="outline"
-          onClick={onOpen}
-          color="#f8991d"
-          borderColor="#f8991d"
-          _hover={{
-            backgroundColor: "#f8991d",
-            color: "#1f2024",
-            borderColor: "#f8991d",
-          }}
-        />
-      </HStack>
-
-      {/* Drawer for Navigation Links and TeamList on Mobile */}
-      <Drawer isOpen={isOpen} placement="right" onClose={onClose}>
+      {/* Mobile menu: the same links, then every team by division */}
+      <Drawer isOpen={menu.isOpen} placement="right" onClose={menu.onClose} size="sm">
         <DrawerOverlay />
-        <DrawerContent
-          bgGradient="linear(to-br, #1a1a1d, #353535)"
-          color="white"
-        >
+        <DrawerContent bg="#1b1c20" color="white">
           <DrawerCloseButton />
-          <DrawerHeader borderBottomWidth="1px" paddingLeft={4}>
-            <Box display="flex" alignItems="center">
-              <Image src={logo} height="30px" width="auto" marginRight={2} />
-              <Text fontSize="lg" fontFamily="'Poppins', sans-serif">
-                <Text as="span" fontWeight="600" color="#f37021">
-                  Heat Check
-                </Text>{" "}
-                <Text as="span" fontWeight="400" color="white">
-                  Hub
-                </Text>
-              </Text>
-            </Box>
+          <DrawerHeader borderBottomWidth="1px" borderColor="#2c2d33">
+            <Brand compact />
           </DrawerHeader>
-          <DrawerBody paddingX={4} paddingTop={6} overflowY="auto">
-            <VStack spacing={6} align="left">
-              <ChakraLink
-                as={Link}
-                to="/"
-                fontSize="lg"
-                _hover={{ color: "#f37021" }}
-                onClick={() => {
-                  onClose();
-                  onTeamSelect(null, ""); // Reset selected team when navigating
-                }}
-              >
-                Home
-              </ChakraLink>
-              <ChakraLink
-                as={Link}
-                to="/scoreboard"
-                fontSize="lg"
-                _hover={{ color: "#f37021" }}
-                onClick={() => {
-                  onClose();
-                  onTeamSelect(null, ""); // Reset selected team when navigating
-                }}
-              >
-                Scoreboard
-              </ChakraLink>
-              <ChakraLink
-                as={Link}
-                to="/compare-players"
-                fontSize="lg"
-                _hover={{ color: "#f37021" }}
-                onClick={() => {
-                  onClose();
-                  onTeamSelect(null, ""); // Reset selected team when navigating
-                }}
-              >
-                Compare Players
-              </ChakraLink>
-              <ChakraLink
-                as={Link}
-                to="/about"
-                fontSize="lg"
-                _hover={{ color: "#f37021" }}
-                onClick={() => {
-                  onClose();
-                  onTeamSelect(null, ""); // Reset selected team when navigating
-                }}
-              >
-                About
-              </ChakraLink>
-              <ChakraLink
+          <DrawerBody px={4} py={5}>
+            <VStack align="stretch" spacing={1} mb={6} as="nav" aria-label="Main">
+              {[{ label: "Home", to: "/" }, ...NAV_LINKS, { label: "About", to: "/about" }].map((link) => (
+                <Button
+                  key={link.to}
+                  as={Link}
+                  to={link.to}
+                  onClick={menu.onClose}
+                  variant="unstyled"
+                  height="auto"
+                  textAlign="left"
+                  {...navItemProps(link.to === "/" ? pathname === "/" : isActive(link.to))}
+                >
+                  {link.label}
+                </Button>
+              ))}
+              <Button
                 as="a"
                 href="mailto:joseph@heatcheckhub.com"
-                fontSize="lg"
-                _hover={{ color: "#f37021" }}
-                onClick={() => {
-                  onClose();
-                  onTeamSelect(null, ""); // Reset selected team when navigating
-                }}
+                variant="unstyled"
+                height="auto"
+                textAlign="left"
+                {...navItemProps(false)}
               >
                 Contact
-              </ChakraLink>
-
-              {isMobile && (
-                <Box width="100%" mt={4}>
-                  <TeamList
-                    onSelectTeam={handleSelectTeam}
-                    selectedTeamId={selectedTeamId}
-                  />
-                </Box>
-              )}
+              </Button>
             </VStack>
+            <Text fontSize="16px" fontWeight={700} mb={3}>
+              Teams
+            </Text>
+            <TeamDirectory columns={2} onPick={menu.onClose} />
           </DrawerBody>
         </DrawerContent>
       </Drawer>
 
-      {/* Drawer for Search Input on Mobile */}
-      <Drawer isOpen={isSearchOpen} placement="top" onClose={onSearchClose}>
+      {/* Mobile search */}
+      <Drawer isOpen={search.isOpen} placement="top" onClose={search.onClose}>
         <DrawerOverlay />
-        <DrawerContent>
+        <DrawerContent bg="#1b1c20" color="white">
           <DrawerCloseButton />
-          <DrawerHeader>Search</DrawerHeader>
-          <DrawerBody overflow="visible">
-            <Box overflow="visible">
-              <SearchInput
-                onSearchClose={onSearchClose}
-                onTeamSelect={onTeamSelect} // Pass down onTeamSelect
-              />
-            </Box>
+          <DrawerHeader>Search players</DrawerHeader>
+          <DrawerBody overflow="visible" pb={6}>
+            <SearchInput onSearchClose={search.onClose} onTeamSelect={onTeamSelect} />
           </DrawerBody>
         </DrawerContent>
       </Drawer>
-    </HStack>
+    </Box>
   );
 };
 

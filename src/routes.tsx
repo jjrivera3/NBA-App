@@ -24,6 +24,10 @@ const router = createBrowserRouter([
           { index: true, element: <HomePage /> },
           { path: ":teamAbv", element: <HomePage /> },
           {
+            path: "standings",
+            lazy: page(() => import("./pages/StandingsPage")),
+          },
+          {
             path: "scoreboard/:dateParam?",
             lazy: page(() => import("./components/Scoreboard/Scoreboard")),
           },

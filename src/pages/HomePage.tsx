@@ -1,76 +1,37 @@
-import { Box, Flex, GridItem } from "@chakra-ui/react";
+import { Flex } from "@chakra-ui/react";
 import { useParams } from "react-router-dom";
-import HeroSection from "../components/HeroSection";
-import News from "../components/News";
+import Headlines from "../components/Home/Headlines";
+import LeagueLeaders from "../components/Home/LeagueLeaders";
+import ScoreCards from "../components/Home/ScoreCards";
+import StandingsCard from "../components/Home/StandingsTable";
+import TopPerformance from "../components/Home/TopPerformance";
+import { panel } from "../components/Home/panel";
 import TeamGrid from "../components/TeamGrid";
 import TeamSchedule from "../components/TeamSchedule";
-import TeamStandings from "../components/TeamStandings";
-import TopPlayers from "../components/TopPlayers";
-import useTopPlayerStats from "../hooks/useTopPlayerStats";
-import TodaysGames from "../components/TodaysGames";
 
 function Homepage() {
-  const { teamAbv, schedule } = useParams<{
-    teamAbv?: string;
-    schedule?: string;
-  }>();
-  const { top10Pts, top10Reb, top10Ast, isLoading, isError } =
-    useTopPlayerStats();
+  const { teamAbv, schedule } = useParams<{ teamAbv?: string; schedule?: string }>();
+
+  if (schedule) return <TeamSchedule />;
+  if (teamAbv) return <TeamGrid teamAbv={teamAbv.toLowerCase()} />;
 
   return (
-    <GridItem area="main" mt={7}>
-      {schedule ? (
-        <TeamSchedule />
-      ) : teamAbv ? (
-        <TeamGrid teamAbv={teamAbv.toLowerCase()} />
-      ) : (
-        <>
-          <HeroSection />
-          <TodaysGames />
-          <Flex
-            direction={{ base: "column", lg: "row" }}
-            gap={6}
-            mt={6}
-            align="stretch"
-          >
-            <Box
-              width={{ base: "100%", lg: "65%" }}
-              display="flex"
-              flexDirection="column"
-              minHeight="600px"
-              border="1px solid #00"
-              borderRadius="md"
-              background="#2a2a2a"
-            >
-              <TeamStandings />
-            </Box>
-            <Box
-              width={{ base: "100%", lg: "35%" }}
-              display="flex"
-              flexDirection="column"
-              flex="1"
-              minHeight="600px"
-              background="#2a2a2a"
-              border="1px solid #282828"
-              borderRadius="md"
-            >
-              <News />
-            </Box>
-          </Flex>
+    <Flex direction="column" gap={{ base: 7, md: 8 }}>
+      <ScoreCards />
 
-          {/* Top Players horizontal */}
-          <Box width="100%" mt={6}>
-            <TopPlayers
-              top10Pts={top10Pts}
-              top10Reb={top10Reb}
-              top10Ast={top10Ast}
-              isLoading={isLoading}
-              isError={isError}
-            />
-          </Box>
-        </>
-      )}
-    </GridItem>
+      {/* Standings and the side column stretch to the same height. */}
+      <Flex wrap="wrap" gap={6} align="stretch">
+        <Flex {...panel} as="section" direction="column" flex="2 1 560px" minW={0} p={{ base: 4, md: 5 }}>
+          <StandingsCard />
+        </Flex>
+        <Flex as="aside" direction="column" gap={6} flex="1 1 340px" minW={0}>
+          <TopPerformance />
+          <Headlines />
+        </Flex>
+      </Flex>
+
+      <LeagueLeaders />
+    </Flex>
   );
 }
 
