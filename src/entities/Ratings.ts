@@ -1,5 +1,7 @@
 export default interface Ratings {
   name: string;
+  /** nba2kapi.com id, for /api/player2k (badges, rating history). */
+  slug?: string;
   team: string;
   overallAttribute: number;
   closeShot: number;

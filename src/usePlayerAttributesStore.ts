@@ -6,6 +6,7 @@ interface PlayerAttributesState {
   firstColor: string | null;
   playerRating: {
     name: any;
+    slug?: string;
     overallAttribute: any;
     closeShot: number;
     midRangeShot: number;

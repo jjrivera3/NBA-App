@@ -1,8 +1,12 @@
 import { VStack, Text } from "@chakra-ui/react";
 import { usePlayerStore } from "../../usePlayerStore"; // Import the player store
+import { usePlayerAttributesStore } from "../../usePlayerAttributesStore";
+import usePlayer2k from "../../hooks/usePlayer2k";
 
 const PlayerAdditionalInfo = () => {
   const { player } = usePlayerStore((state) => state); // Get player from the store
+  const slug = usePlayerAttributesStore((state) => state.playerRating?.slug);
+  const { data: profile2k } = usePlayer2k(slug);
 
   if (!player) return null; // Handle case when player is not available
 
@@ -20,6 +24,22 @@ const PlayerAdditionalInfo = () => {
           {player.height}", {player.weight} lbs
         </Text>
       </Text>
+      {profile2k?.wingspan && (
+        <Text color="white" fontSize="15px">
+          Wingspan:{" "}
+          <Text as="span" fontWeight="bold">
+            {profile2k.wingspan}
+          </Text>
+        </Text>
+      )}
+      {profile2k?.archetype && (
+        <Text color="white" fontSize="15px">
+          2K Archetype:{" "}
+          <Text as="span" fontWeight="bold" color="#f8991d">
+            {profile2k.archetype}
+          </Text>
+        </Text>
+      )}
       <Text as="span" fontSize="15px">
         Birthdate:{" "}
         <Text as="span" fontWeight="bold">

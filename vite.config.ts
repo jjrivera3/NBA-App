@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import rapidApiProxy from './api/proxy'
 import ratingsHandler from './api/ratings'
+import player2kHandler from './api/player2k'
 
 // Runs the real Vercel functions (api/*.ts) inside the dev server, so /api/*
 // behaves the same locally as in production. Keys come from .env
@@ -13,6 +14,12 @@ function vercelFunctionsInDev(): Plugin {
     configureServer(server) {
       server.middlewares.use('/api/ratings', (req, res) => {
         void ratingsHandler(req, vercelResponse(res))
+      })
+      server.middlewares.use('/api/player2k', (req, res) => {
+        void player2kHandler(
+          { url: (req as IncomingMessage & { originalUrl?: string }).originalUrl ?? req.url },
+          vercelResponse(res)
+        )
       })
       server.middlewares.use('/api/rapidapi', (req, res) => {
         void rapidApiProxy(

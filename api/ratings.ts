@@ -12,6 +12,7 @@ const UPSTREAM = "https://api.nba2kapi.com/api/players/bulk?teamType=curr";
 
 interface ApiPlayer {
   name: string;
+  slug: string;
   team: string;
   overall: number;
   attributes: Record<string, number>;
@@ -36,6 +37,7 @@ function toRating(p: ApiPlayer) {
   const { drivingLayup, durability, ...attributes } = p.attributes ?? {};
   return {
     name: ESPN_NAMES[p.name] ?? p.name,
+    slug: p.slug, // id for /api/player2k (badges, rating history)
     team: p.team,
     ...attributes,
     overallAttribute: p.overall,

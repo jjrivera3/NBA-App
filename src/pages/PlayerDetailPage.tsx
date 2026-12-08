@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useParams } from "react-router-dom";
 import PlayerAdditionalInfo from "../components/Player Profile/PlayerAdditionalInfo";
 import PlayerAttributes from "../components/Player Profile/PlayerAttributes";
+import Player2KProfile from "../components/Player Profile/Player2KProfile";
 import PlayerCurrentSeasonStatsTable from "../components/Player Profile/PlayerCurrentSeasonStatsTable";
 import PlayerInfo from "../components/Player Profile/PlayerInfo";
 import PlayerRadarChart from "../components/Player Profile/PlayerRadarChart";
@@ -214,6 +215,8 @@ const PlayerDetailPage = () => {
           <PlayerAttributes />
         </Box>
       </Box>
+
+      <Player2KProfile />
     </>
   );
 };

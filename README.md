@@ -73,7 +73,7 @@ NBA2K_API_KEY=your_nba2kapi_key_here
 ```
 
 - `RAPIDAPI_KEY`: game scores, box scores, stats ([RapidAPI](https://rapidapi.com))
-- `NBA2K_API_KEY`: NBA 2K player ratings ([nba2kapi.com](https://www.nba2kapi.com), free). Served by `api/ratings.ts`.
+- `NBA2K_API_KEY`: NBA 2K player ratings ([nba2kapi.com](https://www.nba2kapi.com), free). Served by `api/ratings.ts` (all ratings) and `api/player2k.ts` (one player's badges, rating history, archetype, wingspan).
 
 Set the same variables in Vercel → Settings → Environment Variables for production.
 
