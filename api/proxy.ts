@@ -65,6 +65,7 @@ export default async function handler(req: any, res: any) {
       ({ upstream, body } = await callUpstream());
       if (isNotReady(upstream.status, body)) {
         res.setHeader("retry-after", "30");
+        res.setHeader("cache-control", "no-store");
         res.status(503).json({ error: "not_ready", message: "Data isn't available yet" });
         return;
       }
@@ -75,12 +76,75 @@ export default async function handler(req: any, res: any) {
       "content-type",
       upstream.headers.get("content-type") || "application/json"
     );
+    // Let Vercel's edge cache successful responses so repeat requests (from
+    // any visitor) don't hit RapidAPI. Browsers always revalidate (max-age=0);
+    // React Query handles freshness on the client.
+    const ttl = upstream.ok ? cacheSeconds(path, parsed.searchParams, body) : 0;
+    res.setHeader(
+      "cache-control",
+      ttl > 0
+        ? `public, max-age=0, s-maxage=${ttl}, stale-while-revalidate=${ttl}`
+        : "no-store"
+    );
+    res.setHeader("vary", "x-rapidapi-host");
     res.send(body);
-  } catch (err) {
+  } catch {
+    res.setHeader("cache-control", "no-store");
     res.status(502).json({ error: "Upstream request failed" });
   }
 }
 
 function isNotReady(status: number, body: string) {
   return (status === 202 && body.trim() === "") || (status >= 500 && body.includes("empty 202"));
+}
+
+const MINUTE = 60;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+const LIVE = 15; // seconds: scoreboards / box scores of games in progress
+
+/**
+ * How long Vercel's edge may serve a cached copy of this response, based on
+ * how quickly the data changes. 0 = don't cache.
+ */
+export function cacheSeconds(path: string, params: URLSearchParams, body: string): number {
+  const endpoint = path.split("/")[0];
+
+  switch (endpoint) {
+    case "nbascoreboard": {
+      // A day more than ~2 days old can't change; today/yesterday may be live.
+      const y = Number(params.get("year"));
+      const m = Number(params.get("month"));
+      const d = Number(params.get("day"));
+      if (!y || !m || !d) return 5 * MINUTE;
+      const ageMs = Date.now() - Date.UTC(y, m - 1, d);
+      return ageMs > 2 * DAY * 1000 ? DAY : LIVE;
+    }
+    case "nbasummary": {
+      // Box score: finished games never change; live ones change constantly.
+      try {
+        const status = JSON.parse(body)?.header?.competitions?.[0]?.status?.type;
+        if (status?.completed) return DAY;
+        if (status?.state === "pre") return 5 * MINUTE;
+      } catch {
+        /* fall through */
+      }
+      return LIVE;
+    }
+    case "nba-news":
+      return 30 * MINUTE;
+    case "nba-schedule-team":
+    case "getNBATeamSchedule":
+      return 15 * MINUTE; // includes recent results
+    case "getNBATeams": // standings, records, rosters, team stats
+      return 30 * MINUTE;
+    case "getNBATeamRoster":
+      return HOUR;
+    case "getNBAPlayerInfo":
+      return 6 * HOUR;
+    case "players": // career / season stats (basketball-head)
+      return 6 * HOUR;
+    default:
+      return 5 * MINUTE;
+  }
 }
