@@ -6,11 +6,13 @@ import { gamePhase, tipOff } from "../../utils/games";
 import { panel } from "../Home/panel";
 import DateStrip, { TodayButton } from "./DateStrip";
 import ScoreboardGame, { ScoreboardEvent } from "./ScoreboardGame";
+import useDocumentTitle from "../../hooks/useDocumentTitle";
 
 const ORDER = { live: 0, upcoming: 1, final: 2, other: 3 };
 
 /** The Scores page: a date strip and that day's games, two per row. */
 const Scoreboard = () => {
+  useDocumentTitle("NBA Scores");
   const navigate = useNavigate();
   const { dateParam } = useParams();
   const selected = (dateParam && fromUrlDate(dateParam)) || new Date();

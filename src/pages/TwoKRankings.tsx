@@ -9,6 +9,7 @@ import use2KBoard, { BoardPlayer, SORTS, sortBoard, tiedRanks } from "../hooks/u
 import { ratingKey } from "../utils/ratingKey";
 import { ratingTier } from "../utils/ratingTier";
 import { teamLogo } from "../utils/teamLogo";
+import useDocumentTitle from "../hooks/useDocumentTitle";
 
 const PAGE = 25;
 const TEAMS = [...nbaTeams].sort((a, b) => a.name.localeCompare(b.name));
@@ -47,6 +48,7 @@ const PlayerName = ({ p, sub }: { p: BoardPlayer; sub?: string }) => (
  * URL (?sort=Defense&team=bos).
  */
 const TwoKRankings = () => {
+  useDocumentTitle("NBA 2K Rankings");
   const board = use2KBoard();
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState("");

@@ -2,8 +2,10 @@ import { Box, Grid, Text } from "@chakra-ui/react";
 import { ConferenceTable, StandingsSkeleton } from "../components/Home/StandingsTable";
 import useStandings from "../hooks/useStandings";
 import { panel } from "../components/Home/panel";
+import useDocumentTitle from "../hooks/useDocumentTitle";
 
 const StandingsPage = () => {
+  useDocumentTitle("NBA Standings");
   const { teams, isLoading, isError } = useStandings();
 
   return (

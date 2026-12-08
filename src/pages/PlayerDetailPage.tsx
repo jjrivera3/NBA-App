@@ -25,6 +25,7 @@ import useTeamScheduleScores from "../hooks/useTeamScheduleScores";
 import useTeamSummary from "../hooks/useTeamSummary";
 import { getMappedPlayerName } from "../utils/playerNameMap";
 import { fromTank01Abv } from "../utils/teams";
+import useDocumentTitle from "../hooks/useDocumentTitle";
 
 const TABS = ["Overview", "2K ratings", "Game log", "Career"];
 
@@ -54,9 +55,7 @@ const PlayerDetailPage = () => {
     setTab(0);
   }, [playerName]);
 
-  useEffect(() => {
-    if (player) document.title = `${player.espnName} stats & 2K ratings | Heat Check Hub`;
-  }, [player]);
+  useDocumentTitle(player ? `${player.espnName} stats & 2K ratings` : undefined);
 
   const teamGames = useMemo<TeamGame[]>(
     () => (Array.isArray(schedule?.body?.schedule) ? (schedule.body.schedule as TeamGame[]) : []),
