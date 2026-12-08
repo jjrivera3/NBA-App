@@ -1,0 +1,42 @@
+name: CI
+
+# Runs on every push to main and on every PR: typecheck + build.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # Same clean install Vercel does; fails if package-lock.json is stale.
+      - run: npm ci
+      # `npm run build` = typecheck (tsc -b) + vite build.
+      # Lint is not here yet: the codebase has ~100 existing lint errors.
+      # Add `- run: npm run lint` once they are cleaned up.
+      - run: npm run build
+
+  server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm run build
