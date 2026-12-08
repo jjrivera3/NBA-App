@@ -4,6 +4,7 @@ import Headlines from "../components/Home/Headlines";
 import LeagueLeaders from "../components/Home/LeagueLeaders";
 import ScoreCards from "../components/Home/ScoreCards";
 import StandingsCard from "../components/Home/StandingsTable";
+import TwoKLeaders from "../components/Home/TwoKLeaders";
 import TopPerformance from "../components/Home/TopPerformance";
 import { panel } from "../components/Home/panel";
 import TeamGrid from "../components/TeamGrid";
@@ -31,6 +32,7 @@ function Homepage() {
       </Flex>
 
       <LeagueLeaders />
+      <TwoKLeaders />
     </Flex>
   );
 }
