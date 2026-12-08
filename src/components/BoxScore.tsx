@@ -5,7 +5,12 @@ import {
   Image,
   keyframes,
   Link,
+  Tab,
   Table,
+  TabList,
+  TabPanel,
+  TabPanels,
+  Tabs,
   Tbody,
   Td,
   Text,
@@ -19,6 +24,7 @@ import { FaCaretLeft, FaCaretRight } from "react-icons/fa";
 import { Link as RouterLink, useLocation, useParams } from "react-router-dom";
 import { BoxScoreData, Player } from "../entities/BoxScoreTypes";
 import useBoxScore from "../hooks/useBoxScore";
+import GameAnalysis from "./GameAnalysis/GameAnalysis";
 import BoxScoreSkeleton from "./skeletons/BoxScoreSkeleton";
 
 const BoxScore = () => {
@@ -510,12 +516,37 @@ const BoxScore = () => {
     );
   };
 
+  const tabStyle = {
+    color: "gray.300",
+    fontWeight: "semibold",
+    fontSize: { base: "sm", md: "md" },
+    px: { base: 3, md: 4 },
+    _selected: { color: "black", bg: "#f8991d" },
+  };
+
   return (
     <Box p={{ base: 0, md: 4 }}>
       {renderBoxScoreHeader()}
-      {data?.players?.map((playerData, index) => (
-        <Box key={index}>{renderPlayerStats(playerData)}</Box>
-      ))}
+      <Tabs variant="soft-rounded" mt={6} isLazy>
+        <TabList gap={2} flexWrap="wrap">
+          <Tab {...tabStyle}>Box Score</Tab>
+          <Tab {...tabStyle}>Game Flow</Tab>
+          <Tab {...tabStyle}>Shot Chart</Tab>
+        </TabList>
+        <TabPanels>
+          <TabPanel p={0}>
+            {data?.players?.map((playerData, index) => (
+              <Box key={index}>{renderPlayerStats(playerData)}</Box>
+            ))}
+          </TabPanel>
+          <TabPanel p={0}>
+            <GameAnalysis gameId={gameId || ""} view="flow" boxScore={data} />
+          </TabPanel>
+          <TabPanel p={0}>
+            <GameAnalysis gameId={gameId || ""} view="shots" boxScore={data} />
+          </TabPanel>
+        </TabPanels>
+      </Tabs>
     </Box>
   );
 };

@@ -131,6 +131,17 @@ export function cacheSeconds(path: string, params: URLSearchParams, body: string
       }
       return LIVE;
     }
+    case "v2": {
+      // v2 game data (win probability, shot chart, flow) says how long it
+      // stays valid: about a minute while live, a day once the game is final.
+      try {
+        const ttl = Number(JSON.parse(body)?.meta?.cacheTtlSeconds);
+        if (ttl > 0) return Math.min(Math.max(ttl, LIVE), DAY);
+      } catch {
+        /* fall through */
+      }
+      return LIVE;
+    }
     case "nba-news":
       return 30 * MINUTE;
     case "nba-schedule-team":
