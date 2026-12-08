@@ -7,6 +7,7 @@ import useTeamRoster from "../hooks/useTeamRoster";
 import { injuredPlayers } from "../utils/injury";
 import Utah_Jazz from "../assets/Utah_Jazz.png";
 import TeamHeading from "./TeamHeading";
+import { panel } from "./Home/panel";
 import TeamHeadingSkeleton from "./skeletons/TeamHeadSkeleton";
 import RosterTable from "./Team/RosterTable";
 import InjuryReport from "./Team/InjuryReport";
@@ -73,7 +74,7 @@ const TeamGrid = ({ teamAbv }: TeamGridProps) => {
           <RosterTable players={players} isLoading={isLoading} />
         </Box>
         <Flex as="aside" direction="column" gap={6} w="340px" flex="none" display={{ base: "none", lg: "flex" }}>
-          {!isLoading && <InjuryReport players={players} />}
+          {isLoading ? <Box {...panel} h="250px" /> : <InjuryReport players={players} />}
           <UpNext teamSlug={slug} />
         </Flex>
       </Flex>

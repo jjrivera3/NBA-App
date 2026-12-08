@@ -2,8 +2,11 @@ import { Box, Button, Flex, Grid, Text } from "@chakra-ui/react";
 import Player2K from "../../entities/Player2K";
 import Ratings from "../../entities/Ratings";
 import { GROUP_NAMES, groupAverage } from "../../utils/compare";
+import { RatingProfile } from "../../utils/ratingProfile";
 import { ratingTier } from "../../utils/ratingTier";
+import { ordinal } from "../../utils/teams";
 import { ORANGE, panel } from "../Home/panel";
+import { GREEN, RED } from "../StatStrip";
 import { BADGE_TIERS, ratingColor } from "./playerData";
 
 const COUNT_KEYS: [keyof Player2K["badgeCounts"], string][] = [
@@ -15,7 +18,7 @@ const COUNT_KEYS: [keyof Player2K["badgeCounts"], string][] = [
 ];
 
 /** 2K rating summary: overall, how it moved, group scores and badge counts. */
-const RatingSnapshot = ({ rating, p2k, onMore }: { rating: Ratings; p2k?: Player2K; onMore: () => void }) => {
+const RatingSnapshot = ({ rating, p2k, profile, onMore }: { rating: Ratings; p2k?: Player2K; profile: RatingProfile | null; onMore: () => void }) => {
   const overall = rating.overallAttribute;
   const [ink, bg] = ratingTier(overall);
   const moves = p2k?.seasonMovement ?? [];
@@ -58,6 +61,26 @@ const RatingSnapshot = ({ rating, p2k, onMore }: { rating: Ratings; p2k?: Player
           </Grid>
         );
       })}
+      {profile && (
+        <Box mt={4} fontSize="13px">
+          {[
+            { a: profile.strengths[0], good: true },
+            { a: profile.weaknesses[0], good: false },
+          ].map(({ a, good }) => (
+            <Flex key={a.key} gap={2} align="baseline" py={1} borderTop="1px solid #303137">
+              <Text as="span" fontWeight={700} color={good ? GREEN : RED} w="10px">
+                {good ? "+" : "–"}
+              </Text>
+              <Text color="gray.300">
+                <Text as="strong" color="white">
+                  {a.label} {a.value}
+                </Text>{" "}
+                · {ordinal(a.pct)} pctl among {profile.peerLabel}
+              </Text>
+            </Flex>
+          ))}
+        </Box>
+      )}
       {p2k && total > 0 && (
         <Flex gap={1.5} mt={4} wrap="wrap">
           {COUNT_KEYS.filter(([k]) => p2k.badgeCounts[k]).map(([k, label]) => {

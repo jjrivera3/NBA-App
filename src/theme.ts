@@ -22,6 +22,18 @@ const theme = extendTheme({
       },
     }),
   },
+  components: {
+    // Loading placeholders in the site's card colors (Chakra's default is light gray).
+    Skeleton: {
+      baseStyle: {
+        "--skeleton-start-color": "#26272c",
+        "--skeleton-end-color": "#2f3037",
+        _dark: { "--skeleton-start-color": "#26272c", "--skeleton-end-color": "#2f3037" },
+        opacity: 1,
+        borderRadius: "6px",
+      },
+    },
+  },
   fonts: {
     heading: `'Poppins', sans-serif`,
     body: `'Poppins', sans-serif`,

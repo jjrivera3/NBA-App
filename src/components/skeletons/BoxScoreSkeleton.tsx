@@ -1,113 +1,89 @@
-import {
-  Box,
-  Flex,
-  Skeleton,
-  SkeletonCircle,
-  SkeletonText,
-  Table,
-  Tbody,
-  Td,
-  Th,
-  Thead,
-  Tr,
-} from "@chakra-ui/react";
+import { Box, Flex, Grid, Skeleton, SkeletonCircle } from "@chakra-ui/react";
+import { panel } from "../Home/panel";
 
-const BoxScoreSkeleton = () => {
-  const skeletonRows = Array.from({ length: 10 }, (_, i) => i); // Generate 10 placeholder rows
-  const skeletonColumns = Array.from({ length: 8 }, (_, i) => i); // Adjust for player stats columns
+const light = { startColor: "#34353b", endColor: "#3f4047" } as const;
 
-  return (
-    <Box p={{ base: 0, md: 4 }} mt={7}>
-      {/* Skeleton Header */}
-      <Box mb={8} borderRadius="md" boxShadow="2xl" overflow="hidden">
-        <Flex height="6px" overflow="hidden">
-          <Box flex="1" backgroundColor="#4a4a4a" />
-          <Box flex="1" backgroundColor="#3a3a3a" />
-        </Flex>
-        <Box
-          padding="40px"
-          textAlign="center"
-          background="linear-gradient(180deg, #484848 0%, #2e2e2e 100%, #353535 100%)"
-          border="0px 1px 1px 1px solid #000"
-          height="222px"
-        >
-          <Flex align="center" justify={{ base: "center", md: "space-evenly" }}>
-            {/* Away Team */}
-            <Flex direction="row" align="center">
-              <Flex direction="column" align="center" mx={8}>
-                <SkeletonCircle size={{ base: "60px", md: "80px" }} />
-                <SkeletonText mt={2} noOfLines={1} width="50px" />
-                <SkeletonText mt={1} noOfLines={1} width="30px" />
+const Team = ({ right }: { right?: boolean }) => (
+  <Flex align="center" gap={{ base: 2.5, md: 4 }} direction={right ? "row-reverse" : "row"}>
+    <SkeletonCircle size={{ base: "44px", md: "76px" }} {...light} />
+    <Box display={{ base: "none", md: "block" }}>
+      <Skeleton h="24px" w="130px" mb={2} {...light} />
+      <Skeleton h="14px" w="80px" ml={right ? "auto" : 0} {...light} />
+    </Box>
+  </Flex>
+);
+
+/** The box score page's shape (header, leaders, tabs, player table) while it loads. */
+const BoxScoreSkeleton = () => (
+  <Flex direction="column" gap={{ base: 4, md: 5 }} aria-hidden="true">
+    <Skeleton h="16px" w="130px" />
+
+    {/* Header: teams, score, line score */}
+    <Flex
+      align="center"
+      justify="space-between"
+      gap={3}
+      px={{ base: 4, md: 9 }}
+      py={{ base: 5, md: 8 }}
+      borderRadius="14px"
+      border="1px solid #2c2d33"
+      bg="linear-gradient(90deg, #303137 0%, #1b1c20 50%, #303137 100%)"
+    >
+      <Team />
+      <Flex align="center" gap={{ base: 3, md: 8 }}>
+        <Skeleton h={{ base: "30px", md: "46px" }} w={{ base: "44px", md: "84px" }} {...light} />
+        <Box display={{ base: "none", md: "block" }}>
+          <Skeleton h="12px" w="44px" mx="auto" mb={3} {...light} />
+          <Skeleton h="34px" w="120px" {...light} />
+        </Box>
+        <Skeleton h={{ base: "30px", md: "46px" }} w={{ base: "44px", md: "84px" }} {...light} />
+      </Flex>
+      <Team right />
+    </Flex>
+
+    {/* Game leaders */}
+    <Grid templateColumns={{ base: "1fr", md: "repeat(3, 1fr)" }} gap={{ base: 3, md: 4 }}>
+      {[0, 1, 2].map((i) => (
+        <Box key={i} {...panel} px={4} py={3.5} display={{ base: i ? "none" : "block", md: "block" }}>
+          <Skeleton h="11px" w="64px" mb={3} {...light} />
+          <Flex gap={8}>
+            {[0, 1].map((j) => (
+              <Flex key={j} align="center" gap={2.5}>
+                <Skeleton boxSize="34px" borderRadius="8px" {...light} />
+                <Box>
+                  <Skeleton h="18px" w="28px" mb={1.5} {...light} />
+                  <Skeleton h="11px" w="70px" {...light} />
+                </Box>
               </Flex>
-              <Skeleton height="40px" width="70px" />
-            </Flex>
-
-            <SkeletonText mt={2} noOfLines={1} width="30px" />
-
-            {/* Home Team */}
-            <Flex direction="row" align="center">
-              <Skeleton height="40px" width="70px" />
-              <Flex direction="column" align="center" mx={8}>
-                <SkeletonCircle size={{ base: "60px", md: "80px" }} />
-                <SkeletonText mt={2} noOfLines={1} width="50px" />
-                <SkeletonText mt={1} noOfLines={1} width="30px" />
-              </Flex>
-            </Flex>
+            ))}
           </Flex>
         </Box>
-      </Box>
+      ))}
+    </Grid>
 
-      {/* Skeleton Player Stats Table */}
-      <Box
-        mb={8}
-        background="#2a2a2a"
-        padding="var(--chakra-space-3)"
-        borderRadius="var(--chakra-radii-md)"
-        overflow="auto"
-        mt="30px"
-        borderTop="4px solid #4a4a4a"
-        boxShadow="2xl"
-      >
-        <Flex align="center" mb={4}>
-          <SkeletonCircle size="40px" mr={3} />
-          <SkeletonText noOfLines={1} width="150px" />
+    {/* Tabs */}
+    <Flex gap={7} pb={3} mt={1} borderBottom="1px solid #2c2d33">
+      {[78, 82, 76, 78].map((w, i) => (
+        <Skeleton key={i} h="15px" w={`${w}px`} />
+      ))}
+    </Flex>
+
+    {/* Team switcher and player table */}
+    <Skeleton h="40px" w="260px" borderRadius="10px" />
+    <Box {...panel} overflow="hidden">
+      {Array.from({ length: 11 }, (_, i) => (
+        <Flex key={i} align="center" gap={4} px={4} py={2.5} borderTop={i ? "1px solid #303137" : "0"}>
+          <Skeleton boxSize="28px" borderRadius="full" flex="none" {...light} />
+          <Skeleton h="13px" w={{ base: "110px", md: "150px" }} flex="none" {...light} />
+          <Flex flex="1" justify="flex-end" gap={{ base: 4, md: 8 }} overflow="hidden">
+            {Array.from({ length: 10 }, (_, j) => (
+              <Skeleton key={j} h="13px" w="26px" flex="none" {...light} />
+            ))}
+          </Flex>
         </Flex>
-        <Box overflowX="auto">
-          <Table variant="simple" size="sm">
-            <Thead>
-              <Tr>
-                <Th>
-                  <Skeleton height="20px" width="120px" />
-                </Th>
-                {skeletonColumns.map((_, i) => (
-                  <Th key={i}>
-                    <Skeleton height="20px" width="60px" />
-                  </Th>
-                ))}
-              </Tr>
-            </Thead>
-            <Tbody>
-              {skeletonRows.map((_, rowIndex) => (
-                <Tr key={rowIndex}>
-                  <Td>
-                    <Flex align="center">
-                      <SkeletonCircle size="40px" mr={3} />
-                      <SkeletonText noOfLines={1} width="150px" />
-                    </Flex>
-                  </Td>
-                  {skeletonColumns.map((_, colIndex) => (
-                    <Td key={colIndex}>
-                      <Skeleton height="20px" width="50px" />
-                    </Td>
-                  ))}
-                </Tr>
-              ))}
-            </Tbody>
-          </Table>
-        </Box>
-      </Box>
+      ))}
     </Box>
-  );
-};
+  </Flex>
+);
 
 export default BoxScoreSkeleton;

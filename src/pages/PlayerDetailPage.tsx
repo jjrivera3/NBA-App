@@ -1,4 +1,4 @@
-import { Box, Flex, Grid, Heading, Skeleton, Tab, TabList, TabPanel, TabPanels, Tabs, Text } from "@chakra-ui/react";
+import { Box, Flex, Grid, Heading, Tab, TabList, TabPanel, TabPanels, Tabs, Text } from "@chakra-ui/react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ORANGE, panel } from "../components/Home/panel";
@@ -11,6 +11,7 @@ import RatingsTab from "../components/PlayerPage/RatingsTab";
 import SeasonStrip from "../components/PlayerPage/SeasonStrip";
 import ShootingCard from "../components/PlayerPage/ShootingCard";
 import { TeamGame, availabilityNote, gameRows } from "../components/PlayerPage/playerData";
+import PlayerSkeleton from "../components/skeletons/PlayerSkeleton";
 import { underlineTab } from "../components/underlineTab";
 import Player from "../entities/Player";
 import { Stat } from "../entities/Stats";
@@ -19,6 +20,7 @@ import useFindRating from "../hooks/useFindRating";
 import usePlayer2k from "../hooks/usePlayer2k";
 import usePlayerGameLog from "../hooks/usePlayerGameLog";
 import usePlayerStats from "../hooks/usePlayerStats";
+import useRatingProfile from "../hooks/useRatingProfile";
 import useTeamScheduleScores from "../hooks/useTeamScheduleScores";
 import useTeamSummary from "../hooks/useTeamSummary";
 import { getMappedPlayerName } from "../utils/playerNameMap";
@@ -41,6 +43,7 @@ const PlayerDetailPage = () => {
 
   const rating = findRating(player?.espnName);
   const { data: p2k } = usePlayer2k(rating?.slug);
+  const profile = useRatingProfile(rating, player?.pos);
   const { data: career } = usePlayerStats(player?.bRefID || "");
   const { data: games = [] } = usePlayerGameLog(player?.playerID);
   const { data: schedule } = useTeamScheduleScores(player?.team ?? "");
@@ -64,14 +67,7 @@ const PlayerDetailPage = () => {
   const careerStats: Stat[] = career?.playerStats?.body ?? [];
   const careerLine = careerStats.find((s) => String(s.season) === "Career");
 
-  if (isLoading)
-    return (
-      <Flex direction="column" gap={5}>
-        <Skeleton h={{ base: "330px", md: "270px" }} borderRadius="14px" startColor="#26272c" endColor="#2f3037" />
-        <Skeleton h="90px" borderRadius="12px" startColor="#26272c" endColor="#2f3037" />
-        <Skeleton h="320px" borderRadius="12px" startColor="#26272c" endColor="#2f3037" />
-      </Flex>
-    );
+  if (isLoading) return <PlayerSkeleton />;
 
   if (isError || !player)
     return (
@@ -131,7 +127,7 @@ const PlayerDetailPage = () => {
                 </Box>
               </Flex>
               <Flex direction="column" gap={{ base: 3.5, md: 6 }}>
-                {rating && <RatingSnapshot rating={rating} p2k={p2k} onMore={() => setTab(3)} />}
+                {rating && <RatingSnapshot rating={rating} p2k={p2k} profile={profile} onMore={() => setTab(3)} />}
                 <Box display={{ base: "block", lg: "none" }}>
                   <PpgBars stats={careerStats} />
                 </Box>
@@ -151,7 +147,7 @@ const PlayerDetailPage = () => {
             <CareerTab stats={careerStats} />
           </TabPanel>
           <TabPanel px={0} pt={{ base: 3.5, md: 5 }}>
-            {rating && <RatingsTab rating={rating} p2k={p2k} />}
+            {rating && profile && <RatingsTab name={player.espnName.split(" ").slice(-1)[0]} rating={rating} p2k={p2k} profile={profile} />}
           </TabPanel>
         </TabPanels>
       </Tabs>
