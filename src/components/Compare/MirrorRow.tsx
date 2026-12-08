@@ -2,7 +2,8 @@ import { Box, Grid, Text } from "@chakra-ui/react";
 import { ReactNode } from "react";
 
 interface Props {
-  label: string;
+  /** A string, or a string with small print under it. */
+  label: ReactNode;
   left: ReactNode;
   right: ReactNode;
   /** Bar lengths, 0–100. */
@@ -37,11 +38,20 @@ const MirrorRow = ({ label, left, right, leftPct, rightPct, leftColor, rightColo
   >
     <Box>{left}</Box>
     <Bar pct={leftPct} color={leftColor} alignRight />
-    <Text textAlign="center" fontSize={{ base: "12px", md: "13px" }} fontWeight={600} color="gray.300" noOfLines={1}>
+    <Text
+      textAlign="center"
+      fontSize={{ base: "12px", md: "13px" }}
+      fontWeight={600}
+      color="gray.300"
+      lineHeight={1.25}
+      noOfLines={typeof label === "string" ? 1 : undefined}
+    >
       {label}
     </Text>
     <Bar pct={rightPct} color={rightColor} />
-    <Box display="flex" justifyContent="flex-end">{right}</Box>
+    <Box display="flex" justifyContent="flex-end">
+      {right}
+    </Box>
   </Grid>
 );
 

@@ -1,6 +1,7 @@
 import { Box, Button, Flex, Grid, Heading, HStack, Text } from "@chakra-ui/react";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import CompareSwitch from "../components/Compare/CompareSwitch";
 import MatchupHeader from "../components/Compare/MatchupHeader";
 import RadarCard from "../components/Compare/RadarCard";
 import RatingsCard from "../components/Compare/RatingsCard";
@@ -31,10 +32,7 @@ const ComparePlayers = () => {
   const [view, setView] = useState<"stats" | "ratings">("stats");
 
   // Every rostered player, with their 2K rating attached.
-  const players = useMemo(
-    () => roster.map((p) => ({ ...p, rating: findRating(p.espnName) ?? findRating(p.longName) })),
-    [roster, findRating]
-  );
+  const players = useMemo(() => roster.map((p) => ({ ...p, rating: findRating(p.espnName) ?? findRating(p.longName) })), [roster, findRating]);
   const byId = useMemo(() => new Map(players.map((p) => [p.playerID, p])), [players]);
   const byName = useMemo(() => new Map(players.map((p) => [ratingKey(p.espnName), p])), [players]);
 
@@ -49,7 +47,8 @@ const ComparePlayers = () => {
   };
 
   const popular = POPULAR.flatMap(([a, b]) => {
-    const pa = byName.get(ratingKey(a)), pb = byName.get(ratingKey(b));
+    const pa = byName.get(ratingKey(a)),
+      pb = byName.get(ratingKey(b));
     return pa && pb ? [[pa, pb] as [Player, Player]] : [];
   });
 
@@ -57,7 +56,7 @@ const ComparePlayers = () => {
 
   return (
     <Flex direction="column" gap={{ base: 4, md: 6 }}>
-      <Flex align="flex-end" justify="space-between" gap={4}>
+      <Flex align="flex-end" justify="space-between" gap={4} wrap="wrap">
         <Box>
           <Heading as="h1" fontSize={{ base: "22px", md: "30px" }} fontWeight={700}>
             Compare players
@@ -66,28 +65,29 @@ const ComparePlayers = () => {
             {seasonLabel(undefined, true)} season averages and NBA 2K ratings, side by side.
           </Text>
         </Box>
-        {(left || right) && (
-          <Button
-            size={{ base: "sm", md: "md" }}
-            onClick={() => setPair(right, left)}
-            bg="#26272c"
-            border="1px solid #3a3b42"
-            color="white"
-            borderRadius="10px"
-            fontWeight={600}
-            _hover={{ bg: "#2f3037" }}
-          >
-            ⇄ Swap sides
-          </Button>
-        )}
+        <Flex gap={3} align="center">
+          <CompareSwitch active="players" />
+          {(left || right) && (
+            <Button
+              size={{ base: "sm", md: "md" }}
+              onClick={() => setPair(right, left)}
+              bg="#26272c"
+              border="1px solid #3a3b42"
+              color="white"
+              borderRadius="10px"
+              fontWeight={600}
+              _hover={{ bg: "#2f3037" }}
+            >
+              ⇄ Swap{" "}
+              <Box as="span" display={{ base: "none", md: "inline" }} ml={1}>
+                sides
+              </Box>
+            </Button>
+          )}
+        </Flex>
       </Flex>
 
-      <MatchupHeader
-        left={left}
-        right={right}
-        players={players}
-        onPick={(side, p) => (side === 0 ? setPair(p, right) : setPair(left, p))}
-      />
+      <MatchupHeader left={left} right={right} players={players} onPick={(side, p) => (side === 0 ? setPair(p, right) : setPair(left, p))} />
 
       {!both ? (
         <Box {...panel} px={{ base: 4, md: 6 }} py={5}>

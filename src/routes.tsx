@@ -52,6 +52,10 @@ const router = createBrowserRouter([
             lazy: page(() => import("./pages/ComparePlayers")),
           },
           {
+            path: "compare-teams",
+            lazy: page(() => import("./pages/CompareTeams")),
+          },
+          {
             path: ":teamAbv/team-stats",
             lazy: page(() => import("./components/TeamStatsPage")),
           },

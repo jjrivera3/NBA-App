@@ -1,12 +1,14 @@
 import { Box, Flex, Grid, Image, Text } from "@chakra-ui/react";
 import { Link } from "react-router-dom";
-import { espnHeadshot, gamePhase, shortStatLine, tipOff } from "../../utils/games";
+import useFindRating from "../../hooks/useFindRating";
+import { espnHeadshot, gamePhase, tipOff } from "../../utils/games";
+import { ratingTier } from "../../utils/ratingTier";
 import { teamLogo } from "../../utils/teamLogo";
 import { ORANGE, panel } from "../Home/panel";
 
 interface Leader {
   name: string;
-  leaders: { displayValue: string; athlete?: { id?: string; shortName?: string } }[];
+  leaders: { displayValue: string; athlete?: { id?: string; shortName?: string; fullName?: string; displayName?: string } }[];
 }
 interface Competitor {
   homeAway: string;
@@ -30,11 +32,21 @@ export interface ScoreboardEvent {
   }[];
 }
 
+const OvrBadge = ({ ovr }: { ovr: number }) => {
+  const [ink, bg] = ratingTier(ovr);
+  return (
+    <Text as="span" flex="none" fontSize="12px" fontWeight={700} color={ink} bg={bg} borderRadius="6px" px="7px" lineHeight="20px" title="NBA 2K overall">
+      {ovr}
+    </Text>
+  );
+};
+
 const record = (c: Competitor) => c.records?.find((r) => r.type === "total" || r.name === "overall")?.summary ?? c.records?.[0]?.summary ?? "";
 const PERIODS = ["1", "2", "3", "4"];
 
 /** One game on the Scores page: final, live or upcoming. */
 const ScoreboardGame = ({ event }: { event: ScoreboardEvent }) => {
+  const findRating = useFindRating();
   const comp = event.competitions?.[0];
   if (!comp) return null;
   const phase = gamePhase(event.status.type);
@@ -55,7 +67,8 @@ const ScoreboardGame = ({ event }: { event: ScoreboardEvent }) => {
   const leader = (c: Competitor) => {
     const l = c.leaders?.find((x) => x.name === "rating")?.leaders?.[0];
     if (!l) return null;
-    return { name: l.athlete?.shortName ?? "", head: espnHeadshot(l.athlete?.id), line: started ? l.displayValue : shortStatLine(l.displayValue), abv: c.team.abbreviation };
+    const ovr = findRating(l.athlete?.fullName ?? l.athlete?.displayName)?.overallAttribute;
+    return { name: l.athlete?.shortName ?? "", head: espnHeadshot(l.athlete?.id), line: l.displayValue, abv: c.team.abbreviation, ovr };
   };
   const leaders = [leader(away), leader(home)].filter(Boolean) as NonNullable<ReturnType<typeof leader>>[];
 
@@ -131,15 +144,21 @@ const ScoreboardGame = ({ event }: { event: ScoreboardEvent }) => {
                   {l.head && <Image src={l.head} alt="" w="100%" h="100%" objectFit="cover" objectPosition="top" />}
                 </Box>
                 <Box minW={0}>
-                  <Text fontSize="14px" fontWeight={600} noOfLines={1}>
-                    {l.name}{" "}
-                    <Text as="span" fontSize="12px" color="gray.400" fontWeight={500}>
-                      {l.abv}
+                  <Flex align="center" gap={2} minW={0}>
+                    <Text fontSize="14px" fontWeight={600} noOfLines={1}>
+                      {l.name}{" "}
+                      <Text as="span" fontSize="12px" color="gray.400" fontWeight={500}>
+                        {l.abv}
+                      </Text>
                     </Text>
-                  </Text>
-                  <Text fontSize="13px" color="gray.300" noOfLines={1}>
-                    {l.line}
-                  </Text>
+                    {/* Before tip-off: his 2K overall instead of a season stat line. */}
+                    {!started && l.ovr && <OvrBadge ovr={l.ovr} />}
+                  </Flex>
+                  {started && (
+                    <Text fontSize="13px" color="gray.300" noOfLines={1}>
+                      {l.line}
+                    </Text>
+                  )}
                 </Box>
               </Flex>
             ))}

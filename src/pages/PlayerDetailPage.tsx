@@ -26,7 +26,7 @@ import useTeamSummary from "../hooks/useTeamSummary";
 import { getMappedPlayerName } from "../utils/playerNameMap";
 import { fromTank01Abv } from "../utils/teams";
 
-const TABS = ["Overview", "Game log", "Career", "2K ratings"];
+const TABS = ["Overview", "2K ratings", "Game log", "Career"];
 
 /** /:teamAbv/:playerName — one player's season, games, career and 2K ratings. */
 const PlayerDetailPage = () => {
@@ -88,7 +88,7 @@ const PlayerDetailPage = () => {
           Last 5 games
         </Heading>
         {rows.length > 5 && (
-          <Text as="button" onClick={() => setTab(1)} color={ORANGE} fontSize="13px" fontWeight={600}>
+          <Text as="button" onClick={() => setTab(2)} color={ORANGE} fontSize="13px" fontWeight={600}>
             Full game log →
           </Text>
         )}
@@ -127,13 +127,16 @@ const PlayerDetailPage = () => {
                 </Box>
               </Flex>
               <Flex direction="column" gap={{ base: 3.5, md: 6 }}>
-                {rating && <RatingSnapshot rating={rating} p2k={p2k} profile={profile} onMore={() => setTab(3)} />}
+                {rating && <RatingSnapshot rating={rating} p2k={p2k} profile={profile} onMore={() => setTab(1)} />}
                 <Box display={{ base: "block", lg: "none" }}>
                   <PpgBars stats={careerStats} />
                 </Box>
                 <ShootingCard stats={player.stats} career={careerLine} />
               </Flex>
             </Grid>
+          </TabPanel>
+          <TabPanel px={0} pt={{ base: 3.5, md: 5 }}>
+            {rating && profile && <RatingsTab name={player.espnName.split(" ").slice(-1)[0]} rating={rating} p2k={p2k} profile={profile} />}
           </TabPanel>
           <TabPanel px={0} pt={{ base: 3.5, md: 5 }}>
             <Box {...panel} px={{ base: 3.5, md: "22px" }} pt={{ base: 3.5, md: "18px" }} pb={2}>
@@ -145,9 +148,6 @@ const PlayerDetailPage = () => {
           </TabPanel>
           <TabPanel px={0} pt={{ base: 3.5, md: 5 }}>
             <CareerTab stats={careerStats} />
-          </TabPanel>
-          <TabPanel px={0} pt={{ base: 3.5, md: 5 }}>
-            {rating && profile && <RatingsTab name={player.espnName.split(" ").slice(-1)[0]} rating={rating} p2k={p2k} profile={profile} />}
           </TabPanel>
         </TabPanels>
       </Tabs>

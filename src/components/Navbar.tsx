@@ -75,7 +75,9 @@ const NavBar: React.FC<NavBarProps> = ({ onTeamSelect }) => {
   const isActive = (to: string) =>
     to === "/scoreboard"
       ? pathname.startsWith("/scoreboard") || pathname.startsWith("/boxscore")
-      : pathname.startsWith(to);
+      : to === "/compare-players"
+        ? pathname.startsWith("/compare-")
+        : pathname.startsWith(to);
 
   return (
     <Box
