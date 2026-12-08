@@ -38,7 +38,17 @@ export function fetchScoreboard(date: string) {
   });
 }
 
-/** Box score for one game. */
-export function fetchBoxScore(gameId: string) {
-  return get("nbabox", { id: gameId });
+/**
+ * Box score for one game. /nbabox is broken upstream (empty 202 even for live
+ * games), so this uses /nbasummary's `boxScore`, which has the same shape.
+ * Before tip-off it has no players: treat that as not ready.
+ */
+export async function fetchBoxScore(gameId: string) {
+  const summary = (await get("nbasummary", { id: gameId })) as {
+    boxScore?: { players?: unknown[] };
+  };
+  if (!summary.boxScore?.players?.length) {
+    throw new Error(`Box score ${gameId}: not available yet`);
+  }
+  return { ...summary.boxScore, id: gameId };
 }

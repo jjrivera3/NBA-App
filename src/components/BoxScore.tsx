@@ -73,9 +73,12 @@ const BoxScore = () => {
   const awayTeam = data?.teams?.find((team) => team.homeAway === "away");
   const homeTeam = data?.teams?.find((team) => team.homeAway === "home");
 
+  // Find the PTS column by name: its position differs between API endpoints.
   const getFinalScore = (teamData: Player) => {
-    const lastTotal = teamData.statistics[0].totals.at(-1);
-    return lastTotal ? parseInt(lastTotal, 10) : 0;
+    const group = teamData.statistics[0];
+    const ptsIndex = group.names.indexOf("PTS");
+    const total = ptsIndex >= 0 ? group.totals[ptsIndex] : group.totals.at(-1);
+    return total ? parseInt(total, 10) : 0;
   };
 
   const awayScore = data && getFinalScore(data.players[0]);
