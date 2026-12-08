@@ -1,6 +1,7 @@
 import { Box, Flex, Heading, Image, Text } from "@chakra-ui/react";
 import { Link as RouterLink, useLocation } from "react-router-dom";
 import useTeamSummary from "../hooks/useTeamSummary";
+import { forWhiteText } from "../utils/color";
 import { teamLogo } from "../utils/teamLogo";
 import { nickname, ordinal, teamsByAbv } from "../utils/teams";
 
@@ -27,6 +28,7 @@ const TeamHeading = ({ teamCity, teamName, wins, loss, firstColor, teamAbv }: Pr
   const slug = teamAbv.toLowerCase();
   const { rank, conference, lastFive, upcoming } = useTeamSummary(slug);
   const next = upcoming[0];
+  const bg = forWhiteText(firstColor);
   const nextTeam = next ? teamsByAbv.get(next.opponent) : undefined;
 
   const tabs = [
@@ -49,7 +51,7 @@ const TeamHeading = ({ teamCity, teamName, wins, loss, firstColor, teamAbv }: Pr
       pt={{ base: 5, md: 6 }}
       borderRadius="14px"
       border="1px solid #2c2d33"
-      bg={`linear-gradient(100deg, ${firstColor} 0%, ${firstColor}cc 35%, #1b1c20 100%)`}
+      bg={`linear-gradient(100deg, ${bg} 0%, ${bg}cc 35%, #1b1c20 100%)`}
     >
       <Flex align="center" gap={{ base: 3.5, md: 5 }} wrap="wrap">
         <Image src={teamLogo(teamAbv, 160)} alt={`${teamName} logo`} boxSize={{ base: "56px", md: "84px" }} objectFit="contain" />

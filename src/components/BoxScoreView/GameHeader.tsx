@@ -1,5 +1,6 @@
 import { Box, Flex, Grid, Image, Text } from "@chakra-ui/react";
 import { BoxScoreGameInfo } from "../../entities/BoxScoreTypes";
+import { forWhiteText } from "../../utils/color";
 import { gamePhase } from "../../utils/games";
 import { teamLogo } from "../../utils/teamLogo";
 import { ORANGE } from "../Home/panel";
@@ -48,7 +49,7 @@ const GameHeader = ({ away, home, game }: { away: Side; home: Side; game?: BoxSc
       borderRadius="14px"
       border="1px solid #2c2d33"
       overflow="hidden"
-      bg={`linear-gradient(90deg, ${away.color}b3 0%, #1b1c20 38%, #1b1c20 62%, ${home.color}b3 100%)`}
+      bg={`linear-gradient(90deg, ${forWhiteText(away.color)}b3 0%, #1b1c20 38%, #1b1c20 62%, ${forWhiteText(home.color)}b3 100%)`}
     >
       <Grid
         templateColumns={{ base: "1fr", md: "1fr auto 1fr" }}

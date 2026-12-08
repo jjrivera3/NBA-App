@@ -53,7 +53,7 @@ const DepthChartSkeleton = () => {
                   <Text fontSize="xs" color="#bbb" mb={1}>
                     {depth}
                   </Text>
-                  <Text fontSize="sm" color="#666">
+                  <Text fontSize="sm" color="gray.500">
                     Loading...
                   </Text>
                 </SkeletonText>
