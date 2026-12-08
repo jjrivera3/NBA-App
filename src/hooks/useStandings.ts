@@ -10,7 +10,7 @@ export interface StandingsTeam {
 }
 
 const useStandings = () => {
-  const { data, isLoading, isError } = useTeamInfo(null, { teamStats: "true" });
+  const { data, isLoading, isError } = useTeamInfo();
   const teams: StandingsTeam[] = Array.isArray(data?.body) ? data.body : [];
   return { teams, isLoading, isError };
 };

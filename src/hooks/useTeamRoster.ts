@@ -8,7 +8,7 @@ import useTeamInfo from "./useTeamInfo";
  * and Team Stats tabs share the same cached request.
  */
 const useTeamRoster = (teamId: string | null) => {
-  const query = useTeamInfo(teamId, { rosters: "true", statsToGet: "averages", schedules: "true" });
+  const query = useTeamInfo() // all teams; shared with every other page;
   const body = query.data?.body;
 
   // tank01 returns every team; pick ours.

@@ -20,6 +20,8 @@ const useTeamScheduleScores = (teamAbv1: string) => {
       return data;
     },
     enabled: !!teamAbv1, // Ensure the query only runs if teamId is available
+    staleTime: 15 * 60 * 1000, // matches the edge cache; results change after games
+    refetchOnWindowFocus: false,
   });
 };
 

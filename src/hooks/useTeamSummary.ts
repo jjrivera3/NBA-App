@@ -36,7 +36,7 @@ const useTeamSummary = (teamSlug: string) => {
   const team = teamsByAbv.get(teamSlug.toUpperCase());
   const tankAbv = team ? toTank01Abv(team.info.abbrev) : "";
 
-  const { data: teamInfo } = useTeamInfo(team?.teamId ?? null, { rosters: "true", statsToGet: "averages", schedules: "true" });
+  const { data: teamInfo } = useTeamInfo();
   const { data: schedule } = useTeamScheduleScores(tankAbv);
 
   const teams: TeamRow[] = Array.isArray(teamInfo?.body) ? (teamInfo.body as TeamRow[]) : [];

@@ -2,26 +2,24 @@ import { useQuery } from "@tanstack/react-query";
 import TeamResponse from "../entities/TeamResponse";
 import FantasyStatsAPIClient from "../services/fantasy-stats-api-client";
 
-const useTeamInfo = (teamId: string | null = null, params = {}) => {
+/**
+ * Every team from getNBATeams: records, ppg/oppg, streaks, and rosters with
+ * per-player season averages. tank01 sends all 30 teams even when asked for
+ * one, so the whole app shares this single request (Home, Standings, team
+ * pages, Compare, player search, 2K rankings) and each caller picks its team.
+ * Always ask with the same params, so whichever page loads first caches the
+ * full answer.
+ */
+const useTeamInfo = () => {
   const apiClient = new FantasyStatsAPIClient<TeamResponse>("/getNBATeams");
 
   return useQuery({
-    queryKey: teamId ? ["teamInfo", teamId] : ["allTeams"], // Cache key based on specific team or all teams
-    queryFn: async () => {
-      // Pass the teamId if it exists, else fetch all teams
-      const data = await apiClient.getAll({
-        params: {
-          teamId: teamId || undefined,
-          ...params, // Spread any additional params here
-          rosters: "true",
-          statsToGet: "averages",
-        },
-      });
-
-      return data;
-    },
-    enabled: true,
-    staleTime: 24 * 60 * 60 * 1000, // Cache the data for 24 hours
+    queryKey: ["allTeams"],
+    queryFn: () =>
+      apiClient.getAll({
+        params: { rosters: "true", statsToGet: "averages", teamStats: "true" },
+      }),
+    staleTime: 30 * 60 * 1000, // the edge cache refreshes it every 30 minutes too
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });

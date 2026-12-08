@@ -12,8 +12,18 @@ declare global {
   }
 }
 
-// Create a new QueryClient instance
-const queryClient = new QueryClient();
+// App-wide defaults; hooks that need fresher data (live scores, box scores)
+// set their own. Every API request counts against the RapidAPI quota, so
+// don't refetch on every tab switch, and retry a failure only once.
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 5 * 60 * 1000,
+      refetchOnWindowFocus: false,
+      retry: 1,
+    },
+  },
+});
 
 // Get the root element from the DOM
 const container = document.getElementById("root");
