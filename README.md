@@ -108,11 +108,12 @@ The Vite dev server proxies `/live` to it automatically.
 
 On the frontend, `src/services/live-socket.ts` keeps one shared socket, and `useLiveTopic` writes pushed data into the React Query cache, so components update without polling. If the socket drops, the hooks fall back to polling.
 
-**Deploying:** Vercel functions can't hold WebSockets, so host `server/` on a platform that runs a long-lived Node process (Render, Railway, Fly.io, ...):
+**Deploying:** Vercel functions can't hold WebSockets, so `server/` runs on Render, set up by `render.yaml`:
 
-- Root directory `server`, build `npm install && npm run build`, start `npm start`
-- Env vars: `RAPIDAPI_KEY`, and `ALLOWED_ORIGINS=https://your-site.vercel.app`
-- In Vercel, set `VITE_LIVE_URL=wss://your-server-host/live` and redeploy. This URL is public; it's not a secret.
+- Render → New → Blueprint → this repo. Enter `RAPIDAPI_KEY` when asked; `ALLOWED_ORIGINS` (the site's domains) is in `render.yaml`.
+- In Vercel, set `VITE_LIVE_URL=wss://<render-service>.onrender.com/live` and redeploy. This URL is public; it's not a secret.
+- Check it at `https://<render-service>.onrender.com/health`.
+- The RapidAPI key now lives in three places: Vercel, Render and your local `.env`. When you rotate it, update all three.
 
 ## Contributing
 

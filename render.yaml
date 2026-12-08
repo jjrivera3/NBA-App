@@ -1,0 +1,21 @@
+# Render Blueprint for the live-updates server (server/).
+# Render → New → Blueprint → pick this repo. It asks for RAPIDAPI_KEY once.
+# Only changes under server/ trigger a redeploy.
+services:
+  - type: web
+    name: heatcheck-live
+    runtime: node
+    rootDir: server
+    # free sleeps after ~15 min with no visitors and takes ~1 min to wake;
+    # the site polls normally meanwhile. "starter" ($7/mo) is always on.
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: RAPIDAPI_KEY
+        sync: false # entered in the Render dashboard, never committed
+      - key: ALLOWED_ORIGINS
+        value: https://www.heatcheckhub.com,https://heatcheckhub.com,https://nba-app-ivory.vercel.app
