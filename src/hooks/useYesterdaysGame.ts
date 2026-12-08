@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import APIClient from "../services/nba-api-client";
+import { scoreboardTopic, useLiveTopic } from "./useLiveTopic";
 
 interface TodaysGameParams {
   year: string;
@@ -19,9 +20,13 @@ const useYesterdaysTodaysGame = (
   p0: { refetchOnWindowFocus: boolean; staleTime: number }
 ) => {
   const apiClient = new APIClient("/nbascoreboard");
+  const queryKey = ["yesterdaysGame", params]; // Include params in queryKey for uniqueness
+
+  // Late games can still be live after midnight, so keep this one live too.
+  useLiveTopic(scoreboardTopic(params), queryKey);
 
   return useQuery({
-    queryKey: ["yesterdaysGame", params], // Include params in queryKey for uniqueness
+    queryKey,
     queryFn: async () => {
       const queryParams = {
         ...params,

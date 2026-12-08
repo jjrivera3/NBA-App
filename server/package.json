@@ -1,0 +1,27 @@
+{
+  "name": "nba-app-server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Live-updates server: polls RapidAPI once and pushes results to every connected client over WebSocket.",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.7.7",
+    "@types/ws": "^8.5.13",
+    "tsx": "^4.19.2",
+    "typescript": "^5.5.3"
+  }
+}

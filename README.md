@@ -65,15 +65,48 @@ npm install
 
 ### 3. Set Up Environment Variables
 
+Create a `.env` file in the project root (it is git-ignored):
+
 ```bash
-VITE_RAPIDAPI_KEY=your_api_key_here
+RAPIDAPI_KEY=your_api_key_here
 ```
+
+Do **not** prefix it with `VITE_`: anything starting with `VITE_` is bundled into the browser JavaScript. The key is only used server-side (the Vite dev proxy locally, `api/proxy.ts` on Vercel).
 
 ### 4. Start the Development Server
 
 ```bash
 npm run dev
 ```
+
+### 5. (Optional) Start the Live-Updates Server
+
+Live scores and box scores are pushed over a WebSocket by the server in `server/`. Without it the app falls back to polling.
+
+```bash
+cd server
+npm install
+cp .env.example .env   # then put your RAPIDAPI_KEY in it
+npm run dev            # listens on http://localhost:8787
+```
+
+The Vite dev server proxies `/live` to it automatically.
+
+## Live-Updates Server
+
+`server/` is a small Node (Express + `ws`) server. Clients subscribe to topics such as `scoreboard:20261208` or `boxscore:<gameId>`. The server polls RapidAPI **once per topic**, however many people are watching, and pushes each change to every subscriber:
+
+- every 15s while a game is live, every 60s close to tip-off, every 10min otherwise
+- topics nobody is watching are not polled
+- `GET /health` shows connected clients, active topics and the upstream call count
+
+On the frontend, `src/services/live-socket.ts` keeps one shared socket, and `useLiveTopic` writes pushed data into the React Query cache, so components update without polling. If the socket drops, the hooks fall back to polling.
+
+**Deploying:** Vercel functions can't hold WebSockets, so host `server/` on a platform that runs a long-lived Node process (Render, Railway, Fly.io, ...):
+
+- Root directory `server`, build `npm install && npm run build`, start `npm start`
+- Env vars: `RAPIDAPI_KEY`, and `ALLOWED_ORIGINS=https://your-site.vercel.app`
+- In Vercel, set `VITE_LIVE_URL=wss://your-server-host/live` and redeploy. This URL is public; it's not a secret.
 
 ## Contributing
 
