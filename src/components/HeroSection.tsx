@@ -7,7 +7,7 @@ import {
   Button,
 } from "@chakra-ui/react";
 import { Link, useParams } from "react-router-dom";
-import hero_bg from "../assets/hero_bg.jpeg";
+import hero_bg from "../assets/hero_bg.webp";
 import TeamGrid from "./TeamGrid";
 import TeamSchedule from "./TeamSchedule";
 import type { ResponsiveValue } from "@chakra-ui/react";
