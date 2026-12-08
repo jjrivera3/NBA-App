@@ -42,6 +42,8 @@ const OverallBadge = ({ rating, size }: { rating?: number; size: "lg" | "sm" }) 
   );
 };
 
+const longestWord = (name: string) => Math.max(...name.split(" ").map((w) => w.length));
+
 /** One player's half of the header, or a search box while empty. */
 const Side = ({ player, side, players, onPick }: SideProps) => {
   const [changing, setChanging] = useState(false);
@@ -96,7 +98,7 @@ const Side = ({ player, side, players, onPick }: SideProps) => {
               {player.jerseyNum ? ` · #${player.jerseyNum}` : ""}
             </Text>
           </Flex>
-          <Text as={Link} to={playerPath(player)} display="block" fontSize={{ md: "22px", xl: player.espnName.length > 16 ? "24px" : "28px" }} fontWeight={700} lineHeight={1.15} mt={1} _hover={{ textDecoration: "underline" }}>
+          <Text as={Link} to={playerPath(player)} display="block" fontSize={{ md: "22px", xl: longestWord(player.espnName) > 9 ? "24px" : "28px" }} fontWeight={700} lineHeight={1.15} sx={{ wordBreak: "normal", overflowWrap: "normal" }} mt={1} _hover={{ textDecoration: "underline" }}>
             {player.espnName}
           </Text>
           <Text fontSize="14px" color="gray.400" mt={0.5}>
