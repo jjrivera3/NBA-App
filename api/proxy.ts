@@ -43,7 +43,7 @@ export default async function handler(req: any, res: any) {
   const qs = parsed.searchParams.toString();
   const upstreamUrl = `https://${host}/${path}${qs ? "?" + qs : ""}`;
 
-  try {
+  const callUpstream = async () => {
     const upstream = await fetch(upstreamUrl, {
       method: req.method,
       headers: {
@@ -51,8 +51,25 @@ export default async function handler(req: any, res: any) {
         "x-rapidapi-host": host,
       },
     });
+    return { upstream, body: await upstream.text() };
+  };
 
-    const body = await upstream.text();
+  try {
+    let { upstream, body } = await callUpstream();
+
+    // The provider answers "202, empty body" when data isn't ready yet (e.g. a
+    // box score before tip-off); RapidAPI's gateway reports that as a 500.
+    // Retry once in case it's just being prepared, then say "not ready".
+    if (isNotReady(upstream.status, body)) {
+      await new Promise((r) => setTimeout(r, 1500));
+      ({ upstream, body } = await callUpstream());
+      if (isNotReady(upstream.status, body)) {
+        res.setHeader("retry-after", "30");
+        res.status(503).json({ error: "not_ready", message: "Data isn't available yet" });
+        return;
+      }
+    }
+
     res.status(upstream.status);
     res.setHeader(
       "content-type",
@@ -62,4 +79,8 @@ export default async function handler(req: any, res: any) {
   } catch (err) {
     res.status(502).json({ error: "Upstream request failed" });
   }
+}
+
+function isNotReady(status: number, body: string) {
+  return (status === 202 && body.trim() === "") || (status >= 500 && body.includes("empty 202"));
 }

@@ -1,5 +1,6 @@
 import {
   Box,
+  Button,
   Flex,
   Image,
   keyframes,
@@ -35,17 +36,39 @@ const BoxScore = () => {
     staleTime: 10 * 60 * 1000,
   };
 
-  const { data, isLoading, isError } = useBoxScore(gameId || "", options) as {
+  const { data, isLoading, isError, isFetching, refetch } = useBoxScore(
+    gameId || "",
+    options
+  ) as {
     data: BoxScoreData | undefined;
     isLoading: boolean;
     isError: boolean;
+    isFetching: boolean;
+    refetch: () => void;
   };
 
   const showImage = useBreakpointValue({ base: false, md: true });
 
   if (isLoading) return <BoxScoreSkeleton />;
   if (isError)
-    return <Text color="red.500">Error loading box score data.</Text>;
+    return (
+      <Box p={{ base: 4, md: 8 }} textAlign="center">
+        <Text color="gray.200" fontSize="lg" mb={2}>
+          Box score isn't available yet.
+        </Text>
+        <Text color="gray.400" mb={4}>
+          It shows up once the game tips off. Check back in a bit.
+        </Text>
+        <Button
+          size="sm"
+          colorScheme="orange"
+          onClick={() => refetch()}
+          isLoading={isFetching}
+        >
+          Try again
+        </Button>
+      </Box>
+    );
 
   const awayTeam = data?.teams?.find((team) => team.homeAway === "away");
   const homeTeam = data?.teams?.find((team) => team.homeAway === "home");

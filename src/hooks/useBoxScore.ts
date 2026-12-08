@@ -23,6 +23,7 @@ const useBoxScore = (gameId: string, options: Options) => {
       return data;
     },
     refetchOnWindowFocus: options.refetchOnWindowFocus,
+    retry: 1,
     refetchInterval: isLive ? false : options.refetchInterval,
     staleTime: options.staleTime ?? 10 * 60 * 1000, // Adjust staleTime as needed
     //@ts-ignore

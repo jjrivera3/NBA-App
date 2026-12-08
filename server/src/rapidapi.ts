@@ -18,8 +18,14 @@ async function get(path: string, params: Record<string, string>): Promise<unknow
     headers: { "x-rapidapi-key": key, "x-rapidapi-host": NBA_HOST },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
+  const body = await res.text();
+  // The provider answers "202, empty body" when data isn't ready yet (e.g. a
+  // box score before tip-off); RapidAPI's gateway may report that as a 500.
+  if ((res.status === 202 && !body.trim()) || (!res.ok && body.includes("empty 202"))) {
+    throw new Error(`Upstream ${path}: data not ready yet`);
+  }
   if (!res.ok) throw new Error(`Upstream ${path} responded ${res.status}`);
-  return res.json();
+  return JSON.parse(body);
 }
 
 /** Scoreboard for one day. `date` is YYYYMMDD. */

@@ -239,7 +239,9 @@ const GameCard: React.FC<GameProps> = ({ game }) => {
               </Text>
             </Flex>
           </Box>
-        ) : (
+        ) : game.statusType !== "STATUS_SCHEDULED" ? (
+          // No box score exists before tip-off (RapidAPI answers 202/500),
+          // so only offer it once the game has started.
           <Box
             mt={2}
             display="flex"
@@ -263,7 +265,7 @@ const GameCard: React.FC<GameProps> = ({ game }) => {
               View Box Score
             </Button>
           </Box>
-        )}
+        ) : null}
       </Box>
     </Box>
   );
