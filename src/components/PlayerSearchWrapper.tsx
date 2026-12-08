@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Box, Text } from "@chakra-ui/react";
 import usePlayerSearch from "../hooks/usePlayerSearch";
-import ratings from "../data/ratings";
+import useFindRating from "../hooks/useFindRating";
+import useRatings from "../hooks/useRatings";
 import useTeamColor from "../hooks/useTeamColor";
 import ComparePlayerCard from "./ComparePlayerCard";
 import { normalizeName } from "../utils/normalizeName";
@@ -19,6 +20,8 @@ const PlayerSearchWrapper: React.FC<PlayerSearchWrapperProps> = ({
   areBothPlayersSelected,
 }) => {
   const { players } = usePlayerSearch();
+  const ratings = useRatings();
+  const findRating = useFindRating();
   const [filteredPlayers, setFilteredPlayers] = useState<any[]>([]);
   const [searchText, setSearchText] = useState("");
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -27,16 +30,16 @@ const PlayerSearchWrapper: React.FC<PlayerSearchWrapperProps> = ({
   const teamColor = useTeamColor(selectedPlayer?.teamID);
 
   useEffect(() => {
-    if (selectedPlayer && !selectedPlayer.rating) {
+    // `rating` is undefined until looked up, null if the player has none.
+    // (Checking `!rating` here looped forever for players without a rating.)
+    if (selectedPlayer && selectedPlayer.rating === undefined && ratings.length > 0) {
       // Map the playerName to its standardized version
       let playerName = normalizeName(selectedPlayer.longName);
       if (playerName) {
         playerName = getMappedPlayerName2(playerName);
       }
 
-      const rating = ratings.find(
-        (rating) => normalizeName(rating.name) === playerName
-      );
+      const rating = findRating(playerName);
 
       const playerWithRating = { ...selectedPlayer, rating: rating || null };
 
@@ -46,7 +49,7 @@ const PlayerSearchWrapper: React.FC<PlayerSearchWrapperProps> = ({
         onPlayerSelect(playerWithRating, rating);
       }
     }
-  }, [selectedPlayer, onPlayerSelect]);
+  }, [selectedPlayer, onPlayerSelect, ratings, findRating]);
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "ArrowDown") {

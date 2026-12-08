@@ -68,10 +68,16 @@ npm install
 Create a `.env` file in the project root (it is git-ignored):
 
 ```bash
-RAPIDAPI_KEY=your_api_key_here
+RAPIDAPI_KEY=your_rapidapi_key_here
+NBA2K_API_KEY=your_nba2kapi_key_here
 ```
 
-Do **not** prefix it with `VITE_`: anything starting with `VITE_` is bundled into the browser JavaScript. The key is only used server-side (the Vite dev proxy locally, `api/proxy.ts` on Vercel).
+- `RAPIDAPI_KEY`: game scores, box scores, stats ([RapidAPI](https://rapidapi.com))
+- `NBA2K_API_KEY`: NBA 2K player ratings ([nba2kapi.com](https://www.nba2kapi.com), free). Served by `api/ratings.ts`.
+
+Set the same variables in Vercel → Settings → Environment Variables for production.
+
+Do **not** prefix them with `VITE_`: anything starting with `VITE_` is bundled into the browser JavaScript. The keys are only used server-side (the `api/` functions, which `npm run dev` also runs locally).
 
 ### 4. Start the Development Server
 

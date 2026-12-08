@@ -1,43 +1,19 @@
 import { useMemo } from "react";
-import usePlayerRating from "../hooks/usePlayerRating";
+import useFindRating from "./useFindRating";
 
-const normalizeName = (name: string | undefined): string => {
-  if (!name) return "";
-  return name
-    .toLowerCase()
-    .replace(/[\u0300-\u036f]/g, "") // Remove accents
-    .replace(/['’]/g, "") // Remove apostrophes
-    .replace(/\s+/g, " "); // Normalize white spaces
-};
-
+/** Adds each roster player's 2K rating (or null) as `rating`. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const usePlayerRatingsMap = (players: any[]) => {
-  const ratings = usePlayerRating();
+  const findRating = useFindRating();
 
-  return useMemo(() => {
-    const playerRatingsMap: { [key: string]: any } = {};
-
-    players.forEach((player) => {
-      const normalizedPlayerName = normalizeName(player.espnName);
-
-      const playerRating = ratings.find((rating) => {
-        const normalizedRatingName = normalizeName(rating.name);
-        return normalizedPlayerName === normalizedRatingName;
-      });
-
-      if (playerRating) {
-        playerRatingsMap[player.espnName] = playerRating;
-      }
-    });
-
-    return players.map((player) => {
-      const playerWithRating = {
+  return useMemo(
+    () =>
+      players.map((player) => ({
         ...player,
-        rating: playerRatingsMap[player.espnName] || null,
-      };
-
-      return playerWithRating;
-    });
-  }, [players, ratings]);
+        rating: findRating(player.espnName),
+      })),
+    [players, findRating]
+  );
 };
 
 export default usePlayerRatingsMap;

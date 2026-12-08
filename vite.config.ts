@@ -2,14 +2,18 @@ import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import rapidApiProxy from './api/proxy'
+import ratingsHandler from './api/ratings'
 
-// Runs the real Vercel function (api/proxy.ts) inside the dev server, so
-// /api/rapidapi behaves the same locally as in production. The key comes from
-// .env (RAPIDAPI_KEY) and never ships to the browser.
-function rapidApiDevProxy(): Plugin {
+// Runs the real Vercel functions (api/*.ts) inside the dev server, so /api/*
+// behaves the same locally as in production. Keys come from .env
+// (RAPIDAPI_KEY, NBA2K_API_KEY) and never ship to the browser.
+function vercelFunctionsInDev(): Plugin {
   return {
-    name: 'rapidapi-dev-proxy',
+    name: 'vercel-functions-in-dev',
     configureServer(server) {
+      server.middlewares.use('/api/ratings', (req, res) => {
+        void ratingsHandler(req, vercelResponse(res))
+      })
       server.middlewares.use('/api/rapidapi', (req, res) => {
         void rapidApiProxy(
           // Connect strips the mount path from req.url; the handler expects the full path.
@@ -45,12 +49,13 @@ function vercelResponse(res: ServerResponse) {
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
-  // Load all env vars (empty prefix) so the dev proxy can read RAPIDAPI_KEY.
+  // Load all env vars (empty prefix) so the dev functions can read the keys.
   const env = loadEnv(mode, process.cwd(), '')
   process.env.RAPIDAPI_KEY ||= env.RAPIDAPI_KEY || env.VITE_RAPIDAPI_KEY || ''
+  process.env.NBA2K_API_KEY ||= env.NBA2K_API_KEY || ''
 
   return {
-    plugins: [react(), rapidApiDevProxy()],
+    plugins: [react(), vercelFunctionsInDev()],
     server: {
       proxy: {
         // Live-updates WebSocket served by server/ (run `npm run dev` in server/).

@@ -1,18 +1,9 @@
-import { useMemo } from "react";
-import ratings from "../data/ratings"; // Example ratings data
-import { normalizeName } from "../utils/normalizeName";
+import useFindRating from "./useFindRating";
 
+/** The 2K rating for one player (name in any format), or null. */
 const usePlayerRatings = (normalizedPlayerName: string | null) => {
-  // Use useMemo to derive the player's rating
-  const playerRating = useMemo(() => {
-    if (!normalizedPlayerName) return null;
-
-    return ratings.find(
-      (rating) => normalizeName(rating.name) === normalizedPlayerName
-    );
-  }, [normalizedPlayerName]);
-
-  return playerRating;
+  const findRating = useFindRating();
+  return normalizedPlayerName ? findRating(normalizedPlayerName) : null;
 };
 
 export default usePlayerRatings;

@@ -11,13 +11,12 @@ import StatsTable from "../components/Player Profile/PlayerStatsTable";
 import PlayerImage from "../components/PlayerImage";
 import PlayerStats from "../components/PlayerStats";
 import nbateams from "../data/nbateams";
-import ratings from "../data/ratings";
 import useAvatarSrc from "../hooks/useAvatarSrc";
 import useFindPlayerId from "../hooks/useFindPlayerId";
+import useFindRating from "../hooks/useFindRating";
 import usePlayerStats from "../hooks/usePlayerStats";
 import { usePlayerAttributesStore } from "../usePlayerAttributesStore";
 import { usePlayerStore } from "../usePlayerStore";
-import { normalizeName } from "../utils/normalizeName";
 import PlayerDetailSkeleton from "../components/skeletons/PlayerDetailSkeleton";
 import { getMappedPlayerName } from "../utils/playerNameMap";
 
@@ -26,6 +25,7 @@ const PlayerDetailPage = () => {
     (state) => state
   );
   let { playerName } = useParams<{ playerName: string }>();
+  const findRating = useFindRating();
 
   // Map the playerName to its standardized version
   if (playerName) {
@@ -35,17 +35,8 @@ const PlayerDetailPage = () => {
   const { data: findPlayer, isLoading: isPlayerLoading } = useFindPlayerId(
     playerName || ""
   );
-  // Safely access findPlayer data
-  const normalizedPlayerName = findPlayer?.body?.[0]?.espnName
-    ? normalizeName(findPlayer.body[0].espnName)
-    : null;
-
   // Safely find the rating
-  const rating = normalizedPlayerName
-    ? ratings.find(
-        (rating) => normalizeName(rating.name) === normalizedPlayerName
-      )
-    : null;
+  const rating = findRating(findPlayer?.body?.[0]?.espnName);
 
   // Create a new object by adding the rating
   const playerWithRating = findPlayer?.body?.[0]

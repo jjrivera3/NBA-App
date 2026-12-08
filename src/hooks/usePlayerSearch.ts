@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
 import nbaTeams from "../data/nbateams";
-import ratings from "../data/ratings"; // Import ratings data
 import Player from "../entities/Player";
 import TeamStore from "../entities/TeamStore";
 import { usePlayerAttributesStore } from "../usePlayerAttributesStore";
 import { usePlayerStore } from "../usePlayerStore";
+import useFindRating from "./useFindRating";
 import useTeamInfo from "./useTeamInfo";
 import { normalizeName } from "../utils/normalizeName"; // Import normalizeName
 
 const usePlayerSearch = () => {
   const [players, setPlayers] = useState<Player[]>([]);
+  const findRating = useFindRating();
   const { data: teamsData, isError } = useTeamInfo();
   const setPlayerData = usePlayerStore((state) => state.setPlayerData);
   const setPlayerRating = usePlayerAttributesStore(
@@ -59,9 +60,7 @@ const usePlayerSearch = () => {
         const normalizedPlayerName = normalizeName(playerName);
 
         // Find player ratings using normalized name
-        const playerRatings = ratings.find(
-          (rating) => normalizeName(rating.name) === normalizedPlayerName
-        );
+        const playerRatings = findRating(playerName);
 
         // Combine player info with player ratings
         const playerWithRating = {

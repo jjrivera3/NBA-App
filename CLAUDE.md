@@ -23,5 +23,5 @@ Commits are authored by the owner. Do not add Claude attribution
 
 ## Secrets
 
-The RapidAPI key is server-only (`RAPIDAPI_KEY`). Never give it a `VITE_`
+API keys are server-only (`RAPIDAPI_KEY`, `NBA2K_API_KEY`). Never give them a `VITE_`
 prefix or put it in `src/` — `VITE_` variables are bundled into the browser.

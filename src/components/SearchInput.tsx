@@ -15,7 +15,7 @@ import { useNavigate } from "react-router-dom";
 import usePlayerSearch from "../hooks/usePlayerSearch";
 import Player from "../entities/Player";
 import { normalizeName } from "../utils/normalizeName";
-import ratings from "../data/ratings";
+import useFindRating from "../hooks/useFindRating";
 
 interface SearchInputProps {
   onSearchClose: () => void;
@@ -26,6 +26,7 @@ const SearchInput: React.FC<SearchInputProps> = ({
   onTeamSelect,
 }) => {
   const ref = useRef<HTMLInputElement>(null);
+  const findRating = useFindRating();
   const [filteredPlayers, setFilteredPlayers] = useState<Player[]>([]);
   const [searchText, setSearchText] = useState("");
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -62,11 +63,7 @@ const SearchInput: React.FC<SearchInputProps> = ({
       const selectedPlayer = filteredPlayers[selectedIndex];
 
       if (selectedPlayer) {
-        const playerRating = ratings.find(
-          (rating) =>
-            normalizeName(rating.name) ===
-            normalizeName(selectedPlayer.longName)
-        );
+        const playerRating = findRating(selectedPlayer.longName);
 
         const updatedPlayer = {
           ...selectedPlayer,
@@ -91,9 +88,7 @@ const SearchInput: React.FC<SearchInputProps> = ({
   };
 
   const handlePlayerClick = (player: Player) => {
-    const playerRating = ratings.find(
-      (rating) => normalizeName(rating.name) === normalizeName(player.longName)
-    );
+    const playerRating = findRating(player.longName);
 
     const updatedPlayer = {
       ...player,
