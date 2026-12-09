@@ -1,0 +1,279 @@
+import { useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { MdContentCopy, MdLock } from "react-icons/md";
+import { panel } from "@/components/ui/panel";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+import usePageMeta from "../../hooks/usePageMeta";
+import { CategoryResult, SLOTS, capUsed, formatStat, scoreRun } from "../../runit/lineup";
+import { OPP_COLOR, YOU_COLOR, ghostBtn, primaryBtn } from "../../runit/style";
+import { LineupSpot, PlayerLine, Run, RunSide } from "../../runit/types";
+import { useRun } from "../../runit/useRuns";
+import { Avatar, Breadcrumb, Headshot, OvrChip, PreviewNote, SlotTag, StatusPill } from "../../runit/ui";
+
+const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+function Lineup({ lineup, title, color }: { lineup: LineupSpot[]; title: string; color: string }) {
+  return (
+    <section className={cn(panel, "p-4")}>
+      <div className="mb-3 flex items-baseline justify-between">
+        <h2 className="text-[15px] font-semibold" style={{ color }}>{title}</h2>
+        <span className="text-[13px] font-light text-gray-300">{capUsed(lineup.map((s) => s.player))} / 430</span>
+      </div>
+      <ul className="space-y-2">
+        {lineup.map(({ slot, player }) => (
+          <li key={player.key} className="flex items-center gap-3">
+            <SlotTag slot={slot} className="w-11" />
+            <Headshot p={player} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[14px] font-medium text-white">{player.name}</p>
+              <p className="text-[12px] text-gray-400">{player.team} · {player.pos}</p>
+            </div>
+            <OvrChip ovr={player.ovr} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function HiddenFive({ name, built }: { name: string; built: boolean }) {
+  return (
+    <section className={cn(panel, "p-4")}>
+      <h2 className="mb-3 text-[15px] font-semibold" style={{ color: OPP_COLOR }}>{name}'s five</h2>
+      <ul className="space-y-2">
+        {SLOTS.map((s, i) => (
+          <li key={i} className="flex h-[35px] items-center gap-3">
+            <SlotTag slot={s.key} className="w-11" />
+            <span className="h-[35px] w-12 flex-none rounded-md bg-raised-2" />
+            <span className="h-3 w-32 rounded-full bg-raised-2" />
+          </li>
+        ))}
+      </ul>
+      <p className="mt-4 flex items-center gap-2 text-[13px] text-gray-300">
+        <MdLock className="size-4 text-gray-400" />
+        {built ? "Locked in. Revealed at tip-off." : `${name} hasn't built a five yet.`}
+      </p>
+    </section>
+  );
+}
+
+function CopyLink({ id }: { id: string }) {
+  const [copied, setCopied] = useState(false);
+  const url = `${window.location.origin}/run-it/${id}`;
+  return (
+    <div className="flex gap-2">
+      <input readOnly value={url} size={1} aria-label="Challenge link" onFocus={(e) => e.target.select()} className="h-10 min-w-0 flex-1 rounded-lg border border-line-strong bg-page px-3 text-[13px] text-gray-200 outline-none" />
+      <button
+        type="button"
+        className={primaryBtn}
+        onClick={() => navigator.clipboard?.writeText(url).then(() => (setCopied(true), setTimeout(() => setCopied(false), 2000)))}
+      >
+        <MdContentCopy className="mr-1.5 size-4" />
+        {copied ? "Copied" : "Copy"}
+      </button>
+    </div>
+  );
+}
+
+const RULES = ["One night: tonight's games only", "8 categories: PTS, REB, AST, STL, BLK, 3PM, FG%, TOV (fewer wins)", "Win more categories to win; a 4–4 tie goes to total points", "Lineups lock at the first tip-off"];
+
+function Rules() {
+  return (
+    <section className={cn(panel, "p-4")}>
+      <h2 className="text-[13px] font-bold tracking-[0.06em] text-gray-400 uppercase">Rules</h2>
+      <ul className="mt-2 space-y-1.5 text-[13px] text-gray-200">
+        {RULES.map((r) => <li key={r} className="flex gap-2"><span className="text-orange">•</span>{r}</li>)}
+      </ul>
+    </section>
+  );
+}
+
+/** Before tip-off: you started it (share the link) or someone challenged you. */
+function OpenRun({ run }: { run: Run }) {
+  const opp = run.opponent.name;
+  if (!run.youStarted)
+    return (
+      <div className="mx-auto max-w-[560px]">
+        <section className={cn(panel, "p-6 text-center")}>
+          <Avatar name={opp} color={OPP_COLOR} className="mx-auto size-14 text-[22px]" />
+          <h1 className="mt-3 text-[24px] font-semibold text-white">{opp} wants to Run It</h1>
+          {run.message && <p className="mt-2 text-[15px] text-gray-200 italic">“{run.message}”</p>}
+          <p className="mt-3 text-[13px] text-gray-400">
+            {run.length} · {run.scoring} · locks {time(run.lockAt)}{run.record && ` · you're ${run.record} vs ${opp}`}
+          </p>
+          <Link to={`/run-it/new?accept=${run.id}`} className={cn(primaryBtn, "mt-5 h-11 w-full")}>Run It: build your five</Link>
+        </section>
+        <div className="mt-5 space-y-5">
+          <HiddenFive name={opp} built />
+          <Rules />
+        </div>
+      </div>
+    );
+  return (
+    <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+      <div className="min-w-0 space-y-5">
+        <section className={cn(panel, "p-5")}>
+          <h1 className="text-[22px] font-semibold text-white">Your five is in</h1>
+          <p className="mt-1 text-[14px] text-gray-300">Send this link to a friend. Lineups lock at {time(run.lockAt)}.</p>
+          <div className="mt-4"><CopyLink id={run.id} /></div>
+        </section>
+        {run.you.lineup && <Lineup lineup={run.you.lineup} title="Your five" color={YOU_COLOR} />}
+      </div>
+      <div className="min-w-0 space-y-5">
+        <HiddenFive name={opp} built={!!run.opponent.lineup} />
+        <Rules />
+      </div>
+    </div>
+  );
+}
+
+function CategoryBar({ r }: { r: CategoryResult }) {
+  const total = r.you + r.opp;
+  // For TOV fewer is better, so the bar shows the other side's count.
+  const share = total ? (r.lowerWins ? r.opp : r.you) / total : 0.5;
+  return (
+    <li className="grid grid-cols-[52px_1fr_52px] items-center gap-3">
+      <span className={cn("text-right text-[18px]", r.winner === "you" ? "font-medium" : "font-light text-gray-300")} style={r.winner === "you" ? { color: YOU_COLOR } : undefined}>
+        {formatStat(r.you, r.pct)}
+      </span>
+      <div>
+        <p className="mb-1 text-center text-[11px] font-bold tracking-[0.06em] text-gray-400">{r.label}</p>
+        <div className="flex h-2 overflow-hidden rounded-full bg-page">
+          <div style={{ width: `${share * 100}%`, background: YOU_COLOR, opacity: r.winner === "you" ? 1 : 0.35 }} />
+          <div style={{ width: `${(1 - share) * 100}%`, background: OPP_COLOR, opacity: r.winner === "opp" ? 1 : 0.35 }} />
+        </div>
+      </div>
+      <span className={cn("text-[18px]", r.winner === "opp" ? "font-medium" : "font-light text-gray-300")} style={r.winner === "opp" ? { color: OPP_COLOR } : undefined}>
+        {formatStat(r.opp, r.pct)}
+      </span>
+    </li>
+  );
+}
+
+function Box({ side, color, title }: { side: RunSide; color: string; title: string }) {
+  const lines = new Map((side.lines ?? []).map((l) => [l.key, l]));
+  const cols = ["PTS", "REB", "AST", "STL", "BLK", "3PM", "FG", "TO"];
+  const cells = (l: PlayerLine | undefined) =>
+    l ? [l.line.pts, l.line.reb, l.line.ast, l.line.stl, l.line.blk, l.line.fg3m, `${l.line.fgm}-${l.line.fga}`, l.line.tov] : cols.map(() => "–");
+  return (
+    <section className={cn(panel, "overflow-hidden")}>
+      <h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold" style={{ color }}>{title}</h2>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[560px] text-[13px]">
+          <thead>
+            <tr className="text-[11px] tracking-[0.05em] text-gray-400">
+              <th className="py-2 pl-4 text-left font-bold">PLAYER</th>
+              {cols.map((c) => <th key={c} className="px-1.5 py-2 text-right font-bold last:pr-4">{c}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {(side.lineup ?? []).map(({ slot, player }) => {
+              const l = lines.get(player.key);
+              return (
+                <tr key={player.key} className="border-t border-line">
+                  <td className="py-2 pl-4">
+                    <div className="flex items-center gap-2.5">
+                      <SlotTag slot={slot} className="hidden w-10 text-[10px] sm:block" />
+                      <Headshot p={player} className="h-[30px] w-10" />
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-white">{player.name}</p>
+                        <p className="text-[11px] text-gray-400">{player.team} · {l?.status ?? "–"}</p>
+                      </div>
+                    </div>
+                  </td>
+                  {cells(l).map((v, i) => <td key={i} className="px-1.5 py-2 text-right font-light text-gray-100 last:pr-4">{v}</td>)}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+/** After tip-off: the score, each category, and both box scores. */
+function PlayedRun({ run }: { run: Run }) {
+  const { results, youWon, oppWon, leader } = scoreRun(run.you.lines ?? [], run.opponent.lines ?? []);
+  const live = run.status === "live";
+  const opp = run.opponent.name;
+  const headline = live
+    ? leader === "you" ? "You're up" : leader === "opp" ? `${opp} is up` : "All square"
+    : leader === "you" ? "You won the run" : leader === "opp" ? `${opp} won the run` : "Dead even";
+  const side = (name: string, n: number, color: string, win: boolean, you: boolean) => (
+    <div className={cn("flex flex-1 items-center gap-3", !you && "flex-row-reverse text-right")}>
+      <Avatar name={name} color={color} className="hidden size-12 text-[20px] sm:grid" />
+      <div>
+        <p className="text-[13px] font-semibold text-gray-200">{name}</p>
+        <p className={cn("text-[48px] leading-none md:text-[60px]", win ? "font-medium" : "font-light text-gray-300")} style={win ? { color } : undefined}>{n}</p>
+      </div>
+    </div>
+  );
+  return (
+    <div className="space-y-5">
+      <section className={cn(panel, "p-5 md:p-6")}>
+        <div className="flex items-center justify-center gap-2">
+          {live ? <StatusPill kind="live">Live · {run.you.lines?.[0]?.status}</StatusPill> : <StatusPill kind={leader === "you" ? "win" : "loss"}>Final</StatusPill>}
+        </div>
+        <div className="mt-4 flex items-center gap-4">
+          {side("You", youWon, YOU_COLOR, leader === "you", true)}
+          <div className="text-center">
+            <p className="text-[12px] font-bold tracking-[0.06em] text-gray-400 uppercase">Categories</p>
+            <p className="mt-1 text-[15px] font-semibold whitespace-nowrap text-white">{headline}</p>
+          </div>
+          {side(opp, oppWon, OPP_COLOR, leader === "opp", false)}
+        </div>
+        {run.record && <p className="mt-4 text-center text-[12px] text-gray-400">Head to head before this run: {run.record}</p>}
+        {!live && (
+          <div className="mt-5 flex justify-center gap-3">
+            <Link to="/run-it/new" className={primaryBtn}>Run It Back</Link>
+            <Link to="/run-it" className={ghostBtn}>All runs</Link>
+          </div>
+        )}
+      </section>
+
+      <section className={cn(panel, "p-5")}>
+        <div className="mb-4 flex justify-between text-[13px] font-semibold">
+          <span style={{ color: YOU_COLOR }}>You</span>
+          <span style={{ color: OPP_COLOR }}>{opp}</span>
+        </div>
+        <ol className="space-y-3.5">{results.map((r) => <CategoryBar key={r.label} r={r} />)}</ol>
+      </section>
+
+      <div className="space-y-5">
+        <Box side={run.you} color={YOU_COLOR} title="Your five" />
+        <Box side={run.opponent} color={OPP_COLOR} title={`${opp}'s five`} />
+      </div>
+    </div>
+  );
+}
+
+export default function RunPage() {
+  const { runId } = useParams();
+  const { run, loading } = useRun(runId);
+  usePageMeta(run ? `Run vs ${run.opponent.name}` : "Run It");
+
+  return (
+    <div className="mx-auto max-w-[1100px] px-4 pt-6 pb-16 md:px-6">
+      <PreviewNote />
+      <Breadcrumb>
+        <Link to="/run-it" className="hover:text-white">Run It</Link>
+        {run && ` / vs ${run.opponent.name}`}
+      </Breadcrumb>
+      <div className="mt-4">
+        {run ? (
+          run.status === "open" || run.status === "locked" ? <OpenRun run={run} /> : <PlayedRun run={run} />
+        ) : loading ? (
+          <div className="space-y-5"><Skeleton className="h-48 rounded-xl" /><Skeleton className="h-72 rounded-xl" /></div>
+        ) : (
+          <section className={cn(panel, "p-8 text-center")}>
+            <h1 className="text-[20px] font-semibold text-white">Run not found</h1>
+            <p className="mt-2 text-[14px] text-gray-300">This preview only knows runs started in this browser.</p>
+            <Link to="/run-it" className={cn(primaryBtn, "mt-5")}>Back to Run It</Link>
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -23,6 +23,10 @@ const router = createBrowserRouter([
         children: [
           { index: true, element: <HomePage /> },
           { path: ":teamAbv", element: <HomePage /> },
+          // Run It: hidden until launch (no nav link; noindex in api/_site.ts).
+          { path: "run-it", lazy: page(() => import("./pages/RunIt/Hub")) },
+          { path: "run-it/new", lazy: page(() => import("./pages/RunIt/Build")) },
+          { path: "run-it/:runId", lazy: page(() => import("./pages/RunIt/RunPage")) },
           {
             path: "standings",
             lazy: page(() => import("./pages/StandingsPage")),

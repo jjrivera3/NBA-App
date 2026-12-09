@@ -156,6 +156,11 @@ export async function metaFor(pathname: string): Promise<PageMeta> {
     return page(`NBA Scores for ${date}`, `NBA scores for ${date}, with box scores, game flow and shot charts.`, canonical);
   }
 
+  // Run It is in preview: served, but kept out of search (no canonical = noindex).
+  if (first === "run-it" && parts.length <= 2) {
+    return { ...page("Run It", "Build a five under the 2K cap and run it against a friend's five, scored live from tonight's NBA games.", canonical), canonical: null };
+  }
+
   if (first === "boxscore" && parts.length === 2) {
     return /^\d+$/.test(second ?? "")
       ? page("NBA Box Score", "Box score, team stats, game flow and shot chart for this NBA game.", canonical)

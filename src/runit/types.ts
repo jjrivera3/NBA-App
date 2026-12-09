@@ -1,0 +1,68 @@
+// Run It: the shapes shared by the pages and (later) the server's API.
+// Version 1 is 1 night, category scoring, a 430 2K cap and G/F/C/FLEX/FLEX slots.
+
+export type Position = "G" | "F" | "C";
+export type SlotKey = Position | "FLEX";
+export type RunStatus = "open" | "locked" | "live" | "final";
+export type RunLength = "1 night" | "3 days" | "5 days";
+export type RunScoring = "Categories" | "One category" | "Fantasy points";
+
+/** A player as Run It needs him: identity, 2K overall, positions. */
+export interface RunPlayer {
+  key: string; // stable id (the 2K ratings slug)
+  name: string;
+  team: string; // our abbreviation ("GSW")
+  espnID?: string;
+  pos?: string; // roster position ("PG", "SF"…)
+  eligible: Position[];
+  ovr: number;
+}
+
+export interface LineupSpot {
+  slot: SlotKey;
+  player: RunPlayer;
+}
+
+/** A stat line for scoring: counting stats plus shooting. */
+export interface StatLine {
+  pts: number;
+  reb: number;
+  ast: number;
+  stl: number;
+  blk: number;
+  fg3m: number;
+  fgm: number;
+  fga: number;
+  tov: number;
+}
+
+/** One player's line in a run, with his game's state ("Q3 4:12", "Final"). */
+export interface PlayerLine {
+  key: string;
+  line: StatLine;
+  status: string;
+}
+
+export interface RunSide {
+  name: string; // "You", "Mike"
+  lineup: LineupSpot[] | null; // null: not built yet, or hidden until lock
+  lines?: PlayerLine[];
+}
+
+export interface Run {
+  id: string;
+  status: RunStatus;
+  length: RunLength;
+  scoring: RunScoring;
+  /** The night the run is played (YYYY-MM-DD, Eastern). */
+  date: string;
+  /** First tip-off: lineups lock here. */
+  lockAt: string; // ISO
+  /** Did the signed-in user start this run (true) or get challenged (false)? */
+  youStarted: boolean;
+  you: RunSide;
+  opponent: RunSide;
+  message?: string;
+  /** Head-to-head record before this run, from your side ("7–3"). */
+  record?: string;
+}
