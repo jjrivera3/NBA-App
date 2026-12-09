@@ -20,6 +20,26 @@ Before a change is pushed, run:
 - Schema changes: edit `server/prisma/schema.prisma`, run `npm run db:migrate`
   in `server/`, and commit the new migration folder
 
+## UI: moving from Chakra UI to Tailwind + shadcn/ui
+
+The site is being moved off Chakra UI one page at a time, for speed (Chakra,
+Emotion and Framer Motion only leave the bundle once nothing uses them).
+
+- New and rewritten UI uses Tailwind classes. Don't add new Chakra code.
+- Theme colors, fonts and breakpoints are in `src/index.css` (`@theme`):
+  `bg-page`, `bg-card`, `border-line`, `text-orange` etc. Breakpoints match the
+  old Chakra ones (sm 480, md 860, lg 1200, xl 1400).
+- Shared pieces are in `src/components/ui/`: shadcn components (popover, sheet),
+  `Skeleton`, `Img` (with fallback), and `panel` (card classes). `cn()` is in
+  `src/lib/utils.ts`; import with `@/...`. ui.shadcn.com may be blocked from
+  cloud sessions; shadcn components are plain files and can be written by hand.
+- Tailwind's reset (preflight) is off and utilities are unlayered while Chakra is
+  still loaded (see the comment in `src/index.css`); switch to
+  `@import "tailwindcss";` when Chakra is removed.
+- Done: navbar, footer, layout, search, team menu, home page.
+- Each migrated page should look the same as before: compare screenshots at
+  phone, tablet and desktop widths.
+
 ## Commits
 
 Commits are authored by the owner. Do not add Claude attribution

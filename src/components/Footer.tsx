@@ -1,47 +1,23 @@
-// components/Footer.tsx
-import { Box, Divider, HStack, Link, Text, VStack } from "@chakra-ui/react";
+const link = "hover:text-gray-400 hover:underline";
 
-const Footer = () => {
-  return (
-    <Box
-      as="footer"
-      py={6}
-      px={{ base: 4, md: 8 }}
-      backgroundColor="#1b1b1b"
-      color="gray.300"
-      borderTop="1px solid"
-      borderColor="gray.700"
-      mt={10}
-    >
-      <VStack spacing={4}>
-        <HStack spacing={4} fontSize="sm">
-          <Link
-            href="/about"
-            _hover={{ textDecoration: "underline", color: "gray.400" }}
-          >
-            About
-          </Link>
-          <Link
-            href="mailto:joseph@heatcheckhub.com"
-            _hover={{ textDecoration: "underline", color: "gray.400" }}
-          >
-            Contact
-          </Link>
-          <Link
-            href="/privacypolicy"
-            _hover={{ textDecoration: "underline", color: "gray.400" }}
-          >
-            Privacy Policy
-          </Link>
-        </HStack>
-        <Divider borderColor="gray.600" />
-
-        <Text fontSize="xs" color="gray.500">
-          © {new Date().getFullYear()} Heat Check Hub. All rights reserved.
-        </Text>
-      </VStack>
-    </Box>
-  );
-};
+const Footer = () => (
+  <footer className="mt-10 border-t border-gray-700 bg-[#1b1b1b] px-4 py-6 text-gray-300 md:px-8">
+    <div className="flex flex-col items-center gap-4">
+      <nav className="flex gap-4 text-[14px]" aria-label="Footer">
+        <a href="/about" className={link}>
+          About
+        </a>
+        <a href="mailto:joseph@heatcheckhub.com" className={link}>
+          Contact
+        </a>
+        <a href="/privacypolicy" className={link}>
+          Privacy Policy
+        </a>
+      </nav>
+      <hr className="w-full border-0 border-b border-gray-600 opacity-60" />
+      <p className="text-[12px] text-gray-500">© {new Date().getFullYear()} Heat Check Hub. All rights reserved.</p>
+    </div>
+  </footer>
+);
 
 export default Footer;

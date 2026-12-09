@@ -1,10 +1,10 @@
-import { Box, Button, Flex, Image, Skeleton, Table, Tbody, Td, Text, Th, Thead, Tr } from "@chakra-ui/react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import useStandings, { StandingsTeam } from "../../hooks/useStandings";
 import { teamLogo } from "../../utils/teamLogo";
 import { teamPath } from "../../utils/teams";
-import { ORANGE } from "./panel";
 
 type Conference = "West" | "East";
 
@@ -22,24 +22,22 @@ const gamesBack = (leader: { w: number; l: number }, t: { w: number; l: number }
 };
 
 export const ConferenceToggle = ({ value, onChange }: { value: Conference; onChange: (c: Conference) => void }) => (
-  <Flex bg="#1b1c20" borderRadius="full" p={1} role="group" aria-label="Conference">
+  <div className="flex rounded-full bg-inset p-1" role="group" aria-label="Conference">
     {(["West", "East"] as const).map((c) => (
-      <Button
+      <button
         key={c}
-        size="sm"
-        borderRadius="full"
-        px={4}
-        fontWeight={600}
+        type="button"
         aria-pressed={value === c}
-        bg={value === c ? ORANGE : "transparent"}
-        color={value === c ? "#111" : "gray.300"}
-        _hover={{ bg: value === c ? ORANGE : "whiteAlpha.100" }}
         onClick={() => onChange(c)}
+        className={cn(
+          "h-8 rounded-full px-4 text-[14px] leading-[1.2] font-semibold transition-colors",
+          value === c ? "bg-orange text-[#111]" : "text-gray-300 hover:bg-white/[0.06]",
+        )}
       >
         {c}
-      </Button>
+      </button>
     ))}
-  </Flex>
+  </div>
 );
 
 interface TableProps {
@@ -48,55 +46,54 @@ interface TableProps {
   limit?: number;
 }
 
+const th = "px-1.5 py-1 text-[12px] leading-4 font-bold tracking-[0.04em] text-gray-400 uppercase";
+const td = "px-1.5 py-2.5 text-[15px] leading-4";
+
 export const ConferenceTable = ({ teams, conference, limit }: TableProps) => {
   const rows = ranked(teams, conference);
   const shown = limit ? rows.slice(0, limit) : rows;
-  const th = { color: "gray.400", borderColor: "#33343a", px: 1.5, fontSize: "12px", letterSpacing: "0.04em" };
-  const td = { borderColor: "#33343a", px: 1.5, py: 2.5 };
 
   return (
-    <Table size="sm" variant="unstyled">
-      <Thead>
-        <Tr>
-          <Th {...th}>Team</Th>
-          <Th {...th} isNumeric>W</Th>
-          <Th {...th} isNumeric>L</Th>
-          <Th {...th} isNumeric display={{ base: "none", sm: "table-cell" }}>Pct</Th>
-          <Th {...th} isNumeric>GB</Th>
-        </Tr>
-      </Thead>
-      <Tbody>
+    <table className="w-full border-collapse tabular-nums">
+      <thead>
+        <tr>
+          <th className={cn(th, "text-left")}>Team</th>
+          <th className={cn(th, "text-left")}>W</th>
+          <th className={cn(th, "text-left")}>L</th>
+          <th className={cn(th, "hidden text-left sm:table-cell")}>Pct</th>
+          <th className={cn(th, "text-left")}>GB</th>
+        </tr>
+      </thead>
+      <tbody>
         {shown.map((t, i) => (
-          <Tr key={t.teamAbv} borderTop={i ? "1px solid #33343a" : undefined}>
-            <Td {...td}>
-              <Flex as={Link} to={teamPath(t.teamAbv)} align="center" gap={3} _hover={{ color: ORANGE }}>
-                <Text color="gray.400" w="18px" fontSize="13px" textAlign="right" flex="none">
-                  {i + 1}
-                </Text>
-                <Image src={teamLogo(t.teamAbv)} alt="" boxSize="28px" objectFit="contain" flex="none" />
-                <Text fontWeight={500} fontSize="15px" noOfLines={1}>
-                  <Box as="span" display={{ base: "none", md: "inline" }}>{t.teamCity} </Box>
+          <tr key={t.teamAbv} className={cn(i > 0 && "border-t border-line")}>
+            <td className={cn(td, "text-[14px]")}>
+              <Link to={teamPath(t.teamAbv)} className="flex items-center gap-3 hover:text-orange">
+                <span className="w-[18px] flex-none text-right text-[13px] text-gray-400">{i + 1}</span>
+                <img src={teamLogo(t.teamAbv)} alt="" className="size-7 flex-none object-contain" />
+                <span className="line-clamp-1 text-[15px] font-medium">
+                  <span className="hidden md:inline">{t.teamCity} </span>
                   {t.teamName}
-                </Text>
-              </Flex>
-            </Td>
-            <Td {...td} isNumeric fontWeight={600} fontSize="15px">{t.w}</Td>
-            <Td {...td} isNumeric fontSize="15px">{t.l}</Td>
-            <Td {...td} isNumeric color="gray.300" fontSize="15px" display={{ base: "none", sm: "table-cell" }}>{pct(t.w, t.l)}</Td>
-            <Td {...td} isNumeric color="gray.300" fontSize="15px">{gamesBack(rows[0], t)}</Td>
-          </Tr>
+                </span>
+              </Link>
+            </td>
+            <td className={cn(td, "font-semibold")}>{t.w}</td>
+            <td className={cn(td)}>{t.l}</td>
+            <td className={cn(td, "hidden text-gray-300 sm:table-cell")}>{pct(t.w, t.l)}</td>
+            <td className={cn(td, "text-gray-300")}>{gamesBack(rows[0], t)}</td>
+          </tr>
         ))}
-      </Tbody>
-    </Table>
+      </tbody>
+    </table>
   );
 };
 
 export const StandingsSkeleton = ({ rows }: { rows: number }) => (
-  <Box>
+  <div>
     {Array.from({ length: rows }, (_, i) => (
-      <Skeleton key={i} height="28px" my={2.5} startColor="#2a2b31" endColor="#33343a" />
+      <Skeleton key={i} className="my-2.5 h-7" />
     ))}
-  </Box>
+  </div>
 );
 
 /** Home page card: one conference at a time, top eight, link to the full page. */
@@ -106,22 +103,23 @@ const StandingsCard = () => {
 
   return (
     <>
-      <Flex align="center" justify="space-between" gap={3} wrap="wrap" mb={3}>
-        <Text as="h2" fontSize="20px" fontWeight={700}>
-          Standings
-        </Text>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-[20px] font-bold">Standings</h2>
         <ConferenceToggle value={conference} onChange={setConference} />
-      </Flex>
+      </div>
       {isLoading ? (
         <StandingsSkeleton rows={8} />
       ) : isError ? (
-        <Text color="red.300">Couldn't load standings.</Text>
+        <p className="text-red-300">Couldn't load standings.</p>
       ) : (
         <ConferenceTable teams={teams} conference={conference} limit={8} />
       )}
-      <Text as={Link} to="/standings" mt="auto" pt={4} color={ORANGE} fontSize="14px" fontWeight={600} alignSelf="flex-start" _hover={{ color: "#ffb84d" }}>
+      <Link
+        to="/standings"
+        className="mt-auto self-start pt-4 text-[14px] font-semibold text-orange hover:text-orange-light"
+      >
         Full standings →
-      </Text>
+      </Link>
     </>
   );
 };

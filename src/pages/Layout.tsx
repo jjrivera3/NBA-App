@@ -1,4 +1,3 @@
-import { Box } from "@chakra-ui/react";
 import { Outlet, useNavigate } from "react-router-dom";
 import Footer from "../components/Footer";
 import NavBar from "../components/Navbar";
@@ -13,17 +12,9 @@ const Layout = () => {
   return (
     <>
       <NavBar onTeamSelect={handleTeamSelect} selectedTeamId={null} />
-      <Box
-        as="main"
-        maxW="1304px"
-        mx="auto"
-        px={{ base: 4, md: 8 }}
-        pt={{ base: 5, md: 7 }}
-        pb={12}
-        overflowX="auto"
-      >
+      <main className="mx-auto max-w-[1304px] overflow-x-auto px-4 pt-5 pb-12 md:px-8 md:pt-7">
         <Outlet />
-      </Box>
+      </main>
       <Footer />
     </>
   );

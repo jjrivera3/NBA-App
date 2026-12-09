@@ -1,10 +1,11 @@
-import { Box, Flex, IconButton, Image, Skeleton, Text } from "@chakra-ui/react";
 import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
 import { Link } from "react-router-dom";
+import { panel } from "@/components/ui/panel";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import useHomeGames, { HomeGame, HomeGameTeam } from "../../hooks/useHomeGames";
 import { teamLogo } from "../../utils/teamLogo";
-import { ORANGE, panel } from "./panel";
 
 const timeFmt = new Intl.DateTimeFormat("en-US", {
   hour: "numeric",
@@ -17,8 +18,7 @@ const dateFmt = new Intl.DateTimeFormat("en-US", {
   day: "numeric",
 });
 
-const RED = "#ff5a5a";
-const CARD_W = { base: "300px", md: "320px" };
+const CARD_W = "w-[300px] md:w-[320px]";
 
 /** "4:00 PM PST" → ["4:00 PM", "PST"] */
 const tipOff = (d: Date) => {
@@ -33,99 +33,71 @@ const tipOff = (d: Date) => {
 };
 
 const Pill = ({ game }: { game: HomeGame }) => {
-  const [text, color, bg, line] =
+  const [text, tone] =
     game.phase === "live"
-      ? [`● LIVE · ${game.detail}`, RED, "rgba(255,90,90,0.12)", "rgba(255,90,90,0.45)"]
+      ? [`● LIVE · ${game.detail}`, "border-live/45 bg-live/12 text-live"]
       : game.phase === "upcoming"
-        ? ["TONIGHT", ORANGE, "rgba(248,153,29,0.12)", "rgba(248,153,29,0.45)"]
-        : [game.detail.toUpperCase(), "#c9c9cf", "#33343a", "#33343a"];
+        ? ["TONIGHT", "border-orange/45 bg-orange/12 text-orange"]
+        : [game.detail.toUpperCase(), "border-line bg-line text-[#c9c9cf]"];
   return (
-    <Text
-      as="span"
-      alignSelf="flex-start"
-      fontSize="11px"
-      fontWeight={700}
-      letterSpacing="0.06em"
-      borderRadius="full"
-      px="9px"
-      py="3px"
-      color={color}
-      bg={bg}
-      border={`1px solid ${line}`}
-      noOfLines={1}
+    <span
+      className={cn(
+        "line-clamp-1 self-start rounded-full border px-[9px] py-[3px] text-[11px] font-bold tracking-[0.06em]",
+        tone,
+      )}
     >
       {text}
-    </Text>
+    </span>
   );
 };
 
 const TeamRow = ({ team }: { team: HomeGameTeam }) => (
-  <Flex align="center" gap={3} minW={0}>
-    <Image src={teamLogo(team.abv)} alt="" boxSize={{ base: "30px", md: "34px" }} objectFit="contain" flex="none" />
-    <Text fontWeight={600} fontSize="16px" opacity={team.lost ? 0.55 : 1} noOfLines={1}>
-      {team.name}
-    </Text>
-    <Text color="gray.400" fontSize="13px" flex="none" whiteSpace="nowrap">
-      {team.record}
-    </Text>
+  <div className="flex min-w-0 items-center gap-3">
+    <img src={teamLogo(team.abv)} alt="" className="size-[30px] flex-none object-contain md:size-[34px]" />
+    <p className={cn("line-clamp-1 text-[16px] font-semibold", team.lost && "opacity-55")}>{team.name}</p>
+    <p className="flex-none text-[13px] whitespace-nowrap text-gray-400">{team.record}</p>
     {team.score !== null && (
-      <Text ml="auto" fontSize="20px" fontWeight={700} opacity={team.lost ? 0.55 : 1}>
-        {team.score}
-      </Text>
+      <p className={cn("ml-auto text-[20px] font-bold", team.lost && "opacity-55")}>{team.score}</p>
     )}
-  </Flex>
+  </div>
 );
 
 const ScoreCard = ({ game }: { game: HomeGame }) => {
   const upcoming = game.phase === "upcoming";
   const [time, zone] = tipOff(game.start);
   return (
-    <Flex
-      as="article"
-      {...panel}
-      borderColor={upcoming ? "rgba(248,153,29,0.35)" : "#33343a"}
-      px={{ base: 4, md: "18px" }}
-      py="14px"
-      direction="column"
-      gap={2.5}
-      w={CARD_W}
-      flex="none"
-      scrollSnapAlign="start"
+    <article
+      className={cn(
+        panel,
+        CARD_W,
+        "flex flex-none snap-start flex-col gap-2.5 px-4 py-[14px] md:px-[18px]",
+        upcoming && "border-orange/35",
+      )}
     >
       <Pill game={game} />
-      <Flex align="center" gap={3}>
-        <Flex direction="column" gap={2.5} flex="1" minW={0}>
+      <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-2.5">
           <TeamRow team={game.away} />
           <TeamRow team={game.home} />
-        </Flex>
+        </div>
         {upcoming && (
-          <Flex direction="column" align="flex-end" textAlign="right" pl={{ base: 3, md: 3.5 }} borderLeft="1px solid #33343a" alignSelf="stretch" justify="center" flex="none">
-            <Text fontSize={{ base: "19px", md: "22px" }} fontWeight={700} lineHeight={1.1} whiteSpace="nowrap">
-              {time}
-            </Text>
-            <Text fontSize="12px" color="gray.400" mt="3px">
-              {zone}
-            </Text>
-            {game.tv && (
-              <Text fontSize="12px" color="gray.300" mt="2px" noOfLines={1} maxW="110px">
-                {game.tv}
-              </Text>
-            )}
-          </Flex>
+          <div className="flex flex-none flex-col items-end justify-center self-stretch border-l border-line pl-3 text-right md:pl-3.5">
+            <p className="text-[19px] leading-[1.1] font-bold whitespace-nowrap md:text-[22px]">{time}</p>
+            <p className="mt-[3px] text-[12px] text-gray-400">{zone}</p>
+            {game.tv && <p className="mt-[2px] line-clamp-1 max-w-[110px] text-[12px] text-gray-300">{game.tv}</p>}
+          </div>
         )}
-      </Flex>
-      <Box borderTop="1px solid #33343a" pt={2.5} mt="auto" fontSize="13px" minH="30px">
+      </div>
+      <div className="mt-auto min-h-[30px] border-t border-line pt-2.5 text-[13px]">
         {upcoming ? (
-          <Text color="gray.400" noOfLines={1}>
-            {game.odds}
-          </Text>
+          <p className="line-clamp-1 text-gray-400">{game.odds}</p>
         ) : (
-          <Text as={Link} to={`/boxscore/${game.id}`} color={ORANGE} fontWeight={600} _hover={{ color: "#ffb84d" }}>
+          <Link to={`/boxscore/${game.id}`} className="font-semibold text-orange hover:text-orange-light">
             {game.phase === "live" ? "Live box score →" : "Box score →"}
-          </Text>
+          </Link>
         )}
-      </Box>
-    </Flex>
+      </div>
+    </article>
   );
 };
 
@@ -134,30 +106,20 @@ const Divider = ({ first }: { first: boolean }) => {
   const date = new Date();
   date.setDate(date.getDate() - 1);
   return (
-    <Flex direction="column" justify="center" gap={1} flex="none" pl={first ? 0 : 3.5} borderLeft={first ? "none" : "1px solid #3a3b42"} whiteSpace="nowrap">
-      <Text fontSize="12px" fontWeight={700} letterSpacing="0.08em" color="gray.300">
-        LAST NIGHT
-      </Text>
-      <Text fontSize="12px" color="gray.400">
-        {dateFmt.format(date)}
-      </Text>
-    </Flex>
+    <div
+      className={cn(
+        "flex flex-none flex-col justify-center gap-1 whitespace-nowrap",
+        !first && "border-l border-line-strong pl-3.5",
+      )}
+    >
+      <p className="text-[12px] font-bold tracking-[0.08em] text-gray-300">LAST NIGHT</p>
+      <p className="text-[12px] text-gray-400">{dateFmt.format(date)}</p>
+    </div>
   );
 };
 
-const arrowProps = {
-  position: "absolute",
-  top: "50%",
-  transform: "translateY(-50%)",
-  isRound: true,
-  size: "md",
-  bg: "#2f3037",
-  color: "white",
-  border: "1px solid #3a3b42",
-  boxShadow: "0 4px 12px rgba(0,0,0,0.4)",
-  _hover: { bg: "#3a3b42" },
-  display: { base: "none", md: "inline-flex" },
-} as const;
+const arrow =
+  "absolute top-1/2 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full border border-line-strong bg-raised-2 text-white shadow-[0_4px_12px_rgba(0,0,0,0.4)] hover:bg-line-strong md:inline-flex";
 
 /** One scrolling row; on desktop, arrows at the ends page through it. */
 const Slider = ({ children, count }: { children: ReactNode; count: number }) => {
@@ -182,26 +144,25 @@ const Slider = ({ children, count }: { children: ReactNode; count: number }) => 
   const page = (dir: number) => ref.current?.scrollBy({ left: dir * 668, behavior: "smooth" });
 
   return (
-    <Box position="relative">
-      <Flex
+    <div className="relative">
+      <div
         ref={ref}
         onScroll={measure}
-        gap={{ base: 3, md: "14px" }}
-        overflowX="auto"
-        scrollSnapType="x mandatory"
-        mx={{ base: -4, md: 0 }}
-        px={{ base: 4, md: 0 }}
-        pb={1}
-        sx={{
-          scrollbarWidth: "none",
-          "&::-webkit-scrollbar": { display: "none" },
-        }}
+        className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:gap-[14px] md:px-0 [&::-webkit-scrollbar]:hidden"
       >
         {children}
-      </Flex>
-      {ends.prev && <IconButton aria-label="Earlier games" icon={<FaChevronLeft />} left="-18px" onClick={() => page(-1)} {...arrowProps} />}
-      {ends.next && <IconButton aria-label="More games" icon={<FaChevronRight />} right="-18px" onClick={() => page(1)} {...arrowProps} />}
-    </Box>
+      </div>
+      {ends.prev && (
+        <button type="button" aria-label="Earlier games" className={cn(arrow, "-left-[18px]")} onClick={() => page(-1)}>
+          <FaChevronLeft />
+        </button>
+      )}
+      {ends.next && (
+        <button type="button" aria-label="More games" className={cn(arrow, "-right-[18px]")} onClick={() => page(1)}>
+          <FaChevronRight />
+        </button>
+      )}
+    </div>
   );
 };
 
@@ -209,30 +170,30 @@ const ScoreCards = () => {
   const { todays, yesterdays, isLoading, isError } = useHomeGames();
 
   return (
-    <Box as="section" aria-labelledby="scores-heading">
-      <Flex align="baseline" justify="space-between" gap={3} mb={3.5} wrap="wrap">
-        <Text as="h1" id="scores-heading" fontSize={{ base: "22px", md: "26px" }} fontWeight={700}>
+    <section aria-labelledby="scores-heading">
+      <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-3">
+        <h1 id="scores-heading" className="text-[22px] font-bold md:text-[26px]">
           Scores
-        </Text>
-        <Text as={Link} to="/scoreboard" color={ORANGE} fontSize="14px" fontWeight={600} _hover={{ color: "#ffb84d" }}>
+        </h1>
+        <Link to="/scoreboard" className="text-[14px] font-semibold text-orange hover:text-orange-light">
           Full scoreboard →
-        </Text>
-      </Flex>
+        </Link>
+      </div>
       {isLoading ? (
-        <Flex gap={{ base: 3, md: "14px" }} overflow="hidden" mx={{ base: -4, md: 0 }} px={{ base: 4, md: 0 }}>
+        <div className="-mx-4 flex gap-3 overflow-hidden px-4 md:mx-0 md:gap-[14px] md:px-0">
           {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} h="168px" w={CARD_W} flex="none" borderRadius="12px" startColor="#2a2b31" endColor="#33343a" />
+            <Skeleton key={i} className={cn(CARD_W, "h-[168px] flex-none rounded-xl")} />
           ))}
-        </Flex>
+        </div>
       ) : isError ? (
-        <Text color="red.300">Couldn't load games. Try again in a minute.</Text>
+        <p className="text-red-300">Couldn't load games. Try again in a minute.</p>
       ) : todays.length + yesterdays.length === 0 ? (
-        <Box {...panel} p={6} color="gray.400">
+        <div className={cn(panel, "p-6 text-gray-400")}>
           No games today or yesterday.{" "}
-          <Text as={Link} to="/scoreboard" color={ORANGE} fontWeight={600}>
+          <Link to="/scoreboard" className="font-semibold text-orange">
             Browse the scoreboard →
-          </Text>
-        </Box>
+          </Link>
+        </div>
       ) : (
         <Slider count={todays.length + yesterdays.length}>
           {todays.map((g) => (
@@ -244,7 +205,7 @@ const ScoreCards = () => {
           ))}
         </Slider>
       )}
-    </Box>
+    </section>
   );
 };
 

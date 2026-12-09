@@ -1,3 +1,69 @@
+/*
+ * Tailwind, set up to live next to Chakra UI while pages move over one at a time.
+ *
+ * - No Tailwind reset (preflight) yet: Chakra's global reset is still on the page
+ *   and does the same job.
+ * - Utilities are NOT in a cascade layer. Chakra's reset is unlayered (for example
+ *   `* { border-width: 0 }`), and unlayered CSS beats layered CSS whatever the
+ *   selector, so layered utilities would lose to it.
+ *
+ * When Chakra is removed, replace the three imports below with:
+ *   @import "tailwindcss";
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css";
+@import "tw-animate-css";
+
+@theme {
+  /* Same breakpoints the site used with Chakra, so sm/md/lg/xl mean the same widths. */
+  --breakpoint-sm: 480px;
+  --breakpoint-md: 860px;
+  --breakpoint-lg: 1200px;
+  --breakpoint-xl: 1400px;
+  --breakpoint-2xl: 1600px;
+
+  --font-sans: "Poppins", sans-serif;
+
+  /* Surfaces, darkest to lightest */
+  --color-header: #111214;
+  --color-inset: #1b1c20; /* toggles, image backgrounds */
+  --color-page: #1f2024;
+  --color-menu: #232429; /* menus, icon buttons */
+  --color-card: #26272c; /* panels */
+  --color-raised: #2a2b31; /* hovered / active nav items */
+  --color-raised-2: #2f3037;
+  --color-line: #33343a; /* panel borders and row dividers */
+  --color-line-strong: #3a3b42;
+
+  --color-orange: #f8991d;
+  --color-orange-light: #ffb84d;
+  --color-live: #ff5a5a;
+  --color-red-300: #fc8181;
+
+  /* The site's grays (from the old Chakra theme). 500 keeps 4.5:1 on #2f3037. */
+  --color-gray-50: #f9f9f9;
+  --color-gray-100: #ededed;
+  --color-gray-200: #d3d3d3;
+  --color-gray-300: #b3b3b3;
+  --color-gray-400: #a0a0a0;
+  --color-gray-500: #999999;
+  --color-gray-600: #6c6c6c;
+  --color-gray-700: #202020;
+  --color-gray-800: #121212;
+  --color-gray-900: #111111;
+
+  --animate-skeleton: skeleton 0.8s linear infinite alternate;
+  @keyframes skeleton {
+    from {
+      background-color: #2a2b31;
+    }
+    to {
+      background-color: #33343a;
+    }
+  }
+}
+
 form {
   width: 100%;
 }

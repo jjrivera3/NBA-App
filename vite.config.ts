@@ -1,5 +1,7 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
+import { fileURLToPath } from 'node:url'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import rapidApiProxy from './api/proxy'
 import ratingsHandler from './api/ratings'
@@ -62,7 +64,10 @@ export default defineConfig(({ mode }) => {
   process.env.NBA2K_API_KEY ||= env.NBA2K_API_KEY || ''
 
   return {
-    plugins: [react(), vercelFunctionsInDev()],
+    plugins: [react(), tailwindcss(), vercelFunctionsInDev()],
+    resolve: {
+      alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+    },
     build: {
       rollupOptions: {
         output: {
@@ -72,7 +77,7 @@ export default defineConfig(({ mode }) => {
             if (!id.includes('node_modules')) return undefined
             // React and Chakra share one chunk: split apart, Rollup's shared
             // CommonJS helpers make them import each other and the app crashes on load.
-            if (/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom|@remix-run|@chakra-ui|@emotion|framer-motion|@popperjs|stylis)\//.test(id)) return 'vendor'
+            if (/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom|@remix-run|@chakra-ui|@emotion|framer-motion|@popperjs|stylis|radix-ui|@radix-ui|@floating-ui|tailwind-merge|clsx|react-remove-scroll[a-z-]*|aria-hidden|use-callback-ref|use-sidecar|react-style-singleton|detect-node-es|get-nonce|tslib)\//.test(id)) return 'vendor'
             if (/node_modules\/@tanstack\//.test(id)) return 'query'
             return undefined
           },

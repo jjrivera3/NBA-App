@@ -1,11 +1,14 @@
-import { Box, Button, Flex, Grid, Image, Skeleton, Text, useBreakpointValue } from "@chakra-ui/react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Img } from "@/components/ui/img";
+import { panel } from "@/components/ui/panel";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import useTopPlayerStats from "../../hooks/useTopPlayerStats";
 import usePlayerSearch from "../../hooks/usePlayerSearch";
 import { headshot, playerAvatar } from "../../utils/players";
 import { teamLogo } from "../../utils/teamLogo";
-import { ORANGE, panel } from "./panel";
+import { MoreToggle, StatTabs } from "./StatTabs";
 
 interface Leader {
   playerID?: string;
@@ -29,55 +32,38 @@ const LeaderRows = ({ players, stat, count }: { players: Leader[]; stat: StatKey
   const { handleSelectPlayer } = usePlayerSearch();
 
   return (
-    <Box as="ol" listStyleType="none">
+    <ol className="m-0 list-none p-0">
       {players.slice(0, count).map((p, i) => {
         const name = p.longName || p.espnName || "";
         return (
-          <Box as="li" key={p.playerID ?? name} borderTop={i ? "1px solid #33343a" : undefined}>
-            <Flex
-              as="button"
+          <li key={p.playerID ?? name} className={cn(i > 0 && "border-t border-line")}>
+            <button
               type="button"
-              w="100%"
-              align="center"
-              gap={3}
-              py={2.5}
-              textAlign="left"
-              _hover={{ color: ORANGE }}
+              className="flex w-full items-center gap-3 py-2.5 text-left hover:text-orange"
               onClick={() => p.team && handleSelectPlayer(name, p.team, navigate)}
             >
-              <Text w="16px" color="gray.400" fontSize="13px" textAlign="right" flex="none">
-                {i + 1}
-              </Text>
-              <Image
+              <span className="w-4 flex-none text-right text-[13px] text-gray-400">{i + 1}</span>
+              <Img
                 // Built from the ESPN id: tank01's espnHeadshot is a placeholder for some players.
                 src={headshot(p)}
-                fallbackSrc={playerAvatar}
-                alt=""
-                w="48px"
-                h="35px"
-                objectFit="cover"
-                objectPosition="top"
-                borderRadius="6px"
-                bg="#1b1c20"
-                flex="none"
+                fallback={playerAvatar}
+                className="h-[35px] w-12 flex-none rounded-md bg-inset object-cover object-top"
               />
-              <Flex direction="column" minW={0} flex="1">
-                <Text fontSize="15px" fontWeight={i ? 500 : 700} noOfLines={1}>
-                  {name}
-                </Text>
-                <Flex align="center" gap={1.5} color="gray.400" fontSize="12px">
-                  <Image src={teamLogo(p.team, 48)} alt="" boxSize="16px" objectFit="contain" />
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className={cn("line-clamp-1 text-[15px]", i ? "font-medium" : "font-bold")}>{name}</span>
+                <span className="flex items-center gap-1.5 text-[12px] text-gray-400">
+                  <img src={teamLogo(p.team, 48)} alt="" className="size-4 object-contain" />
                   {p.team}
-                </Flex>
-              </Flex>
-              <Text fontSize={i ? "16px" : "20px"} fontWeight={700} color={i ? "white" : ORANGE} flex="none">
+                </span>
+              </span>
+              <span className={cn("flex-none font-bold", i ? "text-[16px] text-white" : "text-[20px] text-orange")}>
                 {p.stats?.[stat]}
-              </Text>
-            </Flex>
-          </Box>
+              </span>
+            </button>
+          </li>
         );
       })}
-    </Box>
+    </ol>
   );
 };
 
@@ -85,74 +71,41 @@ const LeagueLeaders = () => {
   const { top10Pts, top10Reb, top10Ast, isLoading, isError } = useTopPlayerStats();
   const [expanded, setExpanded] = useState(false);
   const [tab, setTab] = useState<StatKey>("pts");
-  const stacked = useBreakpointValue({ base: true, md: false }) ?? false;
 
   const lists: Record<StatKey, Leader[]> = { pts: top10Pts, reb: top10Reb, ast: top10Ast };
   const count = expanded ? 10 : 5;
-  const shown = stacked ? CATEGORIES.filter((c) => c.key === tab) : CATEGORIES;
-
-  const toggle = (
-    <Button variant="link" color={ORANGE} fontSize="13px" fontWeight={600} mt={2} onClick={() => setExpanded((v) => !v)}>
-      {expanded ? "Show top 5" : "Show top 10"}
-    </Button>
-  );
 
   return (
-    <Box as="section" aria-labelledby="leaders-heading">
-      <Flex align="center" justify="space-between" gap={3} mb={3.5} wrap="wrap">
-        <Text as="h2" id="leaders-heading" fontSize={{ base: "20px", md: "22px" }} fontWeight={700}>
+    <section aria-labelledby="leaders-heading">
+      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
+        <h2 id="leaders-heading" className="text-[20px] font-bold md:text-[22px]">
           League leaders
-        </Text>
-        {stacked ? (
-          <Flex bg="#1b1c20" borderRadius="lg" p={1} role="group" aria-label="Stat">
-            {CATEGORIES.map((c) => (
-              <Button
-                key={c.key}
-                size="xs"
-                px={3}
-                aria-pressed={tab === c.key}
-                bg={tab === c.key ? ORANGE : "transparent"}
-                color={tab === c.key ? "#111" : "gray.300"}
-                _hover={{ bg: tab === c.key ? ORANGE : "whiteAlpha.100" }}
-                onClick={() => setTab(c.key)}
-              >
-                {c.unit}
-              </Button>
-            ))}
-          </Flex>
-        ) : (
-          <Text color="gray.400" fontSize="13px">
-            Per game · this season
-          </Text>
-        )}
-      </Flex>
+        </h2>
+        {/* Phones show one list at a time; wider screens show all three. */}
+        <StatTabs options={CATEGORIES} value={tab} onChange={setTab} label="Stat" className="md:hidden" />
+        <p className="hidden text-[13px] text-gray-400 md:block">Per game · this season</p>
+      </div>
       {isError ? (
-        <Text color="red.300">Couldn't load league leaders.</Text>
+        <p className="text-red-300">Couldn't load league leaders.</p>
       ) : (
-        <Grid templateColumns={{ base: "1fr", md: "repeat(3, minmax(0, 1fr))" }} gap={4}>
-          {shown.map((c) => (
-            <Box key={c.key} {...panel} p={{ base: 4, md: 5 }}>
-              <Flex justify="space-between" align="baseline" mb={1}>
-                <Text as="h3" fontSize="16px" fontWeight={700}>
-                  {c.title}
-                </Text>
-                <Text color={ORANGE} fontSize="13px" fontWeight={700}>
-                  {c.unit}
-                </Text>
-              </Flex>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {CATEGORIES.map((c) => (
+            <div key={c.key} className={cn(panel, "p-4 md:p-5", c.key !== tab && "hidden md:block")}>
+              <div className="mb-1 flex items-baseline justify-between">
+                <h3 className="text-[16px] font-bold">{c.title}</h3>
+                <p className="text-[13px] font-bold text-orange">{c.unit}</p>
+              </div>
               {isLoading ? (
-                Array.from({ length: 5 }, (_, i) => (
-                  <Skeleton key={i} height="35px" my={2.5} startColor="#2a2b31" endColor="#33343a" />
-                ))
+                Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="my-2.5 h-[35px]" />)
               ) : (
                 <LeaderRows players={lists[c.key]} stat={c.key} count={count} />
               )}
-              {toggle}
-            </Box>
+              <MoreToggle expanded={expanded} onToggle={() => setExpanded((v) => !v)} />
+            </div>
           ))}
-        </Grid>
+        </div>
       )}
-    </Box>
+    </section>
   );
 };
 

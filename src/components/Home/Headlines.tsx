@@ -1,6 +1,7 @@
-import { Box, Link, Skeleton, Text } from "@chakra-ui/react";
+import { panel } from "@/components/ui/panel";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import useNews from "../../hooks/useNews";
-import { panel } from "./panel";
 
 interface NewsArticle {
   link: string;
@@ -12,35 +13,29 @@ const Headlines = ({ count = 5 }: { count?: number }) => {
   const articles: NewsArticle[] = Array.isArray(data) ? data.slice(0, count) : [];
 
   return (
-    <Box {...panel} p={5} flex="1">
-      <Text as="h2" fontSize="20px" fontWeight={700} mb={1}>
-        Headlines
-      </Text>
+    <div className={cn(panel, "flex-1 p-5")}>
+      <h2 className="mb-1 text-[20px] font-bold">Headlines</h2>
       {isLoading ? (
-        Array.from({ length: count }, (_, i) => (
-          <Skeleton key={i} height="18px" my={4} startColor="#2a2b31" endColor="#33343a" />
-        ))
+        Array.from({ length: count }, (_, i) => <Skeleton key={i} className="my-4 h-[18px]" />)
       ) : isError ? (
-        <Text color="red.300" mt={2}>Couldn't load headlines.</Text>
+        <p className="mt-2 text-red-300">Couldn't load headlines.</p>
       ) : (
         articles.map((a, i) => (
-          <Link
+          <a
             key={a.link}
             href={a.link}
-            isExternal
-            display="block"
-            py={3}
-            borderTop={i ? "1px solid #33343a" : undefined}
-            color="gray.100"
-            fontSize="14px"
-            lineHeight={1.45}
-            _hover={{ color: "#ffb84d" }}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(
+              "block py-3 text-[14px] leading-[1.45] text-gray-100 hover:text-orange-light",
+              i > 0 && "border-t border-line",
+            )}
           >
             {a.headline}
-          </Link>
+          </a>
         ))
       )}
-    </Box>
+    </div>
   );
 };
 

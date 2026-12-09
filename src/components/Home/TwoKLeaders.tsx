@@ -1,11 +1,14 @@
-import { Box, Button, Flex, Grid, Image, Skeleton, Text, useBreakpointValue } from "@chakra-ui/react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { Img } from "@/components/ui/img";
+import { panel } from "@/components/ui/panel";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import use2KBoard, { BoardPlayer, sortBoard, tiedRanks } from "../../hooks/use2KBoard";
 import { headshot, playerAvatar } from "../../utils/players";
 import { ratingTier } from "../../utils/ratingTier";
 import { teamLogo } from "../../utils/teamLogo";
-import { ORANGE, panel } from "./panel";
+import { MoreToggle, StatTabs } from "./StatTabs";
 
 const CATEGORIES = [
   { key: "ovr", title: "Overall", unit: "OVR" },
@@ -18,21 +21,15 @@ type CatKey = (typeof CATEGORIES)[number]["key"];
 export const RatingPill = ({ value, size = "md" }: { value: number; size?: "sm" | "md" }) => {
   const [ink, bg] = ratingTier(value);
   return (
-    <Text
-      as="span"
-      minW={size === "md" ? "40px" : "34px"}
-      textAlign="center"
-      fontSize={size === "md" ? "16px" : "14px"}
-      fontWeight={700}
-      color={ink}
-      bg={bg}
-      borderRadius="7px"
-      px={1.5}
-      py={size === "md" ? 0.5 : "1px"}
-      flex="none"
+    <span
+      className={cn(
+        "flex-none rounded-[7px] px-1.5 text-center font-bold",
+        size === "md" ? "min-w-10 py-0.5 text-[16px]" : "min-w-[34px] py-px text-[14px]",
+      )}
+      style={{ color: ink, background: bg }}
     >
       {value}
-    </Text>
+    </span>
   );
 };
 
@@ -40,46 +37,28 @@ const LeaderRows = ({ players, cat, count }: { players: BoardPlayer[]; cat: CatK
   const shown = players.slice(0, count);
   const ranks = tiedRanks(shown.map((p) => p.values[cat]));
   return (
-    <Box as="ol" listStyleType="none">
+    <ol className="m-0 list-none p-0">
       {shown.map((p, i) => (
-        <Box as="li" key={p.key} borderTop={i ? "1px solid #33343a" : undefined}>
-          <Flex
-            as={Link}
-            to={p.path}
-            align="center"
-            gap={3}
-            py={2.5}
-            _hover={{ color: ORANGE }}
-          >
-            <Text w="16px" color="gray.400" fontSize="13px" textAlign="right" flex="none">
-              {ranks[i]}
-            </Text>
-            <Image
+        <li key={p.key} className={cn(i > 0 && "border-t border-line")}>
+          <Link to={p.path} className="flex items-center gap-3 py-2.5 hover:text-orange">
+            <span className="w-4 flex-none text-right text-[13px] text-gray-400">{ranks[i]}</span>
+            <Img
               src={headshot(p)}
-              fallbackSrc={playerAvatar}
-              alt=""
-              w="48px"
-              h="35px"
-              objectFit="cover"
-              objectPosition="top"
-              borderRadius="6px"
-              bg="#1b1c20"
-              flex="none"
+              fallback={playerAvatar}
+              className="h-[35px] w-12 flex-none rounded-md bg-inset object-cover object-top"
             />
-            <Flex direction="column" minW={0} flex="1">
-              <Text fontSize="15px" fontWeight={500} noOfLines={1}>
-                {p.name}
-              </Text>
-              <Flex align="center" gap={1.5} color="gray.400" fontSize="12px">
-                <Image src={teamLogo(p.team, 48)} alt="" boxSize="16px" objectFit="contain" />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="line-clamp-1 text-[15px] font-medium">{p.name}</span>
+              <span className="flex items-center gap-1.5 text-[12px] text-gray-400">
+                <img src={teamLogo(p.team, 48)} alt="" className="size-4 object-contain" />
                 {p.team}
-              </Flex>
-            </Flex>
+              </span>
+            </span>
             <RatingPill value={p.values[cat]} />
-          </Flex>
-        </Box>
+          </Link>
+        </li>
       ))}
-    </Box>
+    </ol>
   );
 };
 
@@ -88,81 +67,50 @@ const TwoKLeaders = () => {
   const board = use2KBoard();
   const [expanded, setExpanded] = useState(false);
   const [tab, setTab] = useState<CatKey>("ovr");
-  const stacked = useBreakpointValue({ base: true, md: false }) ?? false;
 
   const lists = useMemo(
     () => Object.fromEntries(CATEGORIES.map((c) => [c.key, sortBoard(board, c.key).slice(0, 10)])) as Record<CatKey, BoardPlayer[]>,
     [board],
   );
-  const shown = stacked ? CATEGORIES.filter((c) => c.key === tab) : CATEGORIES;
   const loading = board.length === 0;
 
-  const allLink = (
-    <Text as={Link} to="/2k-rankings" color={ORANGE} fontSize="14px" fontWeight={600} _hover={{ textDecoration: "underline" }}>
-      All 2K rankings →
-    </Text>
-  );
-
   return (
-    <Box as="section" aria-labelledby="leaders-2k-heading">
-      <Flex align="center" justify="space-between" gap={3} mb={3.5} wrap="wrap">
-        <Text as="h2" id="leaders-2k-heading" fontSize={{ base: "20px", md: "22px" }} fontWeight={700}>
+    <section aria-labelledby="leaders-2k-heading">
+      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
+        <h2 id="leaders-2k-heading" className="text-[20px] font-bold md:text-[22px]">
           2K leaders
-        </Text>
-        {stacked ? (
-          <Flex bg="#1b1c20" borderRadius="lg" p={1} role="group" aria-label="Rating">
-            {CATEGORIES.map((c) => (
-              <Button
-                key={c.key}
-                size="xs"
-                px={3}
-                aria-pressed={tab === c.key}
-                bg={tab === c.key ? ORANGE : "transparent"}
-                color={tab === c.key ? "#111" : "gray.300"}
-                _hover={{ bg: tab === c.key ? ORANGE : "whiteAlpha.100" }}
-                onClick={() => setTab(c.key)}
-              >
-                {c.unit}
-              </Button>
-            ))}
-          </Flex>
-        ) : (
-          <Flex align="center" gap={5}>
-            <Text color="gray.400" fontSize="13px">
-              NBA 2K ratings · updated weekly
-            </Text>
-            {allLink}
-          </Flex>
-        )}
-      </Flex>
-      <Grid templateColumns={{ base: "1fr", md: "repeat(3, minmax(0, 1fr))" }} gap={4}>
-        {shown.map((c) => (
-          <Box key={c.key} {...panel} p={{ base: 4, md: 5 }}>
-            <Flex justify="space-between" align="baseline" mb={1}>
-              <Text as="h3" fontSize="16px" fontWeight={700}>
-                {c.title}
-              </Text>
-              <Text color="gray.400" fontSize="13px" fontWeight={700}>
-                {c.unit}
-              </Text>
-            </Flex>
+        </h2>
+        <StatTabs options={CATEGORIES} value={tab} onChange={setTab} label="Rating" className="md:hidden" />
+        <div className="hidden items-center gap-5 md:flex">
+          <p className="text-[13px] text-gray-400">NBA 2K ratings · updated weekly</p>
+          <Link to="/2k-rankings" className="text-[14px] font-semibold text-orange hover:underline">
+            All 2K rankings →
+          </Link>
+        </div>
+      </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        {CATEGORIES.map((c) => (
+          <div key={c.key} className={cn(panel, "p-4 md:p-5", c.key !== tab && "hidden md:block")}>
+            <div className="mb-1 flex items-baseline justify-between">
+              <h3 className="text-[16px] font-bold">{c.title}</h3>
+              <p className="text-[13px] font-bold text-gray-400">{c.unit}</p>
+            </div>
             {loading ? (
-              Array.from({ length: 5 }, (_, i) => <Skeleton key={i} height="35px" my={2.5} startColor="#2a2b31" endColor="#33343a" />)
+              Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="my-2.5 h-[35px]" />)
             ) : (
               <LeaderRows players={lists[c.key]} cat={c.key} count={expanded ? 10 : 5} />
             )}
-            <Button variant="link" color={ORANGE} fontSize="13px" fontWeight={600} mt={2} onClick={() => setExpanded((v) => !v)}>
-              {expanded ? "Show top 5" : "Show top 10"}
-            </Button>
-          </Box>
+            <MoreToggle expanded={expanded} onToggle={() => setExpanded((v) => !v)} />
+          </div>
         ))}
-      </Grid>
-      {stacked && (
-        <Box as={Link} to="/2k-rankings" display="block" mt={3.5} textAlign="center" {...panel} py={2.5} color={ORANGE} fontSize="14px" fontWeight={600}>
-          All 2K rankings →
-        </Box>
-      )}
-    </Box>
+      </div>
+      <Link
+        to="/2k-rankings"
+        className={cn(panel, "mt-3.5 block py-2.5 text-center text-[14px] font-semibold text-orange md:hidden")}
+      >
+        All 2K rankings →
+      </Link>
+    </section>
   );
 };
 

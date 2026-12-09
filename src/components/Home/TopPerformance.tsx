@@ -1,7 +1,7 @@
-import { Flex, Image, Text } from "@chakra-ui/react";
 import { Link } from "react-router-dom";
+import { panel } from "@/components/ui/panel";
+import { cn } from "@/lib/utils";
 import useHomeGames, { HomeGame } from "../../hooks/useHomeGames";
-import { ORANGE, panel } from "./panel";
 
 /** The highest scorer across a set of finished games. */
 const bestScorer = (games: HomeGame[]) => {
@@ -28,38 +28,26 @@ const TopPerformance = () => {
 
   const { away, home } = best.game;
   return (
-    <Flex
-      as={Link}
-      to={`/boxscore/${best.game.id}`}
-      {...panel}
-      p={5}
-      direction="column"
-      gap={2.5}
-      _hover={{ borderColor: "#4a4b52" }}
-    >
-      <Text color={ORANGE} fontSize="12px" fontWeight={700} textTransform="uppercase" letterSpacing="0.06em">
+    <Link to={`/boxscore/${best.game.id}`} className={cn(panel, "flex flex-col gap-2.5 p-5 hover:border-[#4a4b52]")}>
+      <p className="text-[12px] font-bold tracking-[0.06em] text-orange uppercase">
         Top performance · {finalsToday.length ? "today" : "last night"}
-      </Text>
-      <Flex align="center" gap={3.5}>
+      </p>
+      <div className="flex items-center gap-3.5">
         {best.headshot && (
-          <Image src={best.headshot} alt="" boxSize="56px" borderRadius="full" objectFit="cover" bg="#1b1c20" flex="none" />
+          <img src={best.headshot} alt="" className="size-14 flex-none rounded-full bg-inset object-cover" />
         )}
-        <Flex direction="column" minW={0}>
-          <Text fontWeight={600} fontSize="17px" noOfLines={1}>
-            {best.name}
-          </Text>
-          <Text color="gray.400" fontSize="13px" noOfLines={1}>
+        <div className="flex min-w-0 flex-col">
+          <p className="line-clamp-1 text-[17px] font-semibold">{best.name}</p>
+          <p className="line-clamp-1 text-[13px] text-gray-400">
             {away.abv} {away.score}, {home.abv} {home.score}
-          </Text>
-        </Flex>
-        <Text ml="auto" fontSize="30px" fontWeight={700} lineHeight={1} flex="none">
+          </p>
+        </div>
+        <p className="ml-auto flex-none text-[30px] leading-none font-bold">
           {best.pts}
-          <Text as="span" fontSize="13px" color="gray.400" fontWeight={500}>
-            {" "}PTS
-          </Text>
-        </Text>
-      </Flex>
-    </Flex>
+          <span className="text-[13px] font-medium text-gray-400"> PTS</span>
+        </p>
+      </div>
+    </Link>
   );
 };
 
