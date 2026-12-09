@@ -133,6 +133,7 @@ Environment variables (see `server/.env.example`): `DATABASE_URL`, `CLERK_SECRET
 - Variables on the server service: `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `NODE_ENV=production`, `CLERK_SECRET_KEY` (Clerk dashboard → API keys), `RAPIDAPI_KEY`, and `ALLOWED_ORIGINS=https://www.heatcheckhub.com,https://heatcheckhub.com,https://nba-app-ivory.vercel.app`. Railway sets `PORT` itself.
 - Settings → Networking → Generate Domain. Check it at `https://<domain>/health`.
 - In Vercel, set `VITE_LIVE_URL=wss://<domain>/live` and redeploy. This URL is public; it's not a secret.
+- Sign-in: in Vercel, set `VITE_CLERK_PUBLISHABLE_KEY` (Clerk dashboard → API keys, `pk_...`; public) and redeploy. Without it the site has no sign-in button. The site calls the server's REST API at the same host as `VITE_LIVE_URL` (`https://<domain>/api`); set `VITE_API_URL` only to point it elsewhere.
 - The RapidAPI key lives in three places: Vercel, Railway and your local `.env`. When you rotate it, update all three.
 
 ## Contributing
