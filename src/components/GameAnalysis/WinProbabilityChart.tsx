@@ -1,4 +1,3 @@
-import { Box, Flex, Heading, Skeleton, Stack, Text } from "@chakra-ui/react";
 import {
   Chart as ChartJS,
   Filler,
@@ -11,7 +10,8 @@ import { rgba } from "polished";
 import { Line } from "react-chartjs-2";
 import { FlowTeam, WinProbability } from "../../entities/GameV2";
 import useGameV2 from "../../hooks/useGameV2";
-import { elapsedSeconds, panelProps, periodName } from "./teamColors";
+import { Skeleton } from "../ui/skeleton";
+import { analysisHeading, analysisPanel, elapsedSeconds, periodName } from "./teamColors";
 
 ChartJS.register(LinearScale, PointElement, LineElement, Filler, Tooltip);
 
@@ -26,7 +26,7 @@ const WinProbabilityChart = ({ gameId, home, away, colors }: Props) => {
   const { data, isLoading } = useGameV2<WinProbability>(gameId, "winprobability");
   const timeline = data?.data.timeline ?? [];
 
-  if (isLoading) return <Skeleton h="360px" mt={5} borderRadius="md" />;
+  if (isLoading) return <Skeleton className="mt-5 h-[360px]" />;
   if (timeline.length < 2) return null;
 
   // The feed has the odd play logged with a wrong clock; sort so the line
@@ -56,18 +56,16 @@ const WinProbabilityChart = ({ gameId, home, away, colors }: Props) => {
   const swings = (data?.data.biggestSwings ?? []).slice(0, 3);
 
   return (
-    <Box {...panelProps}>
-      <Flex justify="space-between" align="baseline" wrap="wrap" gap={2} mb={4}>
-        <Heading as="h3" fontSize={{ base: "lg", md: "xl" }}>
-          Win Probability
-        </Heading>
-        <Text fontSize="sm" color="gray.300">
+    <div className={analysisPanel}>
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className={analysisHeading}>Win Probability</h3>
+        <p className="text-[14px] text-gray-300">
           {isFinal
             ? `${leader.abbreviation} wins ${Math.max(last.homeScore, last.awayScore)}-${Math.min(last.homeScore, last.awayScore)}`
             : `${leader.abbreviation} ${leaderPct.toFixed(1)}% to win`}
-        </Text>
-      </Flex>
-      <Box h={{ base: "240px", md: "340px" }}>
+        </p>
+      </div>
+      <div className="h-60 md:h-[340px]">
         <Line
           data={{
             datasets: [
@@ -142,31 +140,25 @@ const WinProbabilityChart = ({ gameId, home, away, colors }: Props) => {
             },
           }}
         />
-      </Box>
+      </div>
 
       {swings.length > 0 && (
-        <Box mt={5}>
-          <Text fontWeight="bold" mb={2}>
-            Biggest swings
-          </Text>
-          <Stack spacing={2}>
+        <div className="mt-5">
+          <p className="mb-2 font-bold">Biggest swings</p>
+          <div className="flex flex-col gap-2">
             {swings.map((s) => (
-              <Flex key={s.playId} gap={3} align="baseline" bg="#1f1f1f" borderRadius="md" px={3} py={2}>
-                <Text fontSize="sm" color="#f8991d" fontWeight="bold" minW="70px" whiteSpace="nowrap">
+              <div key={s.playId} className="flex items-baseline gap-3 rounded-md bg-[#1f1f1f] px-3 py-2 text-[14px]">
+                <p className="min-w-[70px] font-bold whitespace-nowrap text-orange">
                   {periodName(s.period)} {s.clock}
-                </Text>
-                <Text fontSize="sm" flex="1">
-                  {s.text.replace(/^\(\d+:\d+\)\s*/, "")}
-                </Text>
-                <Text fontSize="sm" color="gray.400" whiteSpace="nowrap">
-                  {(Math.abs(s.delta) * 100).toFixed(1)}%
-                </Text>
-              </Flex>
+                </p>
+                <p className="flex-1">{s.text.replace(/^\(\d+:\d+\)\s*/, "")}</p>
+                <p className="whitespace-nowrap text-gray-400">{(Math.abs(s.delta) * 100).toFixed(1)}%</p>
+              </div>
             ))}
-          </Stack>
-        </Box>
+          </div>
+        </div>
       )}
-    </Box>
+    </div>
   );
 };
 

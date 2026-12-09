@@ -1,10 +1,10 @@
-import { Box, Skeleton, Text } from "@chakra-ui/react";
 import { lazy, Suspense, useMemo } from "react";
 import { BoxScoreData } from "../../entities/BoxScoreTypes";
 import { GameFlowData } from "../../entities/GameV2";
 import useGameV2 from "../../hooks/useGameV2";
 import GameFlowSummary from "./GameFlowSummary";
 import ShotChart from "./ShotChart";
+import { Skeleton } from "../ui/skeleton";
 import { teamColors } from "./teamColors";
 
 // chart.js is most of the box score page's download; fetch it when Game Flow opens.
@@ -28,18 +28,18 @@ const GameAnalysis = ({ gameId, view, boxScore }: Props) => {
     return names;
   }, [boxScore]);
 
-  if (isLoading) return <Skeleton h="400px" mt={5} borderRadius="md" />;
+  if (isLoading) return <Skeleton className="mt-5 h-[400px]" />;
   if (isError || !flow?.home || !flow?.away)
     return (
-      <Box mt={5} p={6} textAlign="center" bg="#2a2a2a" borderRadius="md">
-        <Text color="gray.300">This isn't available for this game yet.</Text>
-      </Box>
+      <div className="mt-5 rounded-md bg-[#2a2a2a] p-6 text-center">
+        <p className="text-gray-300">This isn't available for this game yet.</p>
+      </div>
     );
 
   const colors = teamColors(flow.home, flow.away);
   return view === "flow" ? (
     <>
-      <Suspense fallback={<Skeleton h="360px" mt={5} borderRadius="md" />}>
+      <Suspense fallback={<Skeleton className="mt-5 h-[360px]" />}>
         <WinProbabilityChart gameId={gameId} home={flow.home} away={flow.away} colors={colors} />
       </Suspense>
       <GameFlowSummary flow={flow} colors={colors} />

@@ -1,5 +1,5 @@
-import { Box, Grid, Text } from "@chakra-ui/react";
-import { ReactNode } from "react";
+import { CSSProperties, ReactNode } from "react";
+import { cn } from "@/lib/utils";
 
 interface Props {
   /** A string, or a string with small print under it. */
@@ -18,41 +18,30 @@ interface Props {
 }
 
 const Bar = ({ pct, color, alignRight }: { pct: number; color: string | null; alignRight?: boolean }) => (
-  <Box display="flex" justifyContent={alignRight ? "flex-end" : "flex-start"} h="6px" bg="#1f2025" borderRadius="3px">
-    <Box w={`${Math.max(0, Math.min(100, pct))}%`} bg={color ?? "#4a4b52"} borderRadius="3px" />
-  </Box>
+  <div className={cn("flex h-1.5 rounded-[3px] bg-[#1f2025]", alignRight ? "justify-end" : "justify-start")}>
+    <div className="rounded-[3px]" style={{ width: `${Math.max(0, Math.min(100, pct))}%`, background: color ?? "#4a4b52" }} />
+  </div>
 );
 
 /** Two bars growing out from a center label: the left player's and the right's. */
 const MirrorRow = ({ label, left, right, leftPct, rightPct, leftColor, rightColor, labelWidth, valueWidth }: Props) => (
-  <Grid
-    templateColumns={{
-      base: `${valueWidth.base} 1fr ${labelWidth.base} 1fr ${valueWidth.base}`,
-      md: `${valueWidth.md} 1fr ${labelWidth.md} 1fr ${valueWidth.md}`,
-    }}
-    alignItems="center"
-    gap={{ base: 1.5, md: 2.5 }}
-    py={{ base: 2.5, md: 2 }}
-    borderBottom="1px solid #2f3036"
-    _last={{ borderBottom: "none" }}
+  <div
+    className="grid grid-cols-(--cols) items-center gap-1.5 border-b border-[#2f3036] py-2.5 last-of-type:border-b-0 md:grid-cols-(--cols-md) md:gap-2.5 md:py-2"
+    style={
+      {
+        "--cols": `${valueWidth.base} 1fr ${labelWidth.base} 1fr ${valueWidth.base}`,
+        "--cols-md": `${valueWidth.md} 1fr ${labelWidth.md} 1fr ${valueWidth.md}`,
+      } as CSSProperties
+    }
   >
-    <Box>{left}</Box>
+    <div>{left}</div>
     <Bar pct={leftPct} color={leftColor} alignRight />
-    <Text
-      textAlign="center"
-      fontSize={{ base: "12px", md: "13px" }}
-      fontWeight={600}
-      color="gray.300"
-      lineHeight={1.25}
-      noOfLines={typeof label === "string" ? 1 : undefined}
-    >
+    <p className={cn("text-center text-[12px] leading-[1.25] font-semibold text-gray-300 md:text-[13px]", typeof label === "string" && "line-clamp-1 text-ellipsis")}>
       {label}
-    </Text>
+    </p>
     <Bar pct={rightPct} color={rightColor} />
-    <Box display="flex" justifyContent="flex-end">
-      {right}
-    </Box>
-  </Grid>
+    <div className="flex justify-end">{right}</div>
+  </div>
 );
 
 export default MirrorRow;

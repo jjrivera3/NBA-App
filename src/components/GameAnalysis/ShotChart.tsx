@@ -1,8 +1,10 @@
-import { Box, Button, ButtonGroup, Flex, Heading, Select, Skeleton, Table, Tbody, Td, Text, Th, Thead, Tr } from "@chakra-ui/react";
 import { useMemo, useState } from "react";
 import { FlowTeam, Shot, ShotChartData } from "../../entities/GameV2";
 import useGameV2 from "../../hooks/useGameV2";
-import { panelProps, periodName } from "./teamColors";
+import { MdExpandMore } from "react-icons/md";
+import { cn } from "@/lib/utils";
+import { Skeleton } from "../ui/skeleton";
+import { analysisHeading, analysisPanel, periodName, table, td, th } from "./teamColors";
 
 interface Props {
   gameId: string;
@@ -50,6 +52,14 @@ const Court = () => {
   );
 };
 
+/** One button of an attached group (Both / SA / MEM, All / Made / Missed). */
+const groupButton = (on: boolean) =>
+  cn(
+    "-mr-px h-8 min-w-8 border border-white/16 px-3 text-[14px] leading-[1.2] font-semibold transition-colors outline-none last:mr-0",
+    "first:rounded-l-md last:rounded-r-md focus-visible:shadow-[0_0_0_3px_rgba(66,153,225,0.6)]",
+    on ? "bg-orange text-black" : "bg-transparent text-white hover:bg-white/8",
+  );
+
 const pct = (made: number, att: number) => (att ? `${((made / att) * 100).toFixed(0)}%` : "-");
 
 const ShotChart = ({ gameId, home, away, colors, playerNames }: Props) => {
@@ -78,7 +88,7 @@ const ShotChart = ({ gameId, home, away, colors, playerNames }: Props) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shots, playerNames]);
 
-  if (isLoading) return <Skeleton h="500px" mt={5} borderRadius="md" />;
+  if (isLoading) return <Skeleton className="mt-5 h-[500px]" />;
   if (!shots.length) return null;
 
   const visible = shots.filter(
@@ -109,64 +119,55 @@ const ShotChart = ({ gameId, home, away, colors, playerNames }: Props) => {
   const threes = (list: Shot[]) => split(list.filter((s) => s.pointsAttempted === 3));
 
   return (
-    <Box {...panelProps}>
-      <Flex justify="space-between" align="center" wrap="wrap" gap={3} mb={4}>
-        <Heading as="h3" fontSize={{ base: "lg", md: "xl" }}>
-          Shot Chart
-        </Heading>
-        <Flex gap={2} wrap="wrap">
-          <ButtonGroup size="sm" isAttached variant="outline">
+    <div className={analysisPanel}>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h3 className={analysisHeading}>Shot Chart</h3>
+        <div className="flex flex-wrap gap-2">
+          <div role="group" className="flex">
             {(["both", "away", "home"] as const).map((t) => (
-              <Button
+              <button
+                type="button"
                 key={t}
                 onClick={() => {
                   setTeam(t);
                   setPlayer("");
                 }}
-                bg={team === t ? "#f8991d" : "transparent"}
-                color={team === t ? "black" : "white"}
-                _hover={{ bg: team === t ? "#f8991d" : "whiteAlpha.200" }}
+                className={groupButton(team === t)}
               >
                 {t === "both" ? "Both" : (t === "home" ? home : away).abbreviation}
-              </Button>
+              </button>
             ))}
-          </ButtonGroup>
-          <ButtonGroup size="sm" isAttached variant="outline">
+          </div>
+          <div role="group" className="flex">
             {(["all", "made", "missed"] as const).map((r) => (
-              <Button
-                key={r}
-                onClick={() => setResult(r)}
-                bg={result === r ? "#f8991d" : "transparent"}
-                color={result === r ? "black" : "white"}
-                _hover={{ bg: result === r ? "#f8991d" : "whiteAlpha.200" }}
-                textTransform="capitalize"
-              >
+              <button type="button" key={r} onClick={() => setResult(r)} className={cn(groupButton(result === r), "capitalize")}>
                 {r}
-              </Button>
+              </button>
             ))}
-          </ButtonGroup>
-          <Select
-            size="sm"
-            w="190px"
-            value={player}
-            onChange={(e) => setPlayer(e.target.value)}
-            bg="#1f1f1f"
-            borderColor="whiteAlpha.300"
-          >
-            <option value="">All players</option>
-            {shooters
-              .filter((p) => team === "both" || p.side === team)
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} ({p.attempts})
-                </option>
-              ))}
-          </Select>
-        </Flex>
-      </Flex>
+          </div>
+          <div className="relative h-8 w-[190px]">
+            <select
+              aria-label="Player"
+              value={player}
+              onChange={(e) => setPlayer(e.target.value)}
+              className="size-full appearance-none rounded-xs border border-white/16 bg-[#1f1f1f] ps-3 pe-8 text-[14px] transition-colors outline-none hover:border-white/24 focus-visible:border-[#63b3ed] focus-visible:shadow-[0_0_0_1px_#63b3ed] [&>option]:bg-[#202020]"
+            >
+              <option value="">All players</option>
+              {shooters
+                .filter((p) => team === "both" || p.side === team)
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.attempts})
+                  </option>
+                ))}
+            </select>
+            <MdExpandMore aria-hidden className="pointer-events-none absolute top-1/2 right-2.5 size-5 -translate-y-1/2" />
+          </div>
+        </div>
+      </div>
 
-      <Flex direction={{ base: "column", lg: "row" }} gap={6} align={{ base: "stretch", lg: "flex-start" }}>
-        <Box flex="1" maxW={{ lg: "560px" }} mx="auto" w="full">
+      <div className="flex flex-col items-stretch gap-6 lg:flex-row lg:items-start">
+        <div className="mx-auto w-full flex-1 lg:max-w-[560px]">
           <svg viewBox="-0.5 -0.5 51 48" width="100%" role="img" aria-label="Shot chart" style={{ background: "#1c1c1c", borderRadius: 6 }}>
             <Court />
             {visible.map((s) => {
@@ -187,66 +188,60 @@ const ShotChart = ({ gameId, home, away, colors, playerNames }: Props) => {
               );
             })}
           </svg>
-          <Flex justify="center" gap={5} mt={2} fontSize="xs" color="gray.400">
-            <Text>● Made</Text>
-            <Text>✕ Missed</Text>
-            <Text>Free throws not shown</Text>
-          </Flex>
-        </Box>
+          <div className="mt-2 flex justify-center gap-5 text-[12px] text-gray-400">
+            <p>● Made</p>
+            <p>✕ Missed</p>
+            <p>Free throws not shown</p>
+          </div>
+        </div>
 
-        <Box flex="1" overflowX="auto">
-          <Table size="sm" variant="simple">
-            <Thead>
-              <Tr>
-                <Th color="gray.400">Zone</Th>
+        <div className="flex-1 overflow-x-auto">
+          <table className={table}>
+            <thead>
+              <tr>
+                <th className={th}>Zone</th>
                 {columns.map((c) => (
-                  <Th key={c.key} color={c.color} isNumeric>
+                  <th key={c.key} className={cn(th, "text-end")} style={{ color: c.color }}>
                     {c.label}
-                  </Th>
+                  </th>
                 ))}
-              </Tr>
-            </Thead>
-            <Tbody>
+              </tr>
+            </thead>
+            <tbody>
               {ZONES.map((zone) => (
-                <Tr key={zone}>
-                  <Td>{ZONE_LABELS[zone]}</Td>
+                <tr key={zone}>
+                  <td className={td}>{ZONE_LABELS[zone]}</td>
                   {columns.map((c) => {
                     const { made, att } = split(c.shots, zone);
                     return (
-                      <Td key={c.key} isNumeric whiteSpace="nowrap">
-                        {made}/{att}{" "}
-                        <Text as="span" color="gray.400" fontSize="xs">
-                          {pct(made, att)}
-                        </Text>
-                      </Td>
+                      <td key={c.key} className={cn(td, "text-end whitespace-nowrap")}>
+                        {made}/{att} <span className="text-[12px] text-gray-400">{pct(made, att)}</span>
+                      </td>
                     );
                   })}
-                </Tr>
+                </tr>
               ))}
               {[
                 { label: "3PT", fn: threes },
                 { label: "FG", fn: (l: Shot[]) => split(l) },
               ].map((row) => (
-                <Tr key={row.label} fontWeight="bold">
-                  <Td>{row.label}</Td>
+                <tr key={row.label} className="font-bold">
+                  <td className={td}>{row.label}</td>
                   {columns.map((c) => {
                     const { made, att } = row.fn(c.shots);
                     return (
-                      <Td key={c.key} isNumeric whiteSpace="nowrap">
-                        {made}/{att}{" "}
-                        <Text as="span" color="gray.400" fontSize="xs">
-                          {pct(made, att)}
-                        </Text>
-                      </Td>
+                      <td key={c.key} className={cn(td, "text-end whitespace-nowrap")}>
+                        {made}/{att} <span className="text-[12px] text-gray-400">{pct(made, att)}</span>
+                      </td>
                     );
                   })}
-                </Tr>
+                </tr>
               ))}
-            </Tbody>
-          </Table>
-        </Box>
-      </Flex>
-    </Box>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   );
 };
 

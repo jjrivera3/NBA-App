@@ -1,15 +1,16 @@
-import { Box, Flex, Image, Text } from "@chakra-ui/react";
 import { Link } from "react-router-dom";
+import { cn } from "@/lib/utils";
 import { Player } from "../../entities/BoxScoreTypes";
 import { espnHeadshot } from "../../utils/games";
 import { teamPath } from "../../utils/teams";
-import { ORANGE, panel } from "../Home/panel";
+import { panel } from "../ui/panel";
 import { Athlete, COLUMNS, pct, statOf } from "./stats";
 
 const HIGHS = ["PTS", "REB", "AST"];
-const NAME_W = { base: "128px", md: "220px" };
-const cell = { px: { base: 2, md: 2.5 }, py: 2, textAlign: "center" as const, whiteSpace: "nowrap" as const, fontSize: { base: "13px", md: "14px" } };
-const sticky = { position: "sticky" as const, left: 0, zIndex: 1, bg: "#26272c", textAlign: "left" as const, w: NAME_W, minW: NAME_W, maxW: NAME_W };
+// Cell size and the sticky name column (128px on phones, 220px from md up).
+const cell = "border-b border-[#303137] px-2 py-2 text-center whitespace-nowrap md:px-2.5";
+const size = "text-[13px] md:text-[14px]";
+const sticky = "sticky left-0 z-[1] w-32 max-w-32 min-w-32 bg-card pl-3 text-left md:w-[220px] md:max-w-[220px] md:min-w-[220px] md:pl-5";
 
 /** One team's players: starters, bench, totals and who didn't play. */
 const PlayerTable = ({ players }: { players: Player }) => {
@@ -31,111 +32,84 @@ const PlayerTable = ({ players }: { players: Player }) => {
   }
 
   const name = (a: Athlete) => (
-    <Flex
-      as={Link}
-      to={`${teamPath(abv)}/${a.athlete.displayName.toLowerCase().replace(/\s+/g, "-")}`}
-      align="center"
-      gap={2.5}
-      _hover={{ "& .nm": { textDecoration: "underline" } }}
-    >
-      <Box display={{ base: "none", md: "block" }} w="36px" h="27px" flex="none" borderRadius="5px" overflow="hidden" bg="#1b1c20">
-        <Image src={espnHeadshot(a.athlete.id, 72, 54)} alt="" w="100%" h="100%" objectFit="cover" objectPosition="top" loading="lazy" />
-      </Box>
-      <Text className="nm" fontWeight={600} fontSize={{ base: "13px", md: "14px" }} noOfLines={1}>
-        {a.athlete.shortName}
-      </Text>
-      {a.athlete.position?.abbreviation && (
-        <Text fontSize="12px" color="gray.500" flex="none" display={{ base: "none", md: "block" }}>
-          {a.athlete.position.abbreviation}
-        </Text>
-      )}
-    </Flex>
+    <Link to={`${teamPath(abv)}/${a.athlete.displayName.toLowerCase().replace(/\s+/g, "-")}`} className="group flex items-center gap-2.5">
+      <div className="hidden h-[27px] w-9 flex-none overflow-hidden rounded-[5px] bg-inset md:block">
+        <img src={espnHeadshot(a.athlete.id, 72, 54)} alt="" className="size-full object-cover object-top" loading="lazy" />
+      </div>
+      <p className="line-clamp-1 text-ellipsis text-[13px] font-semibold group-hover:underline md:text-[14px]">{a.athlete.shortName}</p>
+      {a.athlete.position?.abbreviation && <p className="hidden flex-none text-[12px] text-gray-500 md:block">{a.athlete.position.abbreviation}</p>}
+    </Link>
   );
 
   return (
-    <Box {...panel} overflow="hidden">
-      <Box position="relative">
-        <Box overflowX="auto">
-          <Box as="table" w="100%" sx={{ borderCollapse: "collapse", "& td, & th": { borderBottom: "1px solid #303137" } }}>
+    <div className={cn(panel, "overflow-hidden")}>
+      <div className="relative">
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse">
             {groups.map(({ title, list }) =>
               list.length ? (
-                <Box as="tbody" key={title}>
-                  <Box as="tr">
-                    <Box as="th" {...cell} {...sticky} pl={{ base: 3, md: 5 }} pt={4} fontSize="11px" color="gray.400" textTransform="uppercase" letterSpacing="0.06em">
-                      {title}
-                    </Box>
+                <tbody key={title}>
+                  <tr>
+                    <th className={cn(cell, sticky, "pt-4 text-[11px] tracking-[0.06em] text-gray-400 uppercase")}>{title}</th>
                     {COLUMNS.map((c) => (
-                      <Box as="th" key={c} {...cell} pt={4} fontSize="11px" fontWeight={700} color="gray.400">
+                      <th key={c} className={cn(cell, "pt-4 text-[11px] font-bold text-gray-400")}>
                         {c}
-                      </Box>
+                      </th>
                     ))}
-                  </Box>
+                  </tr>
                   {list.map((a) => (
-                    <Box as="tr" key={a.athlete.id} _hover={{ "& td": { bg: "#2c2d33" } }}>
-                      <Box as="td" {...cell} {...sticky} pl={{ base: 3, md: 5 }}>
-                        {name(a)}
-                      </Box>
+                    <tr key={a.athlete.id} className="hover:*:bg-[#2c2d33]">
+                      <td className={cn(cell, size, sticky)}>{name(a)}</td>
                       {COLUMNS.map((c) => {
                         const v = val(a, c);
                         const high = HIGHS.includes(c) && Number(v) > 0 && Number(v) === highs[c];
                         return (
-                          <Box as="td" key={c} {...cell} color={high ? ORANGE : c === "PTS" ? "white" : "gray.200"} fontWeight={high || c === "PTS" ? 700 : 400}>
+                          <td
+                            key={c}
+                            className={cn(cell, size, high ? "font-bold text-orange" : c === "PTS" ? "font-bold text-white" : "text-gray-200")}
+                          >
                             {v}
-                          </Box>
+                          </td>
                         );
                       })}
-                    </Box>
+                    </tr>
                   ))}
-                </Box>
-              ) : null
+                </tbody>
+              ) : null,
             )}
-            <Box as="tbody">
-              <Box as="tr" sx={{ "& td": { borderBottom: "none" } }}>
-                <Box as="td" {...cell} {...sticky} pl={{ base: 3, md: 5 }} fontWeight={700}>
-                  Totals
-                </Box>
+            <tbody>
+              <tr>
+                <td className={cn(cell, size, sticky, "border-b-0 font-bold")}>Totals</td>
                 {COLUMNS.map((c) => (
-                  <Box as="td" key={c} {...cell} fontWeight={700} pb={0}>
+                  <td key={c} className={cn(cell, size, "border-b-0 pb-0 font-bold")}>
                     {statOf(g.names, g.totals, c)}
-                  </Box>
+                  </td>
                 ))}
-              </Box>
-              <Box as="tr" sx={{ "& td": { borderBottom: "none" } }}>
-                <Box as="td" {...cell} {...sticky} />
+              </tr>
+              <tr>
+                <td className={cn(cell, size, sticky, "border-b-0")} />
                 {COLUMNS.map((c) => (
-                  <Box as="td" key={c} {...cell} pt={0.5} fontSize="12px" color="gray.400">
+                  <td key={c} className={cn(cell, "border-b-0 pt-0.5 text-[12px] text-gray-400")}>
                     {["FG", "3PT", "FT"].includes(c) ? pct(statOf(g.names, g.totals, c)) : ""}
-                  </Box>
+                  </td>
                 ))}
-              </Box>
-            </Box>
-          </Box>
-        </Box>
-        <Box
-          display={{ base: "block", md: "none" }}
-          position="absolute"
-          top={0}
-          right={0}
-          bottom={0}
-          w="28px"
-          pointerEvents="none"
-          bg="linear-gradient(90deg, rgba(38,39,44,0), #26272c)"
-        />
-      </Box>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-[linear-gradient(90deg,rgba(38,39,44,0),#26272c)] md:hidden" />
+      </div>
       {reasons.size > 0 && (
-        <Text px={{ base: 3, md: 5 }} py={3} fontSize="13px" color="gray.400" borderTop="1px solid #303137">
+        <p className="border-t border-[#303137] px-3 py-3 text-[13px] text-gray-400 md:px-5">
           {[...reasons].map(([r, names], i) => (
             <span key={r}>
               {i ? " · " : ""}
-              <Text as="span" color="gray.300" fontWeight={600}>
-                Did not play ({r.toLowerCase()}):
-              </Text>{" "}
-              {names.join(", ")}
+              <span className="font-semibold text-gray-300">Did not play ({r.toLowerCase()}):</span> {names.join(", ")}
             </span>
           ))}
-        </Text>
+        </p>
       )}
-    </Box>
+    </div>
   );
 };
 

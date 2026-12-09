@@ -1,7 +1,7 @@
-import { Box, Flex, Image, Text } from "@chakra-ui/react";
+import { cn } from "@/lib/utils";
 import { teamLogo } from "../../utils/teamLogo";
 import MirrorRow from "../Compare/MirrorRow";
-import { panel } from "../Home/panel";
+import { panel } from "../ui/panel";
 import { Side, onDark } from "./stats";
 
 const ROWS = [
@@ -27,27 +27,25 @@ const value = (s: Side, key: string) => {
 /** The two teams' totals as mirrored bars; the better side gets its color. */
 const TeamStats = ({ away, home }: { away: Side; home: Side }) => {
   const rows = ROWS.map((r) => ({ ...r, l: value(away, r.key), r: value(home, r.key) })).filter((r) => r.l !== null || r.r !== null);
-  if (!rows.length) return <Text color="gray.400">No team stats for this game yet.</Text>;
+  if (!rows.length) return <p className="text-gray-400">No team stats for this game yet.</p>;
 
   return (
-    <Box {...panel} px={{ base: 3.5, md: 8 }} py={{ base: 3, md: 5 }} maxW="860px" mx="auto">
-      <Flex justify="space-between" mb={2}>
+    <div className={cn(panel, "mx-auto max-w-[860px] px-3.5 py-3 md:px-8 md:py-5")}>
+      <div className="mb-2 flex justify-between">
         {[away, home].map((s, i) => (
-          <Flex key={s.abv} align="center" gap={2} direction={i ? "row-reverse" : "row"}>
-            <Image src={teamLogo(s.abv)} alt="" boxSize="28px" />
-            <Text fontWeight={700}>{s.name}</Text>
-          </Flex>
+          <div key={s.abv} className={cn("flex items-center gap-2", i && "flex-row-reverse")}>
+            <img src={teamLogo(s.abv)} alt="" className="size-7" />
+            <p className="font-bold">{s.name}</p>
+          </div>
         ))}
-      </Flex>
+      </div>
       {rows.map((row) => {
         const l = row.l ?? 0, r = row.r ?? 0;
         const max = Math.max(l, r) || 1;
         const lWins = row.lowerIsBetter ? l < r : l > r;
         const rWins = row.lowerIsBetter ? r < l : r > l;
         const fmt = (v: number | null, win: boolean) => (
-          <Text fontSize={{ base: "14px", md: "16px" }} fontWeight={win ? 700 : 500} color={win ? "white" : "gray.400"}>
-            {v ?? "—"}
-          </Text>
+          <p className={cn("text-[14px] md:text-[16px]", win ? "font-bold text-white" : "font-medium text-gray-400")}>{v ?? "—"}</p>
         );
         return (
           <MirrorRow
@@ -64,7 +62,7 @@ const TeamStats = ({ away, home }: { away: Side; home: Side }) => {
           />
         );
       })}
-    </Box>
+    </div>
   );
 };
 

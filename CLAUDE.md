@@ -39,10 +39,12 @@ Emotion and Framer Motion only leave the bundle once nothing uses them).
   still loaded (see the comment in `src/index.css`); switch to
   `@import "tailwindcss";` when Chakra is removed.
 - Done: navbar, footer, layout, search, team menu, home page, player page
-  (`RatingRadar` too, which the compare pages share), Scores page.
+  (`RatingRadar` too, which the compare pages share), Scores page, box score
+  page (`Compare/MirrorRow` too).
 - Matching Chakra exactly: `<Heading>` is line-height 1.33, and 1.2 from md up;
   `<Text>` and plain buttons inherit 1.5; `variant="link"` buttons are
-  `leading-[normal]`.
+  `leading-[normal]`; `noOfLines={1}` is `line-clamp-1 text-ellipsis`;
+  `whiteAlpha.300` is `white/16` (Chakra's alphas aren't the numbers).
 - Each migrated page should look the same as before: compare screenshots at
   phone, tablet and desktop widths.
 

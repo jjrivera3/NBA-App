@@ -1,21 +1,18 @@
-import { Box, Flex, Heading, SimpleGrid, Stack, Table, Tbody, Td, Text, Th, Thead, Tr } from "@chakra-ui/react";
+import { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 import { GameFlowData } from "../../entities/GameV2";
-import { panelProps, periodName } from "./teamColors";
+import { analysisHeading, analysisPanel, periodName, table, td, th } from "./teamColors";
 
 interface Props {
   flow: GameFlowData;
   colors: { home: string; away: string };
 }
 
-const Stat = ({ label, children }: { label: string; children: React.ReactNode }) => (
-  <Box bg="#1f1f1f" borderRadius="md" px={4} py={3}>
-    <Text fontSize="xs" color="gray.400" textTransform="uppercase" letterSpacing="wide">
-      {label}
-    </Text>
-    <Text fontSize="xl" fontWeight="bold">
-      {children}
-    </Text>
-  </Box>
+const Stat = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="rounded-md bg-[#1f1f1f] px-4 py-3">
+    <p className="text-[12px] tracking-[0.025em] text-gray-400 uppercase">{label}</p>
+    <p className="text-[20px] font-bold">{children}</p>
+  </div>
 );
 
 const minutes = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
@@ -31,23 +28,19 @@ const GameFlowSummary = ({ flow, colors }: Props) => {
   const periods = Math.max(quarters.away.length, quarters.home.length);
 
   return (
-    <Box {...panelProps}>
-      <Heading as="h3" fontSize={{ base: "lg", md: "xl" }} mb={4}>
-        Game Flow
-      </Heading>
+    <div className={analysisPanel}>
+      <h3 className={cn(analysisHeading, "mb-4")}>Game Flow</h3>
 
-      <SimpleGrid columns={{ base: 2, md: 4 }} spacing={3}>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Lead changes">{flow.leadChanges}</Stat>
         <Stat label="Times tied">{flow.timesTied}</Stat>
         <Stat label={`${away.abbreviation} largest lead`}>{flow.largestLead.away}</Stat>
         <Stat label={`${home.abbreviation} largest lead`}>{flow.largestLead.home}</Stat>
-      </SimpleGrid>
+      </div>
 
-      <Box mt={5}>
-        <Text fontWeight="bold" mb={2}>
-          Time leading
-        </Text>
-        <Flex h="26px" borderRadius="md" overflow="hidden" fontSize="xs" fontWeight="bold">
+      <div className="mt-5">
+        <p className="mb-2 font-bold">Time leading</p>
+        <div className="flex h-[26px] overflow-hidden rounded-md text-[12px] font-bold">
           {[
             { key: "away", s: t.away, bg: colors.away, label: away.abbreviation },
             { key: "tied", s: t.tied, bg: "#555", label: "Tied" },
@@ -55,99 +48,76 @@ const GameFlowSummary = ({ flow, colors }: Props) => {
           ]
             .filter((x) => x.s > 0)
             .map((x) => (
-              <Flex
+              <div
                 key={x.key}
-                w={`${(x.s / total) * 100}%`}
-                bg={x.bg}
-                align="center"
-                justify="center"
-                color="white"
-                textShadow="0 0 3px rgba(0,0,0,0.8)"
-                overflow="hidden"
-                whiteSpace="nowrap"
+                className="flex items-center justify-center overflow-hidden whitespace-nowrap text-white [text-shadow:0_0_3px_rgba(0,0,0,0.8)]"
+                style={{ width: `${(x.s / total) * 100}%`, background: x.bg }}
                 title={`${x.label}: ${minutes(x.s)}`}
               >
                 {x.s / total > 0.12 ? `${x.label} ${minutes(x.s)}` : ""}
-              </Flex>
+              </div>
             ))}
-        </Flex>
-      </Box>
+        </div>
+      </div>
 
-      <SimpleGrid columns={{ base: 1, md: 2 }} spacing={5} mt={5}>
+      <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
         {periods > 0 && (
-          <Box overflowX="auto">
-            <Text fontWeight="bold" mb={2}>
-              Scoring by quarter
-            </Text>
-            <Table size="sm" variant="simple">
-              <Thead>
-                <Tr>
-                  <Th color="gray.400" />
+          <div className="overflow-x-auto">
+            <p className="mb-2 font-bold">Scoring by quarter</p>
+            <table className={table}>
+              <thead>
+                <tr>
+                  <th className={th} />
                   {Array.from({ length: periods }, (_, i) => (
-                    <Th key={i} color="gray.400" isNumeric>
+                    <th key={i} className={cn(th, "text-end")}>
                       {periodName(i + 1)}
-                    </Th>
+                    </th>
                   ))}
-                  <Th color="gray.400" isNumeric>
-                    T
-                  </Th>
-                </Tr>
-              </Thead>
-              <Tbody>
+                  <th className={cn(th, "text-end")}>T</th>
+                </tr>
+              </thead>
+              <tbody>
                 {(["away", "home"] as const).map((side) => (
-                  <Tr key={side}>
-                    <Td fontWeight="bold" color={colors[side]}>
+                  <tr key={side}>
+                    <td className={cn(td, "font-bold")} style={{ color: colors[side] }}>
                       {flow[side].abbreviation}
-                    </Td>
+                    </td>
                     {Array.from({ length: periods }, (_, i) => {
                       const mine = quarters[side][i];
                       const theirs = quarters[side === "home" ? "away" : "home"][i];
                       return (
-                        <Td key={i} isNumeric fontWeight={mine > theirs ? "bold" : "normal"}>
+                        <td key={i} className={cn(td, "text-end", mine > theirs ? "font-bold" : "font-normal")}>
                           {mine ?? "-"}
-                        </Td>
+                        </td>
                       );
                     })}
-                    <Td isNumeric fontWeight="bold">
-                      {quarters[side].reduce((a, b) => a + b, 0)}
-                    </Td>
-                  </Tr>
+                    <td className={cn(td, "text-end font-bold")}>{quarters[side].reduce((a, b) => a + b, 0)}</td>
+                  </tr>
                 ))}
-              </Tbody>
-            </Table>
-          </Box>
+              </tbody>
+            </table>
+          </div>
         )}
 
         {flow.scoringRuns.length > 0 && (
-          <Box>
-            <Text fontWeight="bold" mb={2}>
-              Scoring runs
-            </Text>
-            <Stack spacing={2}>
+          <div>
+            <p className="mb-2 font-bold">Scoring runs</p>
+            <div className="flex flex-col gap-2">
               {flow.scoringRuns.map((r, i) => (
-                <Flex
-                  key={i}
-                  align="center"
-                  gap={3}
-                  bg="#1f1f1f"
-                  borderRadius="md"
-                  px={3}
-                  py={2}
-                  borderLeft={`4px solid ${colors[r.team]}`}
-                >
-                  <Text fontWeight="bold" minW="90px">
+                <div key={i} className="flex items-center gap-3 rounded-md border-l-4 bg-[#1f1f1f] px-3 py-2" style={{ borderLeftColor: colors[r.team] }}>
+                  <p className="min-w-[90px] font-bold">
                     {r.teamAbbreviation} {r.points}-0
-                  </Text>
-                  <Text fontSize="sm" color="gray.400">
+                  </p>
+                  <p className="text-[14px] text-gray-400">
                     {periodName(r.start.period)} {r.start.clock} → {periodName(r.end.period)} {r.end.clock}
-                  </Text>
-                </Flex>
+                  </p>
+                </div>
               ))}
-            </Stack>
-          </Box>
+            </div>
+          </div>
         )}
-      </SimpleGrid>
-    </Box>
+      </div>
+    </div>
   );
 };
 
