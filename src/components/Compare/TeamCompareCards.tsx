@@ -1,4 +1,3 @@
-import { Box, Flex, Grid, Heading, Image, Text } from "@chakra-ui/react";
 import { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { GROUP_NAMES, leader, sideColor, SIDE_COLORS } from "../../utils/compare";
@@ -7,33 +6,26 @@ import { ratingTier } from "../../utils/ratingTier";
 import { Form, Meeting, TEAM_STAT_ROWS, TeamStatKey, winPct } from "../../utils/teamCompare";
 import { teamLogo } from "../../utils/teamLogo";
 import { ordinal } from "../../utils/teams";
-import { ORANGE, panel } from "../Home/panel";
+import { cn } from "@/lib/utils";
 import RatingRadar from "../RatingRadar";
-import { GREEN } from "../StatStrip";
+import { panel } from "../ui/panel";
 import MirrorRow from "./MirrorRow";
 import { TeamSide } from "./TeamMatchupHeader";
+import { Legend, Readout } from "./RadarCard";
 import SideValue from "./SideValue";
 
 const Card = ({ title, aside, children }: { title: ReactNode; aside?: ReactNode; children: ReactNode }) => (
-  <Box {...panel} px={{ base: 3.5, md: 6 }} pt={{ base: 3, md: 4 }} pb={3} minW={0}>
-    <Flex justify="space-between" align="baseline" gap={3} mb={1}>
-      <Heading as="h2" fontSize={{ base: "17px", md: "20px" }} fontWeight={700}>
-        {title}
-      </Heading>
-      {aside && (
-        <Text fontSize="13px" color="gray.400" textAlign="right">
-          {aside}
-        </Text>
-      )}
-    </Flex>
+  <div className={cn(panel, "min-w-0 px-3.5 pt-3 pb-3 md:px-6 md:pt-4")}>
+    <div className="mb-1 flex items-baseline justify-between gap-3">
+      <h2 className="text-[17px] leading-[1.33] font-bold md:text-[20px] md:leading-[1.2]">{title}</h2>
+      {aside && <p className="text-right text-[13px] text-gray-400">{aside}</p>}
+    </div>
     {children}
-  </Box>
+  </div>
 );
 
 const Value = ({ text, lead }: { text: string; lead: boolean }) => (
-  <Text fontSize={{ base: "15px", md: "17px" }} fontWeight={lead ? 700 : 500} color="white">
-    {text}
-  </Text>
+  <p className={cn("text-[15px] text-white md:text-[17px]", lead ? "font-bold" : "font-medium")}>{text}</p>
 );
 
 /** Mirrored bars for two numbers, with the leader's margin in a chip. */
@@ -66,9 +58,7 @@ const CompareRow = ({
         note ? (
           <>
             {label}
-            <Text as="span" display="block" fontSize="11px" fontWeight={500} color="gray.500">
-              {note}
-            </Text>
+            <span className="block text-[11px] font-medium text-gray-500">{note}</span>
           </>
         ) : (
           label
@@ -109,10 +99,7 @@ export const TeamStatsCard = ({
   <Card
     title={
       <>
-        Team stats{" "}
-        <Text as="span" fontSize="14px" fontWeight={500} color="gray.400">
-          per game
-        </Text>
+        Team stats <span className="text-[14px] font-medium text-gray-400">per game</span>
       </>
     }
     aside={`${games[0]} games · ${games[1]} games`}
@@ -131,10 +118,10 @@ export const TeamStatsCard = ({
         />
       );
     })}
-    <Text mt={2} fontSize="12px" color="gray.500">
+    <p className="mt-2 text-[12px] text-gray-500">
       Small print is each team's NBA rank. For points allowed and turnovers, fewer is better. Rebounds through FT% are added up from the players' season
       numbers.
-    </Text>
+    </p>
   </Card>
 );
 
@@ -146,47 +133,20 @@ export const TeamRadarCard = ({ left, right }: { left: TeamSide; right: TeamSide
   const ready = sides.every((t) => t.rating.groups.length);
   return (
     <Card title="2K roster profile" aside="top 8 players">
-      <Flex gap={4} fontSize="13px" color="gray.300" mt={0.5}>
-        {sides.map((t, i) => (
-          <Flex key={i} align="center" gap={1.5}>
-            <Box boxSize="10px" borderRadius="2px" bg={SIDE_COLORS[i]} />
-            {shortName(t)}
-          </Flex>
-        ))}
-      </Flex>
+      <Legend names={sides.map(shortName)} className="mt-0.5" />
       {!ready ? (
-        <Text mt={6} fontSize="14px" color="gray.400">
-          2K ratings aren't available for both rosters.
-        </Text>
+        <p className="mt-6 text-[14px] text-gray-400">2K ratings aren't available for both rosters.</p>
       ) : (
-        <Box mt={2}>
+        <div className="mt-2">
           <RatingRadar
             axes={GROUP_NAMES}
             min={50}
             series={sides.map((t, i) => ({ label: shortName(t), values: t.rating.groups, color: SIDE_COLORS[i] }))}
-            readout={(i) => {
-              const [a, b] = sides.map((t) => t.rating.groups[i]);
-              return (
-                <>
-                  <Text as="strong" color={ORANGE}>
-                    {GROUP_NAMES[i]}
-                  </Text>{" "}
-                  ·{" "}
-                  <Text as="span" color={SIDE_COLORS[0]} fontWeight={a >= b ? 700 : 400}>
-                    {shortName(left)} {a}
-                  </Text>{" "}
-                  ·{" "}
-                  <Text as="span" color={SIDE_COLORS[1]} fontWeight={b >= a ? 700 : 400}>
-                    {shortName(right)} {b}
-                  </Text>{" "}
-                  <Text as="strong" color={GREEN} whiteSpace="nowrap">
-                    {a === b ? "(even)" : `(+${Math.abs(a - b)} ${a > b ? shortName(left) : shortName(right)})`}
-                  </Text>
-                </>
-              );
-            }}
+            readout={(i) => (
+              <Readout group={GROUP_NAMES[i]} names={[shortName(left), shortName(right)]} values={[left.rating.groups[i], right.rating.groups[i]]} />
+            )}
           />
-        </Box>
+        </div>
       )}
     </Card>
   );
@@ -232,17 +192,11 @@ export const FormCard = ({ left, right, form }: { left: TeamSide; right: TeamSid
       {rows.map(([label, l, r, a, b], i) => {
         const w = a === null || b === null ? 0 : leader(a, b);
         return (
-          <Grid key={label} templateColumns="1fr 110px 1fr" alignItems="center" py={2.5} borderTop={i ? "1px solid #2f3036" : "none"} fontSize="15px">
-            <Text fontWeight={w < 0 ? 700 : 500} color={w > 0 ? "gray.400" : "white"}>
-              {l}
-            </Text>
-            <Text textAlign="center" fontSize="13px" color="gray.400">
-              {label}
-            </Text>
-            <Text textAlign="right" fontWeight={w > 0 ? 700 : 500} color={w < 0 ? "gray.400" : "white"}>
-              {r}
-            </Text>
-          </Grid>
+          <div key={label} className={cn("grid grid-cols-[1fr_110px_1fr] items-center py-2.5 text-[15px]", i && "border-t border-[#2f3036]")}>
+            <p className={cn(w < 0 ? "font-bold" : "font-medium", w > 0 ? "text-gray-400" : "text-white")}>{l}</p>
+            <p className="text-center text-[13px] text-gray-400">{label}</p>
+            <p className={cn("text-right", w > 0 ? "font-bold" : "font-medium", w < 0 ? "text-gray-400" : "text-white")}>{r}</p>
+          </div>
         );
       })}
     </Card>
@@ -252,9 +206,9 @@ export const FormCard = ({ left, right, form }: { left: TeamSide; right: TeamSid
 const Ovr = ({ v }: { v?: number }) => {
   const [ink, bg] = v ? ratingTier(v) : ["#a3a3ab", "#33343a"];
   return (
-    <Text as="span" flex="none" w="34px" textAlign="center" fontSize="13px" fontWeight={700} color={ink} bg={bg} borderRadius="6px">
+    <span className="w-[34px] flex-none rounded-md text-center text-[13px] font-bold" style={{ color: ink, background: bg }}>
       {v ?? "—"}
-    </Text>
+    </span>
   );
 };
 
@@ -264,35 +218,33 @@ export const TopPlayersCard = ({ left, right }: { left: TeamSide; right: TeamSid
   if (!n) return null;
   return (
     <Card title="Top 8 by 2K" aside="best vs best, down the roster">
-      <Box mt={1}>
+      <div className="mt-1">
         {Array.from({ length: n }, (_, i) => {
           const a = left.rating.top[i],
             b = right.rating.top[i];
           return (
-            <Grid key={i} templateColumns="1fr 24px 1fr" alignItems="center" gap={2} py={2} borderTop="1px solid #2f3036" fontSize="14px">
-              <Flex align="center" gap={2} minW={0}>
+            <div key={i} className="grid grid-cols-[1fr_24px_1fr] items-center gap-2 border-t border-[#2f3036] py-2 text-[14px]">
+              <div className="flex min-w-0 items-center gap-2">
                 <Ovr v={a?.overall} />
                 {a && (
-                  <Text as={Link} to={playerPath(a.player)} noOfLines={1} _hover={{ textDecoration: "underline" }}>
+                  <Link to={playerPath(a.player)} className="line-clamp-1 text-ellipsis hover:underline">
                     {a.name}
-                  </Text>
+                  </Link>
                 )}
-              </Flex>
-              <Text textAlign="center" fontSize="12px" color="gray.500">
-                {i + 1}
-              </Text>
-              <Flex align="center" gap={2} minW={0} justify="flex-end">
+              </div>
+              <p className="text-center text-[12px] text-gray-500">{i + 1}</p>
+              <div className="flex min-w-0 items-center justify-end gap-2">
                 {b && (
-                  <Text as={Link} to={playerPath(b.player)} noOfLines={1} textAlign="right" _hover={{ textDecoration: "underline" }}>
+                  <Link to={playerPath(b.player)} className="line-clamp-1 text-right text-ellipsis hover:underline">
                     {b.name}
-                  </Text>
+                  </Link>
                 )}
                 <Ovr v={b?.overall} />
-              </Flex>
-            </Grid>
+              </div>
+            </div>
           );
         })}
-      </Box>
+      </div>
     </Card>
   );
 };
@@ -306,26 +258,23 @@ export const MeetingsCard = ({ left, right, games }: { left: TeamSide; right: Te
   const wins = played.filter((g) => g.wonA).length;
   return (
     <Card title="Head-to-head" aside={`${left.row.teamName} ${wins}-${played.length - wins} this season`}>
-      <Flex direction="column">
+      <div className="flex flex-col">
         {played.map((g, i) => {
           const winner = g.wonA ? left : right;
           return (
-            <Flex key={g.id} align="center" gap={3} py={2} borderTop={i ? "1px solid #2f3036" : "none"} fontSize="14px">
-              <Image src={teamLogo(winner.abv)} alt="" boxSize="24px" />
-              <Text flex="1">
-                <Text as="strong">{winner.row.teamName}</Text> won {Math.max(g.ptsA ?? 0, g.ptsB ?? 0)}-{Math.min(g.ptsA ?? 0, g.ptsB ?? 0)}
-                <Text as="span" color="gray.400">
+            <div key={g.id} className={cn("flex items-center gap-3 py-2 text-[14px]", i && "border-t border-[#2f3036]")}>
+              <img src={teamLogo(winner.abv)} alt="" className="size-6" />
+              <p className="flex-1">
+                <strong>{winner.row.teamName}</strong> won {Math.max(g.ptsA ?? 0, g.ptsB ?? 0)}-{Math.min(g.ptsA ?? 0, g.ptsB ?? 0)}
+                <span className="text-gray-400">
                   {" "}
-                  · {g.homeA ? `at ${left.row.teamName}` : `at ${right.row.teamName}`}
-                </Text>
-              </Text>
-              <Text color="gray.400" fontSize="13px">
-                {dayFmt.format(g.date)}
-              </Text>
-            </Flex>
+                  · {g.homeA ? `at ${left.row.teamName}` : `at ${right.row.teamName}`}</span>
+              </p>
+              <p className="text-[13px] text-gray-400">{dayFmt.format(g.date)}</p>
+            </div>
           );
         })}
-      </Flex>
+      </div>
     </Card>
   );
 };

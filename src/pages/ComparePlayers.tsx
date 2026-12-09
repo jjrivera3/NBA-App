@@ -1,4 +1,3 @@
-import { Box, Button, Flex, Grid, Heading, HStack, Text } from "@chakra-ui/react";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import CompareSwitch from "../components/Compare/CompareSwitch";
@@ -6,7 +5,9 @@ import MatchupHeader from "../components/Compare/MatchupHeader";
 import RadarCard from "../components/Compare/RadarCard";
 import RatingsCard from "../components/Compare/RatingsCard";
 import SeasonAverages from "../components/Compare/SeasonAverages";
-import { panel } from "../components/Home/panel";
+import { pillButton, swapButton, viewTab } from "../components/Compare/buttons";
+import { panel } from "../components/ui/panel";
+import { cn } from "@/lib/utils";
 import Player from "../entities/Player";
 import useFindRating from "../hooks/useFindRating";
 import usePlayerSearch from "../hooks/usePlayerSearch";
@@ -57,110 +58,70 @@ const ComparePlayers = () => {
   const both = left && right;
 
   return (
-    <Flex direction="column" gap={{ base: 4, md: 6 }}>
-      <Flex align="flex-end" justify="space-between" gap={4} wrap="wrap">
-        <Box>
-          <Heading as="h1" fontSize={{ base: "22px", md: "30px" }} fontWeight={700}>
-            Compare players
-          </Heading>
-          <Text mt={1} color="gray.400" fontSize="15px" display={{ base: "none", md: "block" }}>
-            {seasonLabel(undefined, true)} season averages and NBA 2K ratings, side by side.
-          </Text>
-        </Box>
-        <Flex gap={3} align="center">
+    <div className="flex flex-col gap-4 md:gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-[22px] leading-[1.33] font-bold md:text-[30px] md:leading-[1.2]">Compare players</h1>
+          <p className="mt-1 hidden text-[15px] text-gray-400 md:block">{seasonLabel(undefined, true)} season averages and NBA 2K ratings, side by side.</p>
+        </div>
+        <div className="flex items-center gap-3">
           <CompareSwitch active="players" />
           {(left || right) && (
-            <Button
-              size={{ base: "sm", md: "md" }}
-              onClick={() => setPair(right, left)}
-              bg="#26272c"
-              border="1px solid #3a3b42"
-              color="white"
-              borderRadius="10px"
-              fontWeight={600}
-              _hover={{ bg: "#2f3037" }}
-            >
-              ⇄ Swap{" "}
-              <Box as="span" display={{ base: "none", md: "inline" }} ml={1}>
-                sides
-              </Box>
-            </Button>
+            <button type="button" onClick={() => setPair(right, left)} className={swapButton}>
+              ⇄ Swap <span className="ml-1 hidden md:inline">sides</span>
+            </button>
           )}
-        </Flex>
-      </Flex>
+        </div>
+      </div>
 
       <MatchupHeader left={left} right={right} players={players} onPick={(side, p) => (side === 0 ? setPair(p, right) : setPair(left, p))} />
 
       {!both ? (
-        <Box {...panel} px={{ base: 4, md: 6 }} py={5}>
-          <Text fontSize="15px" color="gray.300">
-            Pick two players to see their season averages and 2K ratings side by side.
-          </Text>
+        <div className={cn(panel, "px-4 py-5 md:px-6")}>
+          <p className="text-[15px] text-gray-300">Pick two players to see their season averages and 2K ratings side by side.</p>
           {popular.length > 0 && (
             <>
-              <Text mt={4} mb={2.5} fontSize="12px" fontWeight={700} color="gray.400" textTransform="uppercase" letterSpacing="0.06em">
+              <p className="mt-4 mb-2.5 text-[12px] font-bold tracking-[0.06em] text-gray-400 uppercase">
                 Popular matchups
-              </Text>
-              <Flex gap={2.5} wrap="wrap">
+              </p>
+              <div className="flex flex-wrap gap-2.5">
                 {popular.map(([a, b]) => (
-                  <Button
-                    key={a.playerID + b.playerID}
-                    onClick={() => setPair(a, b)}
-                    size="sm"
-                    bg="#1b1c20"
-                    border="1px solid #3a3b42"
-                    color="gray.100"
-                    borderRadius="999px"
-                    fontWeight={600}
-                    _hover={{ bg: "#2f3037" }}
-                  >
+                  <button type="button" key={a.playerID + b.playerID} onClick={() => setPair(a, b)} className={cn(pillButton, "text-gray-100")}>
                     {a.espnName.split(" ").slice(-1)[0]} vs {b.espnName.split(" ").slice(-1)[0]}
-                  </Button>
+                  </button>
                 ))}
-              </Flex>
+              </div>
             </>
           )}
-        </Box>
+        </div>
       ) : (
         <>
           {/* Phones: one section at a time */}
-          <HStack as="nav" aria-label="Compare view" spacing={6} borderBottom="1px solid #33343a" display={{ base: "flex", md: "none" }}>
+          <nav aria-label="Compare view" className="flex items-center gap-6 border-b border-line md:hidden">
             {(
               [
                 ["stats", "Season stats"],
                 ["ratings", "2K ratings"],
               ] as const
             ).map(([k, label]) => (
-              <Box
-                as="button"
-                key={k}
-                onClick={() => setView(k)}
-                aria-pressed={view === k}
-                pb={2.5}
-                mb="-1px"
-                fontSize="15px"
-                fontWeight={view === k ? 600 : 500}
-                color={view === k ? "white" : "gray.400"}
-                borderBottom="3px solid"
-                borderColor={view === k ? "#f8991d" : "transparent"}
-              >
+              <button type="button" key={k} onClick={() => setView(k)} aria-pressed={view === k} className={viewTab(view === k)}>
                 {label}
-              </Box>
+              </button>
             ))}
-          </HStack>
+          </nav>
 
-          <Grid templateColumns={{ base: "1fr", lg: "1fr 420px" }} gap={6} display={{ base: view === "stats" ? "grid" : "none", md: "grid" }}>
+          <div className={cn("grid-cols-1 gap-6 md:grid lg:grid-cols-[1fr_420px]", view === "stats" ? "grid" : "hidden")}>
             <SeasonAverages left={left} right={right} />
-            <Box display={{ base: "none", lg: "block" }}>
+            <div className="hidden lg:block">
               <RadarCard left={left} right={right} />
-            </Box>
-          </Grid>
-          <Box display={{ base: view === "ratings" ? "block" : "none", md: "block" }}>
+            </div>
+          </div>
+          <div className={cn("md:block", view === "ratings" ? "block" : "hidden")}>
             <RatingsCard left={left} right={right} />
-          </Box>
+          </div>
         </>
       )}
-    </Flex>
+    </div>
   );
 };
 

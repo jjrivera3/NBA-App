@@ -1,10 +1,20 @@
-import { SearchIcon } from "@chakra-ui/icons";
-import { Box, Flex, Image, Input, InputGroup, InputLeftElement, Text } from "@chakra-ui/react";
 import { useMemo, useState } from "react";
 import Player from "../../entities/Player";
 import { normalizeName } from "../../utils/normalizeName";
 import { headshot, playerAvatar } from "../../utils/players";
 import { fromTank01Abv } from "../../utils/teams";
+import { cn } from "@/lib/utils";
+import { Img } from "../ui/img";
+
+// Chakra's search icon, so the field looks as it did.
+const SearchIcon = () => (
+  <svg viewBox="0 0 24 24" className="inline-block size-4 shrink-0 align-middle leading-none text-gray-500" aria-hidden>
+    <path
+      fill="currentColor"
+      d="M23.384,21.619,16.855,15.09a9.284,9.284,0,1,0-1.768,1.768l6.529,6.529a1.266,1.266,0,0,0,1.768,0A1.251,1.251,0,0,0,23.384,21.619ZM2.75,9.5a6.75,6.75,0,1,1,6.75,6.75A6.758,6.758,0,0,1,2.75,9.5Z"
+    />
+  </svg>
+);
 
 interface Props {
   players: Player[];
@@ -30,12 +40,12 @@ const PlayerPicker = ({ players, onPick, autoFocus, placeholder = "Search a play
   };
 
   return (
-    <Box position="relative" w="100%">
-      <InputGroup>
-        <InputLeftElement pointerEvents="none">
-          <SearchIcon color="gray.500" />
-        </InputLeftElement>
-        <Input
+    <div className="relative w-full">
+      <div className="relative isolate flex w-full">
+        <div className="pointer-events-none absolute top-0 left-0 z-[2] flex size-10 items-center justify-center">
+          <SearchIcon />
+        </div>
+        <input
           value={text}
           autoFocus={autoFocus}
           onChange={(e) => {
@@ -49,58 +59,36 @@ const PlayerPicker = ({ players, onPick, autoFocus, placeholder = "Search a play
           }}
           placeholder={placeholder}
           aria-label="Search players"
-          bg="#1b1c20"
-          borderColor="#3a3b42"
-          borderRadius="10px"
-          _hover={{ borderColor: "#4a4b52" }}
-          _focusVisible={{ borderColor: "#f8991d", boxShadow: "0 0 0 1px #f8991d" }}
+          className="relative h-10 w-full min-w-0 appearance-none rounded-[10px] border border-line-strong bg-inset ps-10 pe-4 text-[16px] transition-colors outline-none hover:border-[#4a4b52] focus-visible:border-orange focus-visible:shadow-[0_0_0_1px_var(--color-orange)]"
         />
-      </InputGroup>
+      </div>
       {matches.length > 0 && (
-        <Box
-          position="absolute"
-          top="calc(100% + 6px)"
-          left={0}
-          right={0}
-          zIndex="dropdown"
-          bg="#232429"
-          border="1px solid #3a3b42"
-          borderRadius="10px"
-          boxShadow="0 16px 40px rgba(0,0,0,0.5)"
-          py={1}
+        <div
           role="listbox"
+          className="absolute top-[calc(100%+6px)] right-0 left-0 z-[1000] rounded-[10px] border border-line-strong bg-menu py-1 shadow-[0_16px_40px_rgba(0,0,0,0.5)]"
         >
           {matches.map((p, i) => (
-            <Flex
+            <div
               key={p.playerID}
               role="option"
               aria-selected={i === active}
-              align="center"
-              gap={3}
-              px={3}
-              py={2}
-              cursor="pointer"
-              bg={i === active ? "#2f3037" : "transparent"}
+              className={cn("flex cursor-pointer items-center gap-3 px-3 py-2", i === active ? "bg-raised-2" : "bg-transparent")}
               onMouseEnter={() => setActive(i)}
               onMouseDown={(e) => {
                 e.preventDefault(); // keep focus so the click lands
                 pick(p);
               }}
             >
-              <Box w="36px" h="27px" flex="none" borderRadius="6px" overflow="hidden" bg="#33343a">
-                <Image src={headshot(p)} fallbackSrc={playerAvatar} alt="" w="100%" h="100%" objectFit="cover" objectPosition="top" />
-              </Box>
-              <Text fontSize="14px" fontWeight={600} flex="1" noOfLines={1}>
-                {p.espnName || p.longName}
-              </Text>
-              <Text fontSize="12px" color="gray.400">
-                {fromTank01Abv(p.team)}
-              </Text>
-            </Flex>
+              <div className="h-[27px] w-9 flex-none overflow-hidden rounded-md bg-line">
+                <Img src={headshot(p)} fallback={playerAvatar} className="size-full object-cover object-top" />
+              </div>
+              <p className="line-clamp-1 flex-1 text-[14px] font-semibold text-ellipsis">{p.espnName || p.longName}</p>
+              <p className="text-[12px] text-gray-400">{fromTank01Abv(p.team)}</p>
+            </div>
           ))}
-        </Box>
+        </div>
       )}
-    </Box>
+    </div>
   );
 };
 

@@ -1,4 +1,3 @@
-import { Box, Flex, Grid, Image, Select, Text } from "@chakra-ui/react";
 import { Link } from "react-router-dom";
 import nbaTeams from "../../data/nbateams";
 import { SIDE_COLORS } from "../../utils/compare";
@@ -6,7 +5,10 @@ import { ratingTier } from "../../utils/ratingTier";
 import { TeamRating, TeamRow } from "../../utils/teamCompare";
 import { teamLogo } from "../../utils/teamLogo";
 import { nickname, ordinal, teamsByAbv } from "../../utils/teams";
-import { ORANGE, panel } from "../Home/panel";
+import { cn } from "@/lib/utils";
+import { panel } from "../ui/panel";
+import { Select } from "../ui/select";
+import { Tally, VsBadge } from "./MatchupHeader";
 
 export interface TeamSide {
   abv: string; // ours ("GSW")
@@ -22,14 +24,8 @@ const TeamSelect = ({ value, onPick, label }: { value?: string; onPick: (abv: st
     aria-label={label}
     value={value ?? ""}
     onChange={(e) => e.target.value && onPick(e.target.value)}
-    size="sm"
-    w={{ base: "100%", md: "190px" }}
-    bg="#1b1c20"
-    borderColor="#3a3b42"
-    borderRadius="999px"
-    fontWeight={600}
-    fontSize="13px"
-    sx={{ option: { bg: "#1b1c20" } }}
+    className="w-full md:w-[190px]"
+    selectClassName="rounded-full border-line-strong bg-inset text-[13px] leading-[normal] font-semibold [&>option]:bg-inset"
   >
     {!value && <option value="">Pick a team…</option>}
     {TEAMS.map((t) => (
@@ -43,29 +39,16 @@ const TeamSelect = ({ value, onPick, label }: { value?: string; onPick: (abv: st
 const Team2K = ({ rating, size }: { rating: number | null; size: "lg" | "sm" }) => {
   const [ink, bg] = rating ? ratingTier(rating) : ["#a3a3ab", "#33343a"];
   return (
-    <Box textAlign="center" flex="none" title="Average NBA 2K overall of the team's 8 best-rated players">
-      {size === "lg" && (
-        <Text fontSize="11px" fontWeight={600} color="gray.400" letterSpacing="0.06em">
-          TEAM 2K
-        </Text>
-      )}
-      <Text
-        fontSize={size === "lg" ? "34px" : "18px"}
-        fontWeight={700}
-        lineHeight={size === "lg" ? 1.3 : 1.5}
-        color={ink}
-        bg={bg}
-        borderRadius={size === "lg" ? "10px" : "8px"}
-        px={size === "lg" ? 3 : 2.5}
+    <div className="flex-none text-center" title="Average NBA 2K overall of the team's 8 best-rated players">
+      {size === "lg" && <p className="text-[11px] font-semibold tracking-[0.06em] text-gray-400">TEAM 2K</p>}
+      <p
+        className={cn("font-bold", size === "lg" ? "rounded-[10px] px-3 text-[34px] leading-[1.3]" : "rounded-lg px-2.5 text-[18px] leading-normal")}
+        style={{ color: ink, background: bg }}
       >
         {rating?.toFixed(1) ?? "—"}
-      </Text>
-      {size === "lg" && (
-        <Text fontSize="11px" color="gray.500" mt={1}>
-          top 8 avg
-        </Text>
-      )}
-    </Box>
+      </p>
+      {size === "lg" && <p className="mt-1 text-[11px] text-gray-500">top 8 avg</p>}
+    </div>
   );
 };
 
@@ -74,12 +57,12 @@ const Side = ({ team, side, onPick }: { team: TeamSide | null; side: 0 | 1; onPi
   const label = right ? "Team 2" : "Team 1";
   if (!team) {
     return (
-      <Flex direction="column" justify="center" gap={3} px={{ base: 3, md: 7 }} py={{ base: 4, md: 7 }} minH={{ md: "150px" }}>
-        <Text fontSize="13px" fontWeight={600} color={SIDE_COLORS[side]}>
+      <div className="flex flex-col justify-center gap-3 px-3 py-4 md:min-h-[150px] md:px-7 md:py-7">
+        <p className="text-[13px] font-semibold" style={{ color: SIDE_COLORS[side] }}>
           {label}
-        </Text>
+        </p>
         <TeamSelect onPick={onPick} label={label} />
-      </Flex>
+      </div>
     );
   }
   const info = teamsByAbv.get(team.abv);
@@ -91,68 +74,39 @@ const Side = ({ team, side, onPick }: { team: TeamSide | null; side: 0 | 1; onPi
   return (
     <>
       {/* Desktop */}
-      <Flex
-        display={{ base: "none", md: "flex" }}
-        direction={right ? "row-reverse" : "row"}
-        align="center"
-        h="100%"
-        gap={{ md: 3, xl: 5 }}
-        px={{ md: 5, xl: 7 }}
-        py={6}
-        textAlign={right ? "right" : "left"}
-        bg={`linear-gradient(${right ? 260 : 100}deg, ${color}55 0%, #26272c 85%)`}
+      <div
+        className={cn("hidden h-full items-center py-6 md:flex md:gap-3 md:px-5 xl:gap-5 xl:px-7", right ? "flex-row-reverse text-right" : "flex-row text-left")}
+        style={{ background: `linear-gradient(${right ? 260 : 100}deg, ${color}55 0%, #26272c 85%)` }}
       >
-        <Image src={teamLogo(team.abv, 200)} alt="" boxSize={{ md: "72px", xl: "96px" }} objectFit="contain" flex="none" />
-        <Box flex="1" minW={0}>
-          <Text fontSize="14px" color="gray.300">
-            {team.row.teamCity}
-          </Text>
-          <Text
-            as={Link}
-            to={to}
-            display="block"
-            fontSize={{ md: "24px", xl: "30px" }}
-            fontWeight={700}
-            lineHeight={1.15}
-            _hover={{ textDecoration: "underline" }}
-          >
+        <img src={teamLogo(team.abv, 200)} alt="" className="flex-none object-contain md:size-[72px] xl:size-24" />
+        <div className="min-w-0 flex-1">
+          <p className="text-[14px] text-gray-300">{team.row.teamCity}</p>
+          <Link to={to} className="block leading-[1.15] font-bold hover:underline md:text-[24px] xl:text-[30px]">
             {info ? nickname(info.name) : team.row.teamName}
-          </Text>
-          <Text fontSize="14px" color="gray.400" mt={0.5}>
-            {[record, seed].filter(Boolean).join(" · ")}
-          </Text>
-          <Box mt={3} ml={right ? "auto" : 0} w="fit-content">
+          </Link>
+          <p className="mt-0.5 text-[14px] text-gray-400">{[record, seed].filter(Boolean).join(" · ")}</p>
+          <div className={cn("mt-3 w-fit", right ? "ml-auto" : "ml-0")}>
             <TeamSelect value={team.abv} onPick={onPick} label={`Change ${label.toLowerCase()}`} />
-          </Box>
-        </Box>
+          </div>
+        </div>
         <Team2K rating={team.rating.overall} size="lg" />
-      </Flex>
+      </div>
 
       {/* Phone */}
-      <Flex
-        display={{ base: "flex", md: "none" }}
-        direction="column"
-        align="center"
-        textAlign="center"
-        h="100%"
-        px={3}
-        pt={3.5}
-        pb={3}
-        gap={1}
-        bg={`linear-gradient(180deg, ${color}77 0%, #26272c 70%)`}
+      <div
+        className="flex h-full flex-col items-center gap-1 px-3 pt-3.5 pb-3 text-center md:hidden"
+        style={{ background: `linear-gradient(180deg, ${color}77 0%, #26272c 70%)` }}
       >
-        <Image src={teamLogo(team.abv, 200)} alt="" boxSize="64px" objectFit="contain" />
-        <Text as={Link} to={to} fontSize="15px" fontWeight={700} noOfLines={2}>
+        <img src={teamLogo(team.abv, 200)} alt="" className="size-16 object-contain" />
+        <Link to={to} className="line-clamp-2 text-[15px] font-bold text-ellipsis">
           {info?.name ?? team.row.teamName}
-        </Text>
-        <Text fontSize="12px" color="gray.400">
-          {[record, seed].filter(Boolean).join(" · ")}
-        </Text>
+        </Link>
+        <p className="text-[12px] text-gray-400">{[record, seed].filter(Boolean).join(" · ")}</p>
         <Team2K rating={team.rating.overall} size="sm" />
-        <Box mt={1} w="100%">
+        <div className="mt-1 w-full">
           <TeamSelect value={team.abv} onPick={onPick} label={`Change ${label.toLowerCase()}`} />
-        </Box>
-      </Flex>
+        </div>
+      </div>
     </>
   );
 };
@@ -168,61 +122,28 @@ interface Props {
 
 /** Both teams facing each other, with when they meet and who leads in between. */
 const TeamMatchupHeader = ({ left, right, onPick, next, tally }: Props) => (
-  <Grid {...panel} borderRadius="14px" templateColumns={{ base: "1fr 1fr", md: "1fr 210px 1fr" }} sx={{ "& > *": { minW: 0 } }}>
-    <Box borderLeftRadius="14px" overflow="hidden" h="100%">
+  <div className={cn(panel, "grid grid-cols-2 rounded-[14px] *:min-w-0 md:grid-cols-[1fr_210px_1fr]")}>
+    <div className="h-full overflow-hidden rounded-l-[14px]">
       <Side team={left} side={0} onPick={(abv) => onPick(0, abv)} />
-    </Box>
-    <Flex
-      display={{ base: "none", md: "flex" }}
-      direction="column"
-      align="center"
-      justify="center"
-      gap={2}
-      borderX="1px solid #33343a"
-      p={4}
-      textAlign="center"
-    >
-      {next ? (
-        <Text fontSize="11px" fontWeight={700} color={ORANGE} letterSpacing="0.06em" textTransform="uppercase">
-          {next}
-        </Text>
-      ) : (
-        <Flex boxSize="52px" borderRadius="50%" bg="#1b1c20" border="1px solid #3a3b42" align="center" justify="center" fontWeight={700} color={ORANGE}>
-          VS
-        </Flex>
-      )}
+    </div>
+    <div className="hidden flex-col items-center justify-center gap-2 border-x border-line p-4 text-center md:flex">
+      {next ? <p className="text-[11px] font-bold tracking-[0.06em] text-orange uppercase">{next}</p> : <VsBadge />}
       {tally && (
         <>
-          <Text fontSize="11px" color="gray.400" textTransform="uppercase" letterSpacing="0.06em" fontWeight={600} mt={1}>
-            Who leads
-          </Text>
-          <Grid templateColumns="36px 74px 36px" alignItems="center" rowGap={1}>
-            {(
-              [
-                ["stats", tally.stats],
-                ["2K groups", tally.groups],
-              ] as const
-            ).map(([label, [a, b]]) => (
-              <Box key={label} display="contents">
-                <Text fontSize="20px" fontWeight={700} color={SIDE_COLORS[0]}>
-                  {a}
-                </Text>
-                <Text fontSize="12px" color="gray.400">
-                  {label}
-                </Text>
-                <Text fontSize="20px" fontWeight={700} color={SIDE_COLORS[1]}>
-                  {b}
-                </Text>
-              </Box>
-            ))}
-          </Grid>
+          <p className="mt-1 text-[11px] font-semibold tracking-[0.06em] text-gray-400 uppercase">Who leads</p>
+          <Tally
+            rows={[
+              ["stats", tally.stats],
+              ["2K groups", tally.groups],
+            ]}
+          />
         </>
       )}
-    </Flex>
-    <Box borderRightRadius="14px" overflow="hidden" h="100%" borderLeft={{ base: "1px solid #33343a", md: "none" }}>
+    </div>
+    <div className="h-full overflow-hidden rounded-r-[14px] border-l border-line md:border-l-0">
       <Side team={right} side={1} onPick={(abv) => onPick(1, abv)} />
-    </Box>
-  </Grid>
+    </div>
+  </div>
 );
 
 export default TeamMatchupHeader;

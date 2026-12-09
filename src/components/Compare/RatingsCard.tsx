@@ -1,9 +1,10 @@
-import { Box, Flex, Heading, HStack, SimpleGrid, Text } from "@chakra-ui/react";
 import { useState } from "react";
 import Player from "../../entities/Player";
 import { GROUP_NAMES, RATING_GROUPS, groupAverage, sideColor } from "../../utils/compare";
 import { ratingTier } from "../../utils/ratingTier";
-import { panel } from "../Home/panel";
+import { cn } from "@/lib/utils";
+import { panel } from "../ui/panel";
+import { cardHeading } from "./buttons";
 import MirrorRow from "./MirrorRow";
 import SideValue from "./SideValue";
 
@@ -12,19 +13,9 @@ const TABS = ["Overview", ...GROUP_NAMES];
 const Badge = ({ v }: { v: number }) => {
   const [ink, bg] = ratingTier(v);
   return (
-    <Text
-      as="span"
-      display="inline-block"
-      w={{ base: "34px", md: "40px" }}
-      textAlign="center"
-      fontSize={{ base: "13px", md: "14px" }}
-      fontWeight={700}
-      color={ink}
-      bg={bg}
-      borderRadius="6px"
-    >
+    <span className="inline-block w-[34px] rounded-md text-center text-[13px] font-bold md:w-10 md:text-[14px]" style={{ color: ink, background: bg }}>
       {v}
-    </Text>
+    </span>
   );
 };
 
@@ -41,53 +32,34 @@ const RatingsCard = ({ left, right }: { left: Player; right: Player }) => {
         : RATING_GROUPS[tab].map(([k, label]) => [label, Number(a[k]) || 0, Number(b[k]) || 0]);
 
   return (
-    <Box {...panel} px={{ base: 3.5, md: 6 }} pt={{ base: 3, md: 4 }} pb={3}>
-      <Flex
-        align={{ base: "stretch", md: "flex-end" }}
-        justify="space-between"
-        direction={{ base: "column", md: "row" }}
-        borderBottom={{ md: "1px solid #33343a" }}
-        gap={{ base: 0, md: 4 }}
-      >
-        <Heading as="h2" fontSize="20px" fontWeight={700} mb={3} display={{ base: "none", md: "block" }}>
-          2K ratings
-        </Heading>
+    <div className={cn(panel, "px-3.5 pt-3 pb-3 md:px-6 md:pt-4")}>
+      <div className="flex flex-col items-stretch justify-between gap-0 md:flex-row md:items-end md:gap-4 md:border-b md:border-line">
+        <h2 className={cn(cardHeading, "mb-3 hidden md:block")}>2K ratings</h2>
         {/* Underline tabs on desktop, chips on phones */}
-        <HStack as="nav" aria-label="Rating group" spacing={{ base: 1.5, md: 6 }} overflowX="auto" pb={{ base: 2.5, md: 0 }}>
+        <nav aria-label="Rating group" className="flex items-center gap-1.5 overflow-x-auto pb-2.5 md:gap-6 md:pb-0">
           {TABS.map((t) => {
             const on = t === tab;
             return (
-              <Box
-                as="button"
+              <button
+                type="button"
                 key={t}
                 onClick={() => setTab(t)}
                 aria-pressed={on}
-                flex="none"
-                fontSize={{ base: "13px", md: "14px" }}
-                fontWeight={on ? 600 : 500}
-                px={{ base: 3, md: 0 }}
-                py={{ base: 1.5, md: 0 }}
-                pb={{ md: 3 }}
-                mb={{ md: "-1px" }}
-                borderRadius={{ base: "999px", md: 0 }}
-                bg={{ base: on ? "#f8991d" : "#1b1c20", md: "transparent" }}
-                color={{ base: on ? "#111" : "gray.300", md: on ? "white" : "gray.400" }}
-                borderBottom={{ md: "3px solid" }}
-                borderColor={{ md: on ? "#f8991d" : "transparent" }}
-                _hover={{ color: { md: "white" } }}
+                className={cn(
+                  "flex-none rounded-full px-3 pt-1.5 pb-0 text-[13px] md:-mb-px md:rounded-none md:border-b-[3px] md:bg-transparent md:px-0 md:py-0 md:pb-3 md:text-[14px] md:hover:text-white",
+                  on ? "bg-orange font-semibold text-[#111] md:border-orange md:text-white" : "bg-inset font-medium text-gray-300 md:border-transparent md:text-gray-400",
+                )}
               >
                 {t}
-              </Box>
+              </button>
             );
           })}
-        </HStack>
-      </Flex>
+        </nav>
+      </div>
       {rows.length === 0 ? (
-        <Text py={5} fontSize="14px" color="gray.400">
-          2K ratings aren't available for {!a ? left.espnName : right.espnName}.
-        </Text>
+        <p className="py-5 text-[14px] text-gray-400">2K ratings aren't available for {!a ? left.espnName : right.espnName}.</p>
       ) : (
-        <SimpleGrid columns={{ base: 1, lg: 2 }} columnGap={10}>
+        <div className="grid grid-cols-1 gap-x-10 lg:grid-cols-2">
           {rows.map(([label, l, r]) => (
             <MirrorRow
               key={label}
@@ -110,9 +82,9 @@ const RatingsCard = ({ left, right }: { left: Player; right: Player }) => {
               valueWidth={{ base: "38px", md: "88px" }}
             />
           ))}
-        </SimpleGrid>
+        </div>
       )}
-    </Box>
+    </div>
   );
 };
 

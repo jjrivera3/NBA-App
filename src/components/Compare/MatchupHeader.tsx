@@ -1,5 +1,4 @@
-import { Box, Button, Flex, Grid, Image, Text } from "@chakra-ui/react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Link } from "react-router-dom";
 import Player from "../../entities/Player";
 import { SIDE_COLORS, ageFrom, edges } from "../../utils/compare";
@@ -7,7 +6,10 @@ import { formatHeight, headshot, playerAvatar, playerPath } from "../../utils/pl
 import { ratingTier } from "../../utils/ratingTier";
 import { teamLogo } from "../../utils/teamLogo";
 import { fromTank01Abv, nickname, teamsByAbv } from "../../utils/teams";
-import { panel } from "../Home/panel";
+import { cn } from "@/lib/utils";
+import { Img } from "../ui/img";
+import { panel } from "../ui/panel";
+import { linkButton, pillButton } from "./buttons";
 import PlayerPicker from "./PlayerPicker";
 
 interface SideProps {
@@ -20,25 +22,16 @@ interface SideProps {
 const OverallBadge = ({ rating, size }: { rating?: number; size: "lg" | "sm" }) => {
   const [ink, bg] = rating ? ratingTier(rating) : ["#a3a3ab", "#33343a"];
   return (
-    <Box textAlign="center" flex="none">
-      {size === "lg" && (
-        <Text fontSize="11px" fontWeight={600} color="gray.400" letterSpacing="0.06em">
-          2K
-        </Text>
-      )}
-      <Text
-        fontSize={size === "lg" ? "34px" : "18px"}
-        fontWeight={700}
-        lineHeight={size === "lg" ? 1.3 : 1.5}
-        color={ink}
-        bg={bg}
-        borderRadius={size === "lg" ? "10px" : "8px"}
-        px={size === "lg" ? 3 : 2.5}
+    <div className="flex-none text-center">
+      {size === "lg" && <p className="text-[11px] font-semibold tracking-[0.06em] text-gray-400">2K</p>}
+      <p
+        className={cn("font-bold", size === "lg" ? "rounded-[10px] px-3 text-[34px] leading-[1.3]" : "rounded-lg px-2.5 text-[18px] leading-normal")}
+        style={{ color: ink, background: bg }}
         title="NBA 2K overall"
       >
         {rating ?? "—"}
-      </Text>
-    </Box>
+      </p>
+    </div>
   );
 };
 
@@ -54,10 +47,10 @@ const Side = ({ player, side, players, onPick }: SideProps) => {
 
   if (!player || changing) {
     return (
-      <Flex direction="column" justify="center" gap={3} px={{ base: 3, md: 7 }} py={{ base: 4, md: 7 }} minH={{ md: "170px" }}>
-        <Text fontSize="13px" fontWeight={600} color={SIDE_COLORS[side]}>
+      <div className="flex flex-col justify-center gap-3 px-3 py-4 md:min-h-[170px] md:px-7 md:py-7">
+        <p className="text-[13px] font-semibold" style={{ color: SIDE_COLORS[side] }}>
           {right ? "Player 2" : "Player 1"}
-        </Text>
+        </p>
         <PlayerPicker
           players={players}
           autoFocus={changing}
@@ -67,79 +60,74 @@ const Side = ({ player, side, players, onPick }: SideProps) => {
           }}
         />
         {changing && (
-          <Button size="xs" variant="link" color="gray.400" alignSelf="flex-start" onClick={() => setChanging(false)}>
+          <button type="button" className={cn(linkButton, "self-start text-gray-400")} onClick={() => setChanging(false)}>
             Cancel
-          </Button>
+          </button>
         )}
-      </Flex>
+      </div>
     );
   }
 
   return (
     <>
       {/* Desktop */}
-      <Flex
-        display={{ base: "none", md: "flex" }}
-        direction={right ? "row-reverse" : "row"}
-        align="flex-end"
-        h="100%"
-        gap={{ md: 3, xl: 5 }}
-        px={{ md: 5, xl: 7 }}
-        pt={6}
-        textAlign={right ? "right" : "left"}
-        bg={`linear-gradient(${right ? 260 : 100}deg, ${color}66 0%, #26272c 85%)`}
+      <div
+        className={cn(
+          "hidden h-full items-end pt-6 md:flex md:gap-3 md:px-5 xl:gap-5 xl:px-7",
+          right ? "flex-row-reverse text-right" : "flex-row text-left",
+        )}
+        style={{ background: `linear-gradient(${right ? 260 : 100}deg, ${color}66 0%, #26272c 85%)` }}
       >
-        <Image src={headshot(player)} fallbackSrc={playerAvatar} alt="" w={{ md: "130px", xl: "200px" }} h={{ md: "94px", xl: "145px" }} objectFit="cover" objectPosition="top" flex="none" />
-        <Box flex="1" pb={5} minW={0}>
-          <Flex align="center" gap={2} justify={right ? "flex-end" : "flex-start"} fontSize="14px" color="gray.300" direction={right ? "row-reverse" : "row"}>
-            {team && <Image src={teamLogo(team.info.abbrev)} alt="" boxSize="22px" />}
-            <Text>
+        <Img
+          src={headshot(player)}
+          fallback={playerAvatar}
+          className="flex-none object-cover object-top md:h-[94px] md:w-[130px] xl:h-[145px] xl:w-[200px]"
+        />
+        <div className="min-w-0 flex-1 pb-5">
+          <div className={cn("flex items-center gap-2 text-[14px] text-gray-300", right ? "flex-row-reverse justify-end" : "flex-row justify-start")}>
+            {team && <img src={teamLogo(team.info.abbrev)} alt="" className="size-[22px]" />}
+            <p>
               {team ? nickname(team.name) : player.team}
               {player.jerseyNum ? ` · #${player.jerseyNum}` : ""}
-            </Text>
-          </Flex>
-          <Text as={Link} to={playerPath(player)} display="block" fontSize={{ md: "22px", xl: longestWord(player.espnName) > 9 ? "24px" : "28px" }} fontWeight={700} lineHeight={1.15} sx={{ wordBreak: "normal", overflowWrap: "normal" }} mt={1} _hover={{ textDecoration: "underline" }}>
+            </p>
+          </div>
+          <Link
+            to={playerPath(player)}
+            className={cn(
+              "mt-1 block leading-[1.15] font-bold [overflow-wrap:normal] [word-break:normal] hover:underline md:text-[22px]",
+              longestWord(player.espnName) > 9 ? "xl:text-[24px]" : "xl:text-[28px]",
+            )}
+          >
             {player.espnName}
-          </Text>
-          <Text fontSize="14px" color="gray.400" mt={0.5}>
-            {[player.pos, formatHeight(player.height), age ? `Age ${age}` : ""].filter(Boolean).join(" · ")}
-          </Text>
-          <Button mt={3} size="sm" borderRadius="999px" bg="#1b1c20" border="1px solid #3a3b42" color="gray.200" fontWeight={600} _hover={{ bg: "#2f3037" }} onClick={() => setChanging(true)}>
+          </Link>
+          <p className="mt-0.5 text-[14px] text-gray-400">{[player.pos, formatHeight(player.height), age ? `Age ${age}` : ""].filter(Boolean).join(" · ")}</p>
+          <button type="button" className={cn(pillButton, "mt-3 text-gray-200")} onClick={() => setChanging(true)}>
             Change player
-          </Button>
-        </Box>
-        <Box pb={5}>
+          </button>
+        </div>
+        <div className="pb-5">
           <OverallBadge rating={player.rating?.overallAttribute} size="lg" />
-        </Box>
-      </Flex>
+        </div>
+      </div>
 
       {/* Phone */}
-      <Flex
-        display={{ base: "flex", md: "none" }}
-        direction="column"
-        align="center"
-        textAlign="center"
-        h="100%"
-        px={3}
-        pt={3.5}
-        pb={3}
-        bg={`linear-gradient(180deg, ${color}88 0%, #26272c 70%)`}
+      <div
+        className="flex h-full flex-col items-center px-3 pt-3.5 pb-3 text-center md:hidden"
+        style={{ background: `linear-gradient(180deg, ${color}88 0%, #26272c 70%)` }}
       >
-        <Image src={headshot(player)} fallbackSrc={playerAvatar} alt="" w="120px" h="87px" objectFit="cover" objectPosition="top" />
-        <Text fontSize="15px" fontWeight={700} mt={1.5} noOfLines={2}>
-          {player.espnName}
-        </Text>
-        <Flex align="center" gap={1.5} fontSize="12px" color="gray.400">
-          {team && <Image src={teamLogo(team.info.abbrev)} alt="" boxSize="16px" />}
+        <Img src={headshot(player)} fallback={playerAvatar} className="h-[87px] w-[120px] object-cover object-top" />
+        <p className="mt-1.5 line-clamp-2 text-[15px] font-bold text-ellipsis">{player.espnName}</p>
+        <div className="flex items-center gap-1.5 text-[12px] text-gray-400">
+          {team && <img src={teamLogo(team.info.abbrev)} alt="" className="size-4" />}
           {[player.pos, formatHeight(player.height)].filter(Boolean).join(" · ")}
-        </Flex>
-        <Flex align="center" gap={2} mt={2}>
+        </div>
+        <div className="mt-2 flex items-center gap-2">
           <OverallBadge rating={player.rating?.overallAttribute} size="sm" />
-          <Button size="xs" variant="link" color="gray.300" onClick={() => setChanging(true)}>
+          <button type="button" className={cn(linkButton, "text-gray-300")} onClick={() => setChanging(true)}>
             Change
-          </Button>
-        </Flex>
-      </Flex>
+          </button>
+        </div>
+      </div>
     </>
   );
 };
@@ -151,62 +139,53 @@ interface Props {
   onPick: (side: 0 | 1, p: Player) => void;
 }
 
+/** "Who leads": each side's count, per measure. */
+export const Tally = ({ rows }: { rows: [string, number[]][] }) => (
+  <div className="grid grid-cols-[36px_74px_36px] items-center gap-y-1 text-center">
+    {rows.map(([label, [a, b]]) => (
+      <Fragment key={label}>
+        <p className="text-[20px] font-bold" style={{ color: SIDE_COLORS[0] }}>
+          {a}
+        </p>
+        <p className="text-[12px] text-gray-400">{label}</p>
+        <p className="text-[20px] font-bold" style={{ color: SIDE_COLORS[1] }}>
+          {b}
+        </p>
+      </Fragment>
+    ))}
+  </div>
+);
+
+export const VsBadge = () => (
+  <div className="flex size-[52px] items-center justify-center rounded-full border border-line-strong bg-inset font-bold text-orange">VS</div>
+);
+
 /** Both players facing each other, with a tally of who leads in between. */
 const MatchupHeader = ({ left, right, players, onPick }: Props) => {
   const tally = left && right ? edges(left, right) : null;
   return (
-    <Grid
-      {...panel}
-      borderRadius="14px"
-      overflow="visible"
-      templateColumns={{ base: "1fr 1fr", md: "1fr 200px 1fr" }}
-      sx={{ "& > *": { minW: 0 } }}
-    >
-      <Box borderLeftRadius="14px" overflow={left ? "hidden" : "visible"} h="100%">
+    <div className={cn(panel, "grid grid-cols-2 overflow-visible rounded-[14px] *:min-w-0 md:grid-cols-[1fr_200px_1fr]")}>
+      <div className={cn("h-full rounded-l-[14px]", left ? "overflow-hidden" : "overflow-visible")}>
         <Side player={left} side={0} players={players} onPick={(p) => onPick(0, p)} />
-      </Box>
-      <Flex
-        display={{ base: "none", md: "flex" }}
-        direction="column"
-        align="center"
-        justify="center"
-        gap={2.5}
-        borderX="1px solid #33343a"
-        p={4}
-      >
-        <Flex boxSize="52px" borderRadius="50%" bg="#1b1c20" border="1px solid #3a3b42" align="center" justify="center" fontWeight={700} color="#f8991d">
-          VS
-        </Flex>
+      </div>
+      <div className="hidden flex-col items-center justify-center gap-2.5 border-x border-line p-4 md:flex">
+        <VsBadge />
         {tally && (
           <>
-            <Text fontSize="11px" color="gray.400" textTransform="uppercase" letterSpacing="0.06em" fontWeight={600}>
-              Who leads
-            </Text>
-            <Grid templateColumns="36px 74px 36px" alignItems="center" rowGap={1} textAlign="center">
-              {[
+            <p className="text-[11px] font-semibold tracking-[0.06em] text-gray-400 uppercase">Who leads</p>
+            <Tally
+              rows={[
                 ["stats", tally.stats],
                 ["2K ratings", tally.ratings],
-              ].map(([label, [a, b]]) => (
-                <Box key={label as string} display="contents">
-                  <Text fontSize="20px" fontWeight={700} color={SIDE_COLORS[0]}>
-                    {a}
-                  </Text>
-                  <Text fontSize="12px" color="gray.400">
-                    {label as string}
-                  </Text>
-                  <Text fontSize="20px" fontWeight={700} color={SIDE_COLORS[1]}>
-                    {b}
-                  </Text>
-                </Box>
-              ))}
-            </Grid>
+              ]}
+            />
           </>
         )}
-      </Flex>
-      <Box borderRightRadius="14px" overflow={right ? "hidden" : "visible"} h="100%" borderLeft={{ base: "1px solid #33343a", md: "none" }}>
+      </div>
+      <div className={cn("h-full rounded-r-[14px] border-l border-line md:border-l-0", right ? "overflow-hidden" : "overflow-visible")}>
         <Side player={right} side={1} players={players} onPick={(p) => onPick(1, p)} />
-      </Box>
-    </Grid>
+      </div>
+    </div>
   );
 };
 

@@ -1,29 +1,27 @@
-import { Box, Flex, Heading, Text } from "@chakra-ui/react";
+import { cn } from "@/lib/utils";
 import Player from "../../entities/Player";
 import { STAT_ROWS, leader, sideColor, statValue } from "../../utils/compare";
-import { panel } from "../Home/panel";
+import { panel } from "../ui/panel";
+import { cardHeading } from "./buttons";
 import MirrorRow from "./MirrorRow";
 import SideValue from "./SideValue";
 
 const Value = ({ v, lead }: { v: number | null; lead: boolean }) => (
-  <Text fontSize={{ base: "15px", md: "17px" }} fontWeight={lead ? 700 : 500} color="white">
-    {v === null ? "—" : v.toFixed(1)}
-  </Text>
+  <p className={cn("text-[15px] text-white md:text-[17px]", lead ? "font-bold" : "font-medium")}>{v === null ? "—" : v.toFixed(1)}</p>
 );
 
 /** Season averages as mirrored bars, with the leader's margin in a chip. */
 const SeasonAverages = ({ left, right }: { left: Player; right: Player }) => (
-  <Box {...panel} px={{ base: 3.5, md: 6 }} pt={{ base: 2, md: 4 }} pb={3} h="100%">
-    <Flex justify="space-between" align="baseline" display={{ base: "none", md: "flex" }} mb={1}>
-      <Heading as="h2" fontSize="20px" fontWeight={700}>
-        Season averages
-      </Heading>
-      <Text fontSize="13px" color="gray.400">
+  <div className={cn(panel, "h-full px-3.5 pt-2 pb-3 md:px-6 md:pt-4")}>
+    <div className="mb-1 hidden items-baseline justify-between md:flex">
+      <h2 className={cardHeading}>Season averages</h2>
+      <p className="text-[13px] text-gray-400">
         {left.stats?.gamesPlayed ?? 0} games · {right.stats?.gamesPlayed ?? 0} games
-      </Text>
-    </Flex>
+      </p>
+    </div>
     {STAT_ROWS.map((s) => {
-      const l = statValue(left, s.key), r = statValue(right, s.key);
+      const l = statValue(left, s.key),
+        r = statValue(right, s.key);
       const max = Math.max(l ?? 0, r ?? 0) || 1;
       const w = leader(l, r, s.lowerIsBetter);
       const diff = l !== null && r !== null ? Math.abs(l - r) : 0;
@@ -50,10 +48,8 @@ const SeasonAverages = ({ left, right }: { left: Player; right: Player }) => (
         />
       );
     })}
-    <Text mt={2} fontSize="12px" color="gray.500">
-      The green chip is how far ahead the leader is. For turnovers, fewer is better.
-    </Text>
-  </Box>
+    <p className="mt-2 text-[12px] text-gray-500">The green chip is how far ahead the leader is. For turnovers, fewer is better.</p>
+  </div>
 );
 
 export default SeasonAverages;
