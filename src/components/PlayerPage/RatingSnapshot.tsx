@@ -32,7 +32,7 @@ const RatingSnapshot = ({ rating, p2k, profile, onMore }: { rating: Ratings; p2k
   return (
     <div className={cn(panel, "px-3.5 py-3.5 md:px-5 md:py-[18px]")}>
       <div className="flex items-center gap-3.5">
-        <p style={{ color: ink, background: bg }} className="rounded-[10px] px-3.5 text-[30px] leading-[1.2] font-bold md:text-[40px]">
+        <p style={{ color: ink, background: bg }} className="rounded-[10px] px-3.5 text-[30px] leading-[1.2] font-medium md:text-[40px]">
           {overall}
         </p>
         <div>

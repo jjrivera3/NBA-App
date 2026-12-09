@@ -30,7 +30,7 @@ const StatStrip = ({ items, label }: { items: StripItem[]; label: string }) => (
         )}
       >
         <div className="text-[11px] font-bold tracking-[0.06em] text-gray-400 uppercase lg:text-[12px]">{it.k}</div>
-        <div className="text-[21px] leading-[1.25] font-bold lg:text-[28px]" style={{ color: it.ink ?? "white" }}>
+        <div className="text-[21px] leading-[1.25] font-light lg:text-[28px]" style={{ color: it.ink ?? "white" }}>
           {it.v}
         </div>
         <div className="overflow-hidden text-[11px] text-ellipsis whitespace-nowrap text-gray-400 lg:text-[13px]">{it.note || " "}</div>

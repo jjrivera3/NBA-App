@@ -56,7 +56,7 @@ const LeaderRows = ({ players, stat, count }: { players: Leader[]; stat: StatKey
                   {p.team}
                 </span>
               </span>
-              <span className={cn("flex-none font-bold", i ? "text-[16px] text-white" : "text-[20px] text-orange")}>
+              <span className={cn("flex-none", i ? "text-[16px] font-normal text-white" : "text-[20px] font-medium text-orange")}>
                 {p.stats?.[stat]}
               </span>
             </button>

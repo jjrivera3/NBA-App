@@ -25,7 +25,7 @@ const OverallBadge = ({ rating, size }: { rating?: number; size: "lg" | "sm" }) 
     <div className="flex-none text-center">
       {size === "lg" && <p className="text-[11px] font-semibold tracking-[0.06em] text-gray-400">2K</p>}
       <p
-        className={cn("font-bold", size === "lg" ? "rounded-[10px] px-3 text-[34px] leading-[1.3]" : "rounded-lg px-2.5 text-[18px] leading-normal")}
+        className={cn(size === "lg" ? "font-medium" : "font-bold", size === "lg" ? "rounded-[10px] px-3 text-[34px] leading-[1.3]" : "rounded-lg px-2.5 text-[18px] leading-normal")}
         style={{ color: ink, background: bg }}
         title="NBA 2K overall"
       >

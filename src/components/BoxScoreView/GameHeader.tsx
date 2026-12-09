@@ -31,7 +31,7 @@ const GameHeader = ({ away, home, game }: { away: Side; home: Side; game?: BoxSc
         className={cn(
           "ml-auto px-1 text-[30px] leading-none md:px-3 md:text-[52px]",
           right && "md:mr-auto md:ml-0",
-          lost(s, o) ? "font-medium text-gray-400" : "font-extrabold text-white",
+          lost(s, o) ? "font-light text-gray-400" : "font-medium text-white",
         )}
       >
         {s.score}

@@ -42,11 +42,11 @@ const TeamLeaders = ({ players }: { players: Player[] }) => {
               <div className="h-8 w-11 flex-none overflow-hidden rounded-md bg-inset xl:h-[35px] xl:w-12">
                 <Img src={headshot(player)} fallback={playerAvatar} className="size-full object-cover object-top" />
               </div>
-              <div className="hidden text-[26px] leading-none font-bold xl:block">{v}</div>
+              <div className="hidden text-[26px] leading-none font-light xl:block">{v}</div>
             </div>
             <div className="block min-w-0 xl:hidden">
               <div className="text-[11px] font-bold tracking-[0.06em] text-gray-400 uppercase">{label}</div>
-              <div className="text-[19px] leading-[1.15] font-bold">{v}</div>
+              <div className="text-[19px] leading-[1.15] font-light">{v}</div>
               <div className="overflow-hidden text-[12px] font-semibold text-ellipsis whitespace-nowrap">{player.espnName}</div>
             </div>
             <div className="hidden overflow-hidden text-[14px] font-semibold text-ellipsis whitespace-nowrap xl:block">{player.espnName}</div>

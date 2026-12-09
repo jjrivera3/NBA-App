@@ -57,7 +57,7 @@ const TeamRow = ({ team }: { team: HomeGameTeam }) => (
     <p className={cn("line-clamp-1 text-[16px] font-semibold", team.lost && "opacity-55")}>{team.name}</p>
     <p className="flex-none text-[13px] whitespace-nowrap text-gray-400">{team.record}</p>
     {team.score !== null && (
-      <p className={cn("ml-auto text-[20px] font-bold", team.lost && "opacity-55")}>{team.score}</p>
+      <p className={cn("ml-auto text-[20px]", team.lost ? "font-light opacity-55" : "font-medium")}>{team.score}</p>
     )}
   </div>
 );

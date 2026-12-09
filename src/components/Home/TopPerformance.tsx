@@ -42,7 +42,7 @@ const TopPerformance = () => {
             {away.abv} {away.score}, {home.abv} {home.score}
           </p>
         </div>
-        <p className="ml-auto flex-none text-[30px] leading-none font-bold">
+        <p className="ml-auto flex-none text-[30px] leading-none font-light">
           {best.pts}
           <span className="text-[13px] font-medium text-gray-400"> PTS</span>
         </p>

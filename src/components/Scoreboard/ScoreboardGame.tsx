@@ -96,7 +96,7 @@ const ScoreboardGame = ({ event }: { event: ScoreboardEvent }) => {
         <p
           className={cn(
             "text-right text-[20px] whitespace-nowrap md:text-[22px]",
-            won || phase === "live" ? "font-bold" : "font-medium",
+            won || phase === "live" ? "font-medium" : "font-light",
             lost ? "text-gray-400" : "text-white",
           )}
         >

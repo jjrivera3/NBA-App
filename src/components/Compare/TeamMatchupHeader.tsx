@@ -42,7 +42,7 @@ const Team2K = ({ rating, size }: { rating: number | null; size: "lg" | "sm" }) 
     <div className="flex-none text-center" title="Average NBA 2K overall of the team's 8 best-rated players">
       {size === "lg" && <p className="text-[11px] font-semibold tracking-[0.06em] text-gray-400">TEAM 2K</p>}
       <p
-        className={cn("font-bold", size === "lg" ? "rounded-[10px] px-3 text-[34px] leading-[1.3]" : "rounded-lg px-2.5 text-[18px] leading-normal")}
+        className={cn(size === "lg" ? "font-medium" : "font-bold", size === "lg" ? "rounded-[10px] px-3 text-[34px] leading-[1.3]" : "rounded-lg px-2.5 text-[18px] leading-normal")}
         style={{ color: ink, background: bg }}
       >
         {rating?.toFixed(1) ?? "—"}

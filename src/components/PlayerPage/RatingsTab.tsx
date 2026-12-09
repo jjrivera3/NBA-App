@@ -23,7 +23,7 @@ const Tiles = ({ profile }: { profile: RatingProfile }) => (
   <div className="grid grid-cols-2 gap-3 md:gap-3.5 lg:grid-cols-4">
     {[{ ...profile.overall, label: "Overall" }, ...profile.strengths.map((a) => ({ label: a.label, value: a.value, pct: a.pct }))].map((t) => (
       <div key={t.label} className={cn(panel, "px-3.5 py-3 md:px-[18px] md:py-3.5")}>
-        <p style={{ color: ratingColor(t.value) }} className="text-[30px] leading-[1.1] font-bold md:text-[40px]">
+        <p style={{ color: ratingColor(t.value) }} className="text-[30px] leading-[1.1] font-light md:text-[40px]">
           {t.value}
         </p>
         <p className="mt-1.5 text-[14px] font-bold">{t.label}</p>

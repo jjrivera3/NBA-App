@@ -25,7 +25,7 @@ const GameLeaders = ({ away, home }: { away: Side; home: Side }) => (
                   <img src={espnHeadshot(top.a.athlete.id)} alt="" className="size-full object-cover object-top" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[20px] leading-none font-bold">{top.v}</p>
+                  <p className="text-[20px] leading-none font-light">{top.v}</p>
                   <p className="line-clamp-1 text-ellipsis text-[12px] text-gray-300">{top.a.athlete.shortName}</p>
                 </div>
               </div>
