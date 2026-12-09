@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import APIClient from "../services/nba-api-client";
 import GameData from "../entities/GameData";
+import { gamePhase } from "../utils/games";
 import { scoreboardTopic, useLiveTopic } from "./useLiveTopic";
 
 interface TodaysGameParams {
@@ -10,31 +11,34 @@ interface TodaysGameParams {
   limit: string;
 }
 
-const useTodaysGame = (
-  params: TodaysGameParams,
-  options: {
-    refetchOnWindowFocus: boolean;
-    refetchInterval?: number | false;
-    staleTime?: number;
-  }
-) => {
+const LIVE_POLL_MS = 30_000;
+const IDLE_STALE_MS = 10 * 60 * 1000;
+
+const hasLiveGame = (data?: GameData) => !!data?.events?.some((e) => gamePhase(e.status.type) === "live");
+
+/**
+ * One day's scoreboard. Shared by the home page and the Scores page (same
+ * cache entry), so both always agree.
+ *
+ * - Live socket connected: the server pushes every change (and the latest
+ *   snapshot as soon as we subscribe), so no polling.
+ * - Socket down and a game is live: poll every 30s, and treat cached data as
+ *   stale, so coming back to the page refetches at once instead of showing
+ *   the score from when you left.
+ * - Nothing live: cache for 10 minutes.
+ */
+const useTodaysGame = (params: TodaysGameParams) => {
   const apiClient = new APIClient("/nbascoreboard");
   const queryKey = ["todaysGame", params];
 
-  // Server pushes scoreboard updates; only poll ourselves if the socket is down.
   const isLive = useLiveTopic(scoreboardTopic(params), queryKey);
 
   return useQuery<GameData>({
     queryKey,
-    queryFn: async () => {
-      const queryParams = { ...params };
-      const data = await apiClient.getAll<GameData>({ params: queryParams });
-
-      return data;
-    },
-    refetchOnWindowFocus: options.refetchOnWindowFocus,
-    refetchInterval: isLive ? false : options.refetchInterval,
-    staleTime: options.staleTime ?? 10 * 60 * 1000, // Adjust staleTime as needed
+    queryFn: () => apiClient.getAll<GameData>({ params: { ...params } }),
+    refetchOnWindowFocus: false,
+    refetchInterval: (query) => (!isLive && hasLiveGame(query.state.data) ? LIVE_POLL_MS : false),
+    staleTime: (query) => (!isLive && hasLiveGame(query.state.data) ? 0 : IDLE_STALE_MS),
   });
 };
 

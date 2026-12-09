@@ -24,7 +24,6 @@ const Scoreboard = () => {
       day: String(selected.getDate()).padStart(2, "0"),
       limit: "0",
     },
-    { refetchOnWindowFocus: false, refetchInterval: false, staleTime: 10 * 60 * 1000 }
   );
 
   const go = (d: Date) => navigate(`/scoreboard/${toUrlDate(d)}`, { replace: true });

@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import useTodaysGame from "./useTodaysGame";
 import useYesterdaysTodaysGame from "./useYesterdaysGame";
 import GameData, { ScoreboardCompetitor } from "../entities/GameData";
@@ -92,18 +91,8 @@ const useHomeGames = () => {
   const yesterday = new Date(today);
   yesterday.setDate(today.getDate() - 1);
 
-  // Poll every 30s only while a game is live (and only when the live socket
-  // is down: useTodaysGame turns polling off while the socket pushes updates).
-  const [hasLive, setHasLive] = useState(false);
-  const todayQuery = useTodaysGame(dateParams(today), {
-    refetchOnWindowFocus: false,
-    refetchInterval: hasLive ? 30_000 : false,
-    staleTime: hasLive ? 0 : 10 * 60 * 1000,
-  });
-  const todayEvents = todayQuery.data?.events;
-  useEffect(() => {
-    setHasLive(!!todayEvents?.some((e) => LIVE.includes(e.status.type.name)));
-  }, [todayEvents]);
+  // Live games refresh themselves (see useTodaysGame).
+  const todayQuery = useTodaysGame(dateParams(today));
   const yesterdayQuery = useYesterdaysTodaysGame(dateParams(yesterday), {
     refetchOnWindowFocus: false,
     staleTime: 5 * 60 * 1000,

@@ -23,7 +23,9 @@ const BoxScore = () => {
     staleTime: 10 * 60 * 1000,
   });
 
-  useEffect(() => window.scrollTo(0, 0), [gameId]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [gameId]);
 
   if (isLoading) return <BoxScoreSkeleton />;
   if (isError || !data)
