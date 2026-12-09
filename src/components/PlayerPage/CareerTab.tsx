@@ -1,93 +1,81 @@
-import { Box, Flex, Grid, Heading, Text } from "@chakra-ui/react";
+import { cn } from "@/lib/utils";
+import { panel } from "@/components/ui/panel";
 import { Stat } from "../../entities/Stats";
-import { ORANGE, panel } from "../Home/panel";
 import { careerRows } from "./careerRows";
 
-const COLS = { base: "64px repeat(7, 1fr)", md: "90px 70px repeat(8, 1fr)" };
-const cell = (v: string | number, extra = {}) => (
-  <Text textAlign="right" {...extra}>
-    {v}
-  </Text>
-);
+const COLS = "grid grid-cols-[64px_repeat(7,1fr)] px-3.5 md:grid-cols-[90px_70px_repeat(8,1fr)] md:px-2.5";
+const cell = (v: string | number, className?: string) => <p className={cn("text-right", className)}>{v}</p>;
 
 /** Every season's per-game line, the best one highlighted, and the career line. */
 const CareerTab = ({ stats }: { stats: Stat[] }) => {
   const { seasons, career, best } = careerRows(stats);
-  if (!seasons.length) return <Text color="gray.400">No career stats yet.</Text>;
+  if (!seasons.length) return <p className="text-gray-400">No career stats yet.</p>;
 
   const head = ["GP", "MIN", "PTS", "REB", "AST", "FG%", "3P%", "FT%"];
   return (
-    <Box {...panel} px={{ base: 0, md: "22px" }} pt={{ base: 2, md: "18px" }} pb={2}>
-      <Flex justify="space-between" align="baseline" mb={2} px={{ base: 3.5, md: 0 }} display={{ base: "none", md: "flex" }}>
-        <Heading as="h2" fontSize="20px" fontWeight={700}>
-          Career{" "}
-          <Text as="span" fontSize="15px" fontWeight={500} color="gray.400">
-            · per game, regular season
-          </Text>
-        </Heading>
-        <Text fontSize="13px" color="gray.400">
-          <Box as="span" display="inline-block" boxSize="10px" borderRadius="2px" bg="rgba(248,153,29,0.35)" mr={1.5} />
+    <div className={cn(panel, "px-0 pt-2 pb-2 md:px-[22px] md:pt-[18px]")}>
+      <div className="mb-2 hidden items-baseline justify-between md:flex">
+        <h2 className="text-[20px] leading-[1.2] font-bold">
+          Career <span className="text-[15px] font-medium text-gray-400">· per game, regular season</span>
+        </h2>
+        <p className="text-[13px] text-gray-400">
+          <span className="mr-1.5 inline-block size-2.5 rounded-[2px] bg-[rgba(248,153,29,0.35)]" />
           Best season
-        </Text>
-      </Flex>
-      <Box overflowX="auto">
-        <Box minW={{ base: "560px", md: 0 }}>
-          <Grid templateColumns={COLS} px={{ base: 3.5, md: 2.5 }} py={2.5} fontSize="12px" fontWeight={600} color="gray.400" borderBottom="1px solid #33343a">
+        </p>
+      </div>
+      <div className="overflow-x-auto">
+        <div className="min-w-[560px] md:min-w-0">
+          <div className={cn(COLS, "border-b border-line py-2.5 text-[12px] font-semibold text-gray-400")}>
             <span>SEASON</span>
-            <Box as="span" display={{ base: "none", md: "block" }}>TEAM</Box>
+            <span className="hidden md:block">TEAM</span>
             {head.map((h) => (
-              <Text key={h} textAlign="right" display={{ base: h === "MIN" ? "none" : "block", md: "block" }}>
+              <p key={h} className={cn("text-right", h === "MIN" && "hidden md:block")}>
                 {h}
-              </Text>
+              </p>
             ))}
-          </Grid>
+          </div>
           {seasons.map((s) => {
             const top = s === best;
             return (
-              <Grid
+              <div
                 key={s.season + s.team}
-                templateColumns={COLS}
-                px={{ base: 3.5, md: 2.5 }}
-                py={2}
-                fontSize={{ base: "13px", md: "14px" }}
-                borderBottom="1px solid #303137"
-                bg={top ? "rgba(248,153,29,0.14)" : "transparent"}
-                color={s.partial ? "gray.400" : "white"}
+                className={cn(
+                  COLS,
+                  "border-b border-[#303137] py-2 text-[13px] md:text-[14px]",
+                  top && "bg-[rgba(248,153,29,0.14)]",
+                  s.partial ? "text-gray-400" : "text-white",
+                )}
               >
-                <Text fontWeight={600} pl={s.partial ? 3 : 0}>
-                  {s.partial ? s.team : s.season}
-                </Text>
-                <Text display={{ base: "none", md: "block" }} color="gray.400">
-                  {s.team}
-                </Text>
+                <p className={cn("font-semibold", s.partial && "pl-3")}>{s.partial ? s.team : s.season}</p>
+                <p className="hidden text-gray-400 md:block">{s.team}</p>
                 {cell(s.gp)}
-                {cell(s.mins, { display: { base: "none", md: "block" } })}
-                {cell(s.pts.toFixed(1), { fontWeight: 700, color: top ? ORANGE : undefined })}
+                {cell(s.mins, "hidden md:block")}
+                {cell(s.pts.toFixed(1), cn("font-bold", top && "text-orange"))}
                 {cell(s.reb)}
                 {cell(s.ast)}
                 {cell(s.fg)}
                 {cell(s.tp)}
                 {cell(s.ft)}
-              </Grid>
+              </div>
             );
           })}
           {career && (
-            <Grid templateColumns={COLS} px={{ base: 3.5, md: 2.5 }} py={3} fontSize={{ base: "13px", md: "14px" }} fontWeight={700}>
+            <div className={cn(COLS, "py-3 text-[13px] font-bold md:text-[14px]")}>
               <span>Career</span>
-              <Box as="span" display={{ base: "none", md: "block" }} />
+              <span className="hidden md:block" />
               {cell(String(career.gamesPlayed))}
-              {cell(String(career.minutesPerGame), { display: { base: "none", md: "block" } })}
+              {cell(String(career.minutesPerGame), "hidden md:block")}
               {cell(String(career.pointsPerGame))}
               {cell(String(career.totalReboundsPerGame))}
               {cell(String(career.assistsPerGame))}
               {cell(String(career.fieldGoalPercentage))}
               {cell(String(career.threePointFieldGoalPercentage))}
               {cell(String(career.freeThrowPercentage))}
-            </Grid>
+            </div>
           )}
-        </Box>
-      </Box>
-    </Box>
+        </div>
+      </div>
+    </div>
   );
 };
 

@@ -1,7 +1,7 @@
-import { Box, Flex, Grid, Text } from "@chakra-ui/react";
+import { cn } from "@/lib/utils";
+import { panel } from "@/components/ui/panel";
 import Stats from "../../entities/Stats";
 import { seasonLabel } from "../../utils/season";
-import { ORANGE, panel } from "../Home/panel";
 import { pct1 } from "./playerData";
 
 /** This season's averages in one row (two on phones). */
@@ -16,33 +16,24 @@ const SeasonStrip = ({ stats }: { stats?: Stats }) => {
     ["FT%", pct1(stats?.ftp)],
     ["TS%", pct1(stats?.trueShootingPercentage)],
   ];
-  const label = (
-    <Flex justify="space-between" align="baseline" direction={{ base: "row", md: "column" }}>
-      <Text fontSize={{ base: "11px", md: "12px" }} fontWeight={700} color={ORANGE} textTransform="uppercase" letterSpacing="0.06em">
-        {seasonLabel()}
-      </Text>
-      <Text fontSize={{ base: "12px", md: "13px" }} color="gray.400">
-        {gp ? `${gp} game${gp === 1 ? "" : "s"} · ${stats?.mins} min` : "No games yet"}
-      </Text>
-    </Flex>
-  );
 
   return (
-    <Box {...panel} px={{ base: 3.5, md: "22px" }} py={{ base: 3, md: 4 }}>
-      <Grid templateColumns={{ base: "repeat(4, 1fr)", md: "170px repeat(7, 1fr)" }} alignItems="center" rowGap={2.5}>
-        <Box gridColumn={{ base: "1 / -1", md: "auto" }}>{label}</Box>
+    <div className={cn(panel, "px-3.5 py-3 md:px-[22px] md:py-4")}>
+      <div className="grid grid-cols-4 items-center gap-y-2.5 md:grid-cols-[170px_repeat(7,1fr)]">
+        <div className="col-span-full flex items-baseline justify-between md:col-auto md:flex-col">
+          <p className="text-[11px] font-bold tracking-[0.06em] text-orange uppercase md:text-[12px]">{seasonLabel()}</p>
+          <p className="text-[12px] text-gray-400 md:text-[13px]">
+            {gp ? `${gp} game${gp === 1 ? "" : "s"} · ${stats?.mins} min` : "No games yet"}
+          </p>
+        </div>
         {items.map(([k, v]) => (
-          <Box key={k} textAlign="center" borderLeft={{ base: "none", md: "1px solid #33343a" }}>
-            <Text fontSize={{ base: "21px", md: "28px" }} fontWeight={700} lineHeight={1.15}>
-              {gp ? v || "—" : "—"}
-            </Text>
-            <Text fontSize={{ base: "11px", md: "12px" }} fontWeight={600} color="gray.400">
-              {k}
-            </Text>
-          </Box>
+          <div key={k} className="text-center md:border-l md:border-line">
+            <p className="text-[21px] leading-[1.15] font-bold md:text-[28px]">{gp ? v || "—" : "—"}</p>
+            <p className="text-[11px] font-semibold text-gray-400 md:text-[12px]">{k}</p>
+          </div>
         ))}
-      </Grid>
-    </Box>
+      </div>
+    </div>
   );
 };
 

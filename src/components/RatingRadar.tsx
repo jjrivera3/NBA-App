@@ -1,6 +1,6 @@
-import { Box, Flex, IconButton, Text } from "@chakra-ui/react";
 import { KeyboardEvent, ReactNode, useState } from "react";
 import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
+import { cn } from "@/lib/utils";
 import { ORANGE } from "./Home/panel";
 
 export interface RadarSeries {
@@ -47,10 +47,12 @@ const RatingRadar = ({ axes, series, readout, min = 25, showValues = false }: Pr
   };
   const main = series.find((s) => !s.dashed) ?? series[0];
 
+  const arrow = "grid size-6 place-items-center rounded-md bg-raised-2 text-[12px] text-white/[0.92] hover:bg-white/[0.16]";
+
   return (
-    <Box onKeyDown={onKey}>
-      <Box position="relative" w="100%" maxW={`${W}px`} mx="auto" sx={{ aspectRatio: `${W} / ${H}` }}>
-        <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
+    <div onKeyDown={onKey}>
+      <div style={{ maxWidth: W, aspectRatio: `${W} / ${H}` }} className="relative mx-auto w-full">
+        <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" aria-hidden="true" className="absolute inset-0">
           {[1, 0.66, 0.33].map((f) => (
             <polygon key={f} points={polygon(() => f)} fill="none" stroke={f === 1 ? "#3a3b42" : "#33343a"} />
           ))}
@@ -91,47 +93,37 @@ const RatingRadar = ({ axes, series, readout, min = 25, showValues = false }: Pr
           const [x, y] = point(i, 1.27);
           const on = i === active;
           return (
-            <Box
-              as="button"
+            <button
               key={name}
               type="button"
               onClick={() => setActive(i)}
               onMouseEnter={() => setActive(i)}
               onFocus={() => setActive(i)}
               aria-pressed={on}
-              position="absolute"
-              left={`${(x / W) * 100}%`}
-              top={`${(y / H) * 100}%`}
-              transform="translate(-50%, -50%)"
-              px={1}
-              py={0.5}
-              borderRadius="6px"
-              lineHeight={1.25}
-              textAlign="center"
-              whiteSpace="nowrap"
-              fontSize="12px"
-              fontWeight={on ? 700 : 500}
-              color={on ? ORANGE : "gray.300"}
-              _focusVisible={{ outline: `2px solid ${ORANGE}` }}
+              style={{ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%` }}
+              className={cn(
+                "absolute -translate-x-1/2 -translate-y-1/2 rounded-md px-1 py-0.5 text-center text-[12px] leading-[1.25] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-orange",
+                on ? "font-bold text-orange" : "font-medium text-gray-300",
+              )}
             >
               {name}
-              {showValues && (
-                <Text as="span" display="block" fontSize="14px" fontWeight={700} color="white">
-                  {main.values[i]}
-                </Text>
-              )}
-            </Box>
+              {showValues && <span className="block text-[14px] font-bold text-white">{main.values[i]}</span>}
+            </button>
           );
         })}
-      </Box>
-      <Flex align="center" gap={2} bg="#1f2025" borderRadius="8px" px={2.5} py={2} mt={2} fontSize="13px">
-        <IconButton aria-label="Previous category" icon={<FaChevronLeft />} size="xs" bg="#2f3037" onClick={() => step(-1)} />
-        <Text flex="1" textAlign="center" aria-live="polite">
+      </div>
+      <div className="mt-2 flex items-center gap-2 rounded-lg bg-[#1f2025] px-2.5 py-2 text-[13px]">
+        <button type="button" aria-label="Previous category" className={arrow} onClick={() => step(-1)}>
+          <FaChevronLeft />
+        </button>
+        <p className="flex-1 text-center" aria-live="polite">
           {readout(active)}
-        </Text>
-        <IconButton aria-label="Next category" icon={<FaChevronRight />} size="xs" bg="#2f3037" onClick={() => step(1)} />
-      </Flex>
-    </Box>
+        </p>
+        <button type="button" aria-label="Next category" className={arrow} onClick={() => step(1)}>
+          <FaChevronRight />
+        </button>
+      </div>
+    </div>
   );
 };
 

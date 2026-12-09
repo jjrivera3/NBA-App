@@ -1,87 +1,86 @@
-import { Box, Flex, Grid, Skeleton } from "@chakra-ui/react";
-import { panel } from "../Home/panel";
+import { cn } from "@/lib/utils";
+import { panel } from "@/components/ui/panel";
+import { Skeleton } from "@/components/ui/skeleton";
 
-const light = { startColor: "#34353b", endColor: "#3f4047" } as const;
+const S = ({ className }: { className: string }) => <Skeleton light className={cn("rounded-[2px]", className)} />;
 
 /** The player page's shape (hero, season strip, tabs, overview) while it loads. */
 const PlayerSkeleton = () => (
-  <Flex direction="column" gap={{ base: 3.5, md: 5 }} aria-hidden="true">
+  <div className="flex flex-col gap-3.5 md:gap-5" aria-hidden="true">
     {/* Hero: headshot, name, rating, bio, next game */}
-    <Box
-      borderRadius="14px"
-      border="1px solid #2c2d33"
-      bg={{ base: "linear-gradient(160deg, #34353b 0%, #2a2b30 45%, #1b1c20 100%)", md: "linear-gradient(100deg, #34353b 0%, #2a2b30 40%, #1b1c20 100%)" }}
-      px={{ base: 4, md: 7 }}
-      pt={{ base: 3.5, md: 5 }}
-      pb={{ base: 4, md: 0 }}
+    <div
+      className={cn(
+        "rounded-[14px] border border-[#2c2d33] px-4 pt-3.5 pb-4 md:px-7 md:pt-5 md:pb-0",
+        "bg-[linear-gradient(160deg,#34353b_0%,#2a2b30_45%,#1b1c20_100%)] md:bg-[linear-gradient(100deg,#34353b_0%,#2a2b30_40%,#1b1c20_100%)]",
+      )}
     >
-      <Skeleton h="13px" w="120px" {...light} />
-      <Flex align="flex-end" gap={{ base: 3, md: 7 }} mt={{ base: 3, md: 2 }}>
-        <Skeleton w={{ base: "110px", md: "260px" }} h={{ base: "90px", md: "200px" }} borderRadius="12px 12px 0 0" flex="none" {...light} />
-        <Box flex="1" pb={{ base: 1, md: 6 }}>
-          <Skeleton h="14px" w="min(260px, 80%)" mb={3} {...light} />
-          <Skeleton h={{ base: "26px", md: "42px" }} w="min(340px, 90%)" mb={3} {...light} />
-          <Skeleton h="24px" w="64px" borderRadius="6px" {...light} />
-          <Flex gap={7} mt={5} display={{ base: "none", md: "flex" }}>
+      <S className="h-[13px] w-[120px]" />
+      <div className="mt-3 flex items-end gap-3 md:mt-2 md:gap-7">
+        <S className="h-[90px] w-[110px] flex-none rounded-t-xl md:h-[200px] md:w-[260px]" />
+        <div className="flex-1 pb-1 md:pb-6">
+          <S className="mb-3 h-3.5 w-[min(260px,80%)]" />
+          <S className="mb-3 h-[26px] w-[min(340px,90%)] md:h-[42px]" />
+          <S className="h-6 w-16 rounded-md" />
+          <div className="mt-5 hidden gap-7 md:flex">
             {[0, 1, 2, 3, 4].map((i) => (
-              <Box key={i}>
-                <Skeleton h="11px" w="46px" mb={2} {...light} />
-                <Skeleton h="15px" w="40px" {...light} />
-              </Box>
+              <div key={i}>
+                <S className="mb-2 h-[11px] w-[46px]" />
+                <S className="h-[15px] w-10" />
+              </div>
             ))}
-          </Flex>
-        </Box>
-        <Skeleton display={{ base: "none", lg: "block" }} alignSelf="center" w="230px" h="70px" borderRadius="12px" startColor="#2a2b30" endColor="#34353b" />
-      </Flex>
-    </Box>
+          </div>
+        </div>
+        <Skeleton className="hidden h-[70px] w-[230px] self-center rounded-xl lg:block" />
+      </div>
+    </div>
 
     {/* Season strip */}
-    <Grid {...panel} templateColumns={{ base: "repeat(4, 1fr)", md: "170px repeat(7, 1fr)" }} rowGap={3} px={{ base: 3.5, md: "22px" }} py={4}>
-      <Box display={{ base: "none", md: "block" }}>
-        <Skeleton h="12px" w="60px" mb={2} {...light} />
-        <Skeleton h="12px" w="100px" {...light} />
-      </Box>
+    <div className={cn(panel, "grid grid-cols-4 gap-y-3 px-3.5 py-4 md:grid-cols-[170px_repeat(7,1fr)] md:px-[22px]")}>
+      <div className="hidden md:block">
+        <S className="mb-2 h-3 w-[60px]" />
+        <S className="h-3 w-[100px]" />
+      </div>
       {Array.from({ length: 7 }, (_, i) => (
-        <Flex key={i} direction="column" align="center" gap={2}>
-          <Skeleton h="24px" w="44px" {...light} />
-          <Skeleton h="10px" w="26px" {...light} />
-        </Flex>
+        <div key={i} className="flex flex-col items-center gap-2">
+          <S className="h-6 w-11" />
+          <S className="h-2.5 w-[26px]" />
+        </div>
       ))}
-    </Grid>
+    </div>
 
     {/* Tabs */}
-    <Flex gap={7} pb={3} borderBottom="1px solid #2c2d33">
+    <div className="flex gap-7 border-b border-[#2c2d33] pb-3">
       {[70, 66, 50, 74].map((w, i) => (
-        <Skeleton key={i} h="15px" w={`${w}px`} />
+        <Skeleton key={i} style={{ width: w }} className="h-[15px] rounded-[2px]" />
       ))}
-    </Flex>
+    </div>
 
     {/* Overview: last five games, 2K card */}
-    <Grid templateColumns={{ base: "1fr", lg: "1fr 360px" }} gap={{ base: 3.5, md: 6 }} alignItems="start">
-      <Box {...panel} px={{ base: 3.5, md: "22px" }} py={4}>
-        <Skeleton h="20px" w="130px" mb={5} {...light} />
+    <div className="grid items-start gap-3.5 md:gap-6 lg:grid-cols-[1fr_360px]">
+      <div className={cn(panel, "px-3.5 py-4 md:px-[22px]")}>
+        <S className="mb-5 h-5 w-[130px]" />
         {[0, 1, 2, 3, 4].map((i) => (
-          <Flex key={i} align="center" gap={4} py={3} borderTop={i ? "1px solid #303137" : "0"}>
-            <Skeleton h="13px" w="70px" {...light} />
-            <Skeleton h="13px" w="90px" {...light} />
-            <Skeleton h="13px" flex="1" maxW="300px" ml="auto" {...light} />
-          </Flex>
+          <div key={i} className={cn("flex items-center gap-4 py-3", i > 0 && "border-t border-[#303137]")}>
+            <S className="h-[13px] w-[70px]" />
+            <S className="h-[13px] w-[90px]" />
+            <S className="ml-auto h-[13px] max-w-[300px] flex-1" />
+          </div>
         ))}
-      </Box>
-      <Box {...panel} px={5} py={4} display={{ base: "none", lg: "block" }}>
-        <Flex gap={3.5} align="center" mb={4}>
-          <Skeleton boxSize="56px" borderRadius="10px" {...light} />
-          <Box flex="1">
-            <Skeleton h="11px" w="70px" mb={2} {...light} />
-            <Skeleton h="13px" w="150px" {...light} />
-          </Box>
-        </Flex>
+      </div>
+      <div className={cn(panel, "hidden px-5 py-4 lg:block")}>
+        <div className="mb-4 flex items-center gap-3.5">
+          <S className="size-14 rounded-[10px]" />
+          <div className="flex-1">
+            <S className="mb-2 h-[11px] w-[70px]" />
+            <S className="h-[13px] w-[150px]" />
+          </div>
+        </div>
         {[0, 1, 2, 3, 4, 5].map((i) => (
-          <Skeleton key={i} h="8px" mt={4} {...light} />
+          <S key={i} className="mt-4 h-2" />
         ))}
-      </Box>
-    </Grid>
-  </Flex>
+      </div>
+    </div>
+  </div>
 );
 
 export default PlayerSkeleton;

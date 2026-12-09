@@ -1,34 +1,34 @@
-import { Box, Flex, Grid, Heading, Text } from "@chakra-ui/react";
 import { ReactNode } from "react";
+import { cn } from "@/lib/utils";
+import { panel } from "@/components/ui/panel";
 import Player2K from "../../entities/Player2K";
 import { RatingProfile } from "../../utils/ratingProfile";
 import { ordinal } from "../../utils/teams";
-import { ORANGE, panel } from "../Home/panel";
+import { ORANGE } from "../Home/panel";
 import RatingRadar from "../RatingRadar";
-import { GREEN, RED } from "../StatStrip";
+import { GREEN, RED } from "./playerData";
 
 const BLUE = "#6ea8ff";
 
 /** Bar color for a percentile. */
 const pctColor = (p: number) => (p >= 80 ? "#68d391" : p >= 50 ? "#4fd1c5" : p >= 25 ? "#ecc94b" : "#fc8181");
+const changeColor = (d: number | null) => (d ? (d > 0 ? GREEN : RED) : undefined);
 
 export const Card = ({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) => (
-  <Box as="section" {...panel} px={{ base: 3.5, md: "18px" }} py={{ base: 3.5, md: 4 }} minW={0}>
-    <Flex justify="space-between" align="baseline" gap={3} mb={3}>
-      <Heading as="h2" fontSize={{ base: "16px", md: "18px" }} fontWeight={700}>
-        {title}
-      </Heading>
+  <section className={cn(panel, "min-w-0 px-3.5 py-3.5 md:px-[18px] md:py-4")}>
+    <div className="mb-3 flex items-baseline justify-between gap-3">
+      <h2 className="text-[16px] leading-[1.33] font-bold md:text-[18px] md:leading-[1.2]">{title}</h2>
       {aside}
-    </Flex>
+    </div>
     {children}
-  </Box>
+  </section>
 );
 
 const Legend = ({ color, label, dashed }: { color: string; label: string; dashed?: boolean }) => (
-  <Flex align="center" gap={1.5}>
-    <Box w="14px" borderTop={`${dashed ? 2 : 3}px ${dashed ? "dashed" : "solid"} ${color}`} />
+  <div className="flex items-center gap-1.5">
+    <div style={{ borderTop: `${dashed ? 2 : 3}px ${dashed ? "dashed" : "solid"} ${color}` }} className="w-3.5" />
     {label}
-  </Flex>
+  </div>
 );
 
 /** His six category averages against the average player at his position. */
@@ -36,10 +36,10 @@ export const RadarCard = ({ profile, name }: { profile: RatingProfile; name: str
   <Card
     title="Category radar"
     aside={
-      <Flex gap={3} fontSize="12px" color="gray.400">
+      <div className="flex gap-3 text-[12px] text-gray-400">
         <Legend color={BLUE} label={name} />
         <Legend color={ORANGE} label={`${profile.peerLabel === "players" ? "League" : profile.peerLabel.replace(/s$/, "")} avg`} dashed />
-      </Flex>
+      </div>
     }
   >
     <RatingRadar
@@ -54,14 +54,11 @@ export const RadarCard = ({ profile, name }: { profile: RatingProfile; name: str
         const diff = g.value - g.average;
         return (
           <>
-            <Text as="strong" color={ORANGE}>
-              {g.name}
-            </Text>{" "}
-            {g.value} · avg {g.average}{" "}
-            <Text as="strong" color={diff >= 0 ? GREEN : RED}>
+            <strong className="text-orange">{g.name}</strong> {g.value} · avg {g.average}{" "}
+            <strong style={{ color: diff >= 0 ? GREEN : RED }}>
               ({diff > 0 ? "+" : ""}
               {diff})
-            </Text>{" "}
+            </strong>{" "}
             · {ordinal(g.pct)} pctl
           </>
         );
@@ -75,29 +72,29 @@ export const PercentileCard = ({ profile }: { profile: RatingProfile }) => (
   <Card
     title={`Percentile vs ${profile.peerLabel}`}
     aside={
-      <Text fontSize="12px" color="gray.400" whiteSpace="nowrap">
+      <p className="text-[12px] whitespace-nowrap text-gray-400">
         {profile.peerCount} {profile.peerName}
-      </Text>
+      </p>
     }
   >
-    <Flex direction="column" gap={3} mt={1}>
+    <div className="mt-1 flex flex-col gap-3">
       {[profile.overall, ...profile.groups].map((g) => (
-        <Grid key={g.name} templateColumns="92px 1fr 30px" alignItems="center" gap={2.5} fontSize="13px">
-          <Text color="gray.300">{g.name}</Text>
-          <Box position="relative" h="8px" bg="#1f2025" borderRadius="4px">
-            <Box h="100%" w={`${Math.max(g.pct, 2)}%`} bg={pctColor(g.pct)} borderRadius="4px" />
-            <Box position="absolute" left="50%" top="-3px" w="2px" h="14px" bg="gray.500" />
-          </Box>
-          <Text fontWeight={700} textAlign="right" color={pctColor(g.pct)}>
+        <div key={g.name} className="grid grid-cols-[92px_1fr_30px] items-center gap-2.5 text-[13px]">
+          <p className="text-gray-300">{g.name}</p>
+          <div className="relative h-2 rounded bg-[#1f2025]">
+            <div style={{ width: `${Math.max(g.pct, 2)}%`, background: pctColor(g.pct) }} className="h-full rounded" />
+            <div className="absolute -top-[3px] left-1/2 h-3.5 w-0.5 bg-gray-500" />
+          </div>
+          <p style={{ color: pctColor(g.pct) }} className="text-right font-bold">
             {g.pct}
-          </Text>
-        </Grid>
+          </p>
+        </div>
       ))}
-    </Flex>
-    <Text mt={3.5} fontSize="12px" color="gray.500">
-      <Box as="span" display="inline-block" w="2px" h="10px" bg="gray.500" verticalAlign="middle" mr={1.5} />
+    </div>
+    <p className="mt-3.5 text-[12px] text-gray-500">
+      <span className="mr-1.5 inline-block h-2.5 w-0.5 bg-gray-500 align-middle" />
       Median · 100 = best of the {profile.peerName}
-    </Text>
+    </p>
   </Card>
 );
 
@@ -119,13 +116,13 @@ export const SeasonCard = ({ p2k }: { p2k: Player2K }) => {
     <Card
       title={`${edition} season`}
       aside={
-        <Text fontSize="13px" fontWeight={600} color={change > 0 ? GREEN : change < 0 ? RED : "gray.400"}>
+        <p style={{ color: changeColor(change) }} className="text-[13px] font-semibold text-gray-400">
           {change ? `${change > 0 ? "+" : ""}${change} since launch` : "No change since launch"}
-        </Text>
+        </p>
       }
     >
-      <Box position="relative" h="120px" mx={2} mt={5}>
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
+      <div className="relative mx-2 mt-5 h-[120px]">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true" className="absolute inset-0">
           <line x1="0" x2="100" y1="100" y2="100" stroke="#33343a" vectorEffect="non-scaling-stroke" />
           <polyline
             points={moves.map((m, i) => `${x(i)},${y(m.overall)}`).join(" ")}
@@ -138,37 +135,37 @@ export const SeasonCard = ({ p2k }: { p2k: Player2K }) => {
         {moves.map((m, i) => {
           const last = i === moves.length - 1;
           return (
-            <Box key={m.label} position="absolute" left={`${x(i)}%`} top={`${y(m.overall)}%`}>
-              <Box boxSize="9px" borderRadius="full" bg={last ? ORANGE : "white"} transform="translate(-50%, -50%)" />
-              <Text position="absolute" bottom="10px" left="0" transform="translateX(-50%)" fontSize="13px" fontWeight={700} color={last ? ORANGE : "white"}>
+            <div key={m.label} style={{ left: `${x(i)}%`, top: `${y(m.overall)}%` }} className="absolute">
+              <div className={cn("size-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full", last ? "bg-orange" : "bg-white")} />
+              <p className={cn("absolute bottom-2.5 left-0 -translate-x-1/2 text-[13px] font-bold", last ? "text-orange" : "text-white")}>
                 {m.overall}
-              </Text>
-            </Box>
+              </p>
+            </div>
           );
         })}
-      </Box>
-      <Flex justify="space-between" mt={2} fontSize="11px" color="gray.500">
+      </div>
+      <div className="mt-2 flex justify-between text-[11px] text-gray-500">
         {moves.map((m) => (
-          <Text key={m.label}>{updateLabel(m.label)}</Text>
+          <p key={m.label}>{updateLabel(m.label)}</p>
         ))}
-      </Flex>
-      <Box mt={4}>
+      </div>
+      <div className="mt-4">
         {[...moves].reverse().map((m, i, list) => {
           const prev = list[i + 1];
           const d = prev ? m.overall - prev.overall : null;
           return (
-            <Flex key={m.label} justify="space-between" py={1.5} borderTop="1px solid #303137" fontSize="13px">
-              <Text color="gray.300">{updateLabel(m.label)}</Text>
-              <Text>
-                <Text as="strong">{m.overall}</Text>
-                <Text as="span" ml={2} fontSize="12px" color={d ? (d > 0 ? GREEN : RED) : "gray.500"}>
+            <div key={m.label} className="flex justify-between border-t border-[#303137] py-1.5 text-[13px]">
+              <p className="text-gray-300">{updateLabel(m.label)}</p>
+              <p>
+                <strong>{m.overall}</strong>
+                <span style={{ color: changeColor(d) }} className="ml-2 text-[12px] text-gray-500">
                   {d === null ? "launch rating" : d ? `${d > 0 ? "+" : ""}${d}` : "no change"}
-                </Text>
-              </Text>
-            </Flex>
+                </span>
+              </p>
+            </div>
           );
         })}
-      </Box>
+      </div>
     </Card>
   );
 };

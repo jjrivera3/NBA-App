@@ -1,6 +1,6 @@
-import { Box, Flex, Heading, Text } from "@chakra-ui/react";
+import { cn } from "@/lib/utils";
+import { panel } from "@/components/ui/panel";
 import { Stat } from "../../entities/Stats";
-import { ORANGE, panel } from "../Home/panel";
 import { careerRows } from "./careerRows";
 
 /** Points per game for every season; best in orange, this season in blue. */
@@ -11,47 +11,41 @@ const PpgBars = ({ stats }: { stats: Stat[] }) => {
   const last = full[full.length - 1];
 
   return (
-    <Box {...panel} px={{ base: 3.5, md: "22px" }} py={{ base: 3.5, md: "18px" }}>
-      <Flex justify="space-between" align="baseline" gap={3}>
-        <Heading as="h2" fontSize={{ base: "17px", md: "20px" }} fontWeight={700}>
-          Points per game<Box as="span" display={{ base: "none", md: "inline" }}> by season</Box>
-        </Heading>
+    <div className={cn(panel, "px-3.5 py-3.5 md:px-[22px] md:py-[18px]")}>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-[17px] leading-[1.33] font-bold md:text-[20px] md:leading-[1.2]">
+          Points per game<span className="hidden md:inline"> by season</span>
+        </h2>
         {career && (
-          <Text fontSize="13px" color="gray.400" whiteSpace="nowrap">
-            Career{" "}
-            <Text as="strong" color="white">
-              {String(career.pointsPerGame)}
-            </Text>
-            <Box as="span" display={{ base: "none", md: "inline" }}> · {String(career.gamesPlayed)} games</Box>
-          </Text>
+          <p className="text-[13px] whitespace-nowrap text-gray-400">
+            Career <strong className="text-white">{String(career.pointsPerGame)}</strong>
+            <span className="hidden md:inline"> · {String(career.gamesPlayed)} games</span>
+          </p>
         )}
-      </Flex>
-      <Flex align="flex-end" gap={{ base: "3px", md: "6px" }} h={{ base: "130px", md: "170px" }} mt={3.5} role="img" aria-label="Points per game by season">
+      </div>
+      <div className="mt-3.5 flex h-[130px] items-end gap-[3px] md:h-[170px] md:gap-[6px]" role="img" aria-label="Points per game by season">
         {full.map((s) => (
-          <Flex key={s.season} flex="1" direction="column" align="center" justify="flex-end" gap={1} h="100%" minW={0}>
-            <Text fontSize="11px" color="gray.300" display={{ base: "none", md: "block" }}>
-              {s.pts.toFixed(1)}
-            </Text>
-            <Box
-              w="100%"
-              h={`${(s.pts / max) * 78}%`}
-              minH="2px"
-              bg={s === best ? ORANGE : s === last ? "#6ea8ff" : "#4a4b52"}
-              borderRadius="4px 4px 0 0"
+          <div key={s.season} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
+            <p className="hidden text-[11px] text-gray-300 md:block">{s.pts.toFixed(1)}</p>
+            <div
+              style={{ height: `${(s.pts / max) * 78}%` }}
+              className={cn("min-h-[2px] w-full rounded-t", s === best ? "bg-orange" : s === last ? "bg-[#6ea8ff]" : "bg-[#4a4b52]")}
               title={`${s.season}: ${s.pts.toFixed(1)}`}
             />
-            <Text fontSize="10px" color="gray.400" display={{ base: "none", md: "block" }} whiteSpace="nowrap">
-              {s.season.slice(2)}
-            </Text>
-          </Flex>
+            <p className="hidden text-[10px] whitespace-nowrap text-gray-400 md:block">{s.season.slice(2)}</p>
+          </div>
         ))}
-      </Flex>
-      <Flex display={{ base: "flex", md: "none" }} justify="space-between" fontSize="11px" color="gray.400" mt={1}>
+      </div>
+      <div className="mt-1 flex justify-between text-[11px] text-gray-400 md:hidden">
         <span>{full[0].season}</span>
-        {best && <Text color={ORANGE}>Best {best.pts.toFixed(1)} ({best.season})</Text>}
+        {best && (
+          <p className="text-orange">
+            Best {best.pts.toFixed(1)} ({best.season})
+          </p>
+        )}
         <span>{last.season}</span>
-      </Flex>
-    </Box>
+      </div>
+    </div>
   );
 };
 

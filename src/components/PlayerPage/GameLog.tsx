@@ -1,91 +1,79 @@
-import { Box, Flex, Grid, Image, Text } from "@chakra-ui/react";
+import { cn } from "@/lib/utils";
 import { teamLogo } from "../../utils/teamLogo";
 import { fromTank01Abv } from "../../utils/teams";
-import { ORANGE } from "../Home/panel";
 import { GameRow } from "./playerData";
 
-const COLS = "110px 1fr 104px 46px 46px 46px 46px 64px 64px 48px";
+const COLS = "grid grid-cols-[110px_1fr_104px_46px_46px_46px_46px_64px_64px_48px] gap-x-1.5";
 const dateFmt = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric" });
 
-const resultColor = (r?: string) => (r === "W" ? "#68d391" : r === "L" ? "#fc8181" : "gray.400");
+const resultColor = (r?: string) => (r === "W" ? "text-[#68d391]" : r === "L" ? "text-red-300" : "text-gray-400");
+const ptsColor = (pts: number) => (pts >= 40 ? "text-orange" : "text-white");
 const opp = (g: GameRow) => `${g.home ? "vs" : "@"} ${fromTank01Abv(g.opponent)}`;
 
 /** Game-by-game lines: a table on desktop, compact rows on phones. */
 const GameLog = ({ rows }: { rows: GameRow[] }) => {
-  if (!rows.length) return <Text color="gray.400" py={3}>No games this season yet.</Text>;
+  if (!rows.length) return <p className="py-3 text-gray-400">No games this season yet.</p>;
   return (
     <>
       {/* Desktop */}
-      <Box display={{ base: "none", md: "block" }}>
-        <Grid templateColumns={COLS} gap="0 6px" px={1.5} py={2} fontSize="12px" fontWeight={600} color="gray.400" borderBottom="1px solid #33343a">
+      <div className="hidden md:block">
+        <div className={cn(COLS, "border-b border-line px-1.5 py-2 text-[12px] font-semibold text-gray-400")}>
           <span>DATE</span>
           <span>OPP</span>
           <span>RESULT</span>
           {["MIN", "PTS", "REB", "AST", "FG", "3PT", "+/-"].map((h) => (
-            <Text key={h} textAlign="right">
+            <p key={h} className="text-right">
               {h}
-            </Text>
+            </p>
           ))}
-        </Grid>
+        </div>
         {rows.map((g, i) => (
-          <Grid key={g.gameID} templateColumns={COLS} gap="0 6px" alignItems="center" px={1.5} py={2.5} fontSize="14px" borderTop={i ? "1px solid #303137" : "none"}>
-            <Text color="gray.300">{dateFmt.format(g.date)}</Text>
-            <Flex align="center" gap={2} fontWeight={600}>
-              <Image src={teamLogo(g.opponent)} alt="" boxSize="24px" />
+          <div key={g.gameID} className={cn(COLS, "items-center px-1.5 py-2.5 text-[14px]", i > 0 && "border-t border-[#303137]")}>
+            <p className="text-gray-300">{dateFmt.format(g.date)}</p>
+            <div className="flex items-center gap-2 font-semibold">
+              <img src={teamLogo(g.opponent)} alt="" className="size-6" />
               {opp(g)}
-            </Flex>
-            <Text>
-              <Text as="span" fontWeight={700} color={resultColor(g.result)}>
-                {g.result ?? ""}
-              </Text>{" "}
-              <Text as="span" fontSize="13px" color="gray.400">
-                {g.score ?? ""}
-              </Text>
-            </Text>
-            <Text textAlign="right" color="gray.300">{g.mins}</Text>
-            <Text textAlign="right" fontWeight={700} color={g.pts >= 40 ? ORANGE : "white"}>{g.pts}</Text>
-            <Text textAlign="right">{g.reb}</Text>
-            <Text textAlign="right">{g.ast}</Text>
-            <Text textAlign="right" color="gray.300">{g.fg}</Text>
-            <Text textAlign="right" color="gray.300">{g.tp}</Text>
-            <Text textAlign="right" color={g.plusMinus.startsWith("-") ? "#fc8181" : "gray.300"}>{g.plusMinus}</Text>
-          </Grid>
+            </div>
+            <p>
+              <span className={cn("font-bold", resultColor(g.result))}>{g.result ?? ""}</span>{" "}
+              <span className="text-[13px] text-gray-400">{g.score ?? ""}</span>
+            </p>
+            <p className="text-right text-gray-300">{g.mins}</p>
+            <p className={cn("text-right font-bold", ptsColor(g.pts))}>{g.pts}</p>
+            <p className="text-right">{g.reb}</p>
+            <p className="text-right">{g.ast}</p>
+            <p className="text-right text-gray-300">{g.fg}</p>
+            <p className="text-right text-gray-300">{g.tp}</p>
+            <p className={cn("text-right", g.plusMinus.startsWith("-") ? "text-red-300" : "text-gray-300")}>{g.plusMinus}</p>
+          </div>
         ))}
-      </Box>
+      </div>
 
       {/* Phone */}
-      <Box display={{ base: "block", md: "none" }}>
+      <div className="md:hidden">
         {rows.map((g, i) => (
-          <Grid key={g.gameID} templateColumns="28px 1fr auto" gap={2.5} alignItems="center" py={2.5} borderTop={i ? "1px solid #303137" : "none"}>
-            <Image src={teamLogo(g.opponent)} alt="" boxSize="26px" />
-            <Box minW={0}>
-              <Text fontSize="14px" fontWeight={600} noOfLines={1}>
-                {opp(g)}{" "}
-                <Text as="span" fontSize="12px" fontWeight={400} color="gray.400">
-                  {dateFmt.format(g.date)}
-                </Text>
-              </Text>
-              <Text fontSize="12px" color="gray.400" noOfLines={1}>
-                <Text as="span" fontWeight={700} color={resultColor(g.result)}>
-                  {g.result ?? ""}
-                </Text>{" "}
+          <div key={g.gameID} className={cn("grid grid-cols-[28px_1fr_auto] items-center gap-2.5 py-2.5", i > 0 && "border-t border-[#303137]")}>
+            <img src={teamLogo(g.opponent)} alt="" className="size-[26px]" />
+            <div className="min-w-0">
+              <p className="line-clamp-1 text-[14px] font-semibold">
+                {opp(g)} <span className="text-[12px] font-normal text-gray-400">{dateFmt.format(g.date)}</span>
+              </p>
+              <p className="line-clamp-1 text-[12px] text-gray-400">
+                <span className={cn("font-bold", resultColor(g.result))}>{g.result ?? ""}</span>{" "}
                 {[g.score, `${g.mins} min`, `${g.fg} FG`].filter(Boolean).join(" · ")}
-              </Text>
-            </Box>
-            <Box textAlign="right" fontSize="13px" color="gray.300">
-              <Text>
-                <Text as="span" fontSize="18px" fontWeight={700} color={g.pts >= 40 ? ORANGE : "white"}>
-                  {g.pts}
-                </Text>{" "}
-                pts
-              </Text>
-              <Text>
+              </p>
+            </div>
+            <div className="text-right text-[13px] text-gray-300">
+              <p>
+                <span className={cn("text-[18px] font-bold", ptsColor(g.pts))}>{g.pts}</span> pts
+              </p>
+              <p>
                 {g.reb} reb · {g.ast} ast
-              </Text>
-            </Box>
-          </Grid>
+              </p>
+            </div>
+          </div>
         ))}
-      </Box>
+      </div>
     </>
   );
 };

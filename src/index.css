@@ -62,6 +62,15 @@
       background-color: #33343a;
     }
   }
+  --animate-skeleton-light: skeleton-light 0.8s linear infinite alternate;
+  @keyframes skeleton-light {
+    from {
+      background-color: #34353b;
+    }
+    to {
+      background-color: #3f4047;
+    }
+  }
 }
 
 form {

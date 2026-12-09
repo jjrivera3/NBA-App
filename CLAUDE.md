@@ -29,14 +29,20 @@ Emotion and Framer Motion only leave the bundle once nothing uses them).
 - Theme colors, fonts and breakpoints are in `src/index.css` (`@theme`):
   `bg-page`, `bg-card`, `border-line`, `text-orange` etc. Breakpoints match the
   old Chakra ones (sm 480, md 860, lg 1200, xl 1400).
-- Shared pieces are in `src/components/ui/`: shadcn components (popover, sheet),
-  `Skeleton`, `Img` (with fallback), and `panel` (card classes). `cn()` is in
+- Shared pieces are in `src/components/ui/`: shadcn components (popover, sheet,
+  tooltip), `TabBar`/`TabPanel` (the orange-underline tabs; not Radix Tabs, which
+  shows the keyboard focus ring on mouse clicks), `Skeleton`, `Img` (with
+  fallback), and `panel` (card classes). `cn()` is in
   `src/lib/utils.ts`; import with `@/...`. ui.shadcn.com may be blocked from
   cloud sessions; shadcn components are plain files and can be written by hand.
 - Tailwind's reset (preflight) is off and utilities are unlayered while Chakra is
   still loaded (see the comment in `src/index.css`); switch to
   `@import "tailwindcss";` when Chakra is removed.
-- Done: navbar, footer, layout, search, team menu, home page.
+- Done: navbar, footer, layout, search, team menu, home page, player page
+  (`RatingRadar` too, which the compare pages share).
+- Matching Chakra exactly: `<Heading>` is line-height 1.33, and 1.2 from md up;
+  `<Text>` and plain buttons inherit 1.5; `variant="link"` buttons are
+  `leading-[normal]`.
 - Each migrated page should look the same as before: compare screenshots at
   phone, tablet and desktop widths.
 

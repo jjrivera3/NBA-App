@@ -1,7 +1,9 @@
-import { Box, Grid, Heading, Text } from "@chakra-ui/react";
+import { cn } from "@/lib/utils";
+import { panel } from "@/components/ui/panel";
 import Stats, { Stat } from "../../entities/Stats";
-import { panel } from "../Home/panel";
 import { pct1 } from "./playerData";
+
+const cols = "grid grid-cols-[1fr_76px_70px]";
 
 /** Made-attempted per game and efficiency, this season next to career. */
 const ShootingCard = ({ stats, career }: { stats?: Stats; career?: Stat & { effectiveFieldGoalPercentage?: string } }) => {
@@ -15,27 +17,21 @@ const ShootingCard = ({ stats, career }: { stats?: Stats; career?: Stat & { effe
     ["True shooting %", pct1(stats.trueShootingPercentage) || "—", "—"],
   ];
   return (
-    <Box {...panel} px={{ base: 3.5, md: 5 }} py={{ base: 3.5, md: "18px" }}>
-      <Heading as="h2" fontSize={{ base: "17px", md: "18px" }} fontWeight={700}>
-        Shooting
-      </Heading>
-      <Grid templateColumns="1fr 76px 70px" fontSize="12px" color="gray.400" mt={1} mb={1}>
+    <div className={cn(panel, "px-3.5 py-3.5 md:px-5 md:py-[18px]")}>
+      <h2 className="text-[17px] leading-[1.33] font-bold md:text-[18px] md:leading-[1.2]">Shooting</h2>
+      <div className={cn(cols, "my-1 text-[12px] text-gray-400")}>
         <span>Per game</span>
-        <Text textAlign="right">This season</Text>
-        <Text textAlign="right">Career</Text>
-      </Grid>
+        <p className="text-right">This season</p>
+        <p className="text-right">Career</p>
+      </div>
       {rows.map(([k, now, car]) => (
-        <Grid key={k} templateColumns="1fr 76px 70px" py={2} borderTop="1px solid #33343a" fontSize={{ base: "13px", md: "14px" }}>
-          <Text color="gray.300">{k}</Text>
-          <Text textAlign="right" fontWeight={700}>
-            {now}
-          </Text>
-          <Text textAlign="right" color="gray.400">
-            {car}
-          </Text>
-        </Grid>
+        <div key={k} className={cn(cols, "border-t border-line py-2 text-[13px] md:text-[14px]")}>
+          <p className="text-gray-300">{k}</p>
+          <p className="text-right font-bold">{now}</p>
+          <p className="text-right text-gray-400">{car}</p>
+        </div>
       ))}
-    </Box>
+    </div>
   );
 };
 

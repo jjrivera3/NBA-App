@@ -1,5 +1,6 @@
-import { Box, Flex, Grid, Heading, Image, Text } from "@chakra-ui/react";
+import { CSSProperties } from "react";
 import { Link } from "react-router-dom";
+import { cn } from "@/lib/utils";
 import Player from "../../entities/Player";
 import { UpcomingGame } from "../../hooks/useTeamSummary";
 import { forWhiteText } from "../../utils/color";
@@ -8,7 +9,6 @@ import { formatExp, formatHeight, headshot } from "../../utils/players";
 import { ratingTier } from "../../utils/ratingTier";
 import { teamLogo } from "../../utils/teamLogo";
 import { nickname, teamPath, teamsByAbv, fromTank01Abv } from "../../utils/teams";
-import { ORANGE } from "../Home/panel";
 import { positionName } from "./playerData";
 
 interface Props {
@@ -28,6 +28,9 @@ interface Injury {
   injReturnDate?: string;
 }
 
+const nextLabel = "font-bold tracking-[0.06em] text-orange uppercase";
+const nextBox = "items-center rounded-xl border border-white/[0.08] bg-[rgba(17,18,20,0.55)]";
+
 /** Team-color header: headshot, name, 2K rating, bio facts and the next game. */
 const PlayerHero = ({ player, rating, archetype, wingspan, next }: Props) => {
   const abv = fromTank01Abv(player.team);
@@ -37,6 +40,7 @@ const PlayerHero = ({ player, rating, archetype, wingspan, next }: Props) => {
   const age = ageFrom(player.bDay);
   const injury = player.injury as Injury | undefined;
   const nextTeam = next ? teamsByAbv.get(next.opponent) : undefined;
+  const [ink, inkBg] = rating ? ratingTier(rating) : [];
 
   const facts = [
     ["Age", age ? String(age) : ""],
@@ -48,153 +52,112 @@ const PlayerHero = ({ player, rating, archetype, wingspan, next }: Props) => {
   ].filter(([, v]) => v);
 
   return (
-    <Box
-      as="section"
-      borderRadius="14px"
-      border="1px solid #2c2d33"
-      overflow="hidden"
-      bg={{
-        base: `linear-gradient(160deg, ${color} 0%, ${color}cc 45%, #1b1c20 100%)`,
-        md: `linear-gradient(100deg, ${color} 0%, ${color}cc 40%, #1b1c20 100%)`,
-      }}
-      px={{ base: 4, md: 7 }}
-      pt={{ base: 3.5, md: 5 }}
+    <section
+      style={{ "--team": color, "--team-cc": `${color}cc` } as CSSProperties}
+      className={cn(
+        "overflow-hidden rounded-[14px] border border-[#2c2d33] px-4 pt-3.5 md:px-7 md:pt-5",
+        "bg-[linear-gradient(160deg,var(--team)_0%,var(--team-cc)_45%,#1b1c20_100%)]",
+        "md:bg-[linear-gradient(100deg,var(--team)_0%,var(--team-cc)_40%,#1b1c20_100%)]",
+      )}
     >
-      <Text as={Link} to={teamPath(abv)} fontSize={{ base: "13px", md: "14px" }} color="whiteAlpha.800" _hover={{ color: "white" }}>
+      <Link to={teamPath(abv)} className="text-[13px] text-white/80 hover:text-white md:text-[14px]">
         ‹ {team ? nickname(team.name) : abv} roster
-      </Text>
-      <Flex align="flex-end" gap={{ base: 3, md: 7 }} mt={{ base: 2, md: 1.5 }} wrap={{ base: "wrap", md: "nowrap" }}>
-        <Image
+      </Link>
+      <div className="mt-2 flex flex-wrap items-end gap-3 md:mt-1.5 md:flex-nowrap md:gap-7">
+        <img
           src={headshot(player)}
           alt={player.espnName}
-          w={{ base: "130px", md: "300px" }}
-          h={{ base: "95px", md: "219px" }}
-          objectFit="cover"
-          objectPosition="top"
-          flex="none"
+          className="h-[95px] w-[130px] flex-none object-cover object-top md:h-[219px] md:w-[300px]"
         />
-        <Box flex="1" minW={0} pb={{ base: 1, md: 6 }}>
-          <Flex align="center" gap={2} fontSize={{ base: "12px", md: "15px" }} color="whiteAlpha.800">
-            <Image src={teamLogo(abv)} alt="" boxSize={{ base: "18px", md: "26px" }} />
-            <Text noOfLines={1}>
-              <Box as="span" display={{ base: "none", md: "inline" }}>{team?.name ?? abv}</Box>
-              <Box as="span" display={{ base: "inline", md: "none" }}>{team ? nickname(team.name) : abv}</Box>
+        <div className="min-w-0 flex-1 pb-1 md:pb-6">
+          <div className="flex items-center gap-2 text-[12px] text-white/80 md:text-[15px]">
+            <img src={teamLogo(abv)} alt="" className="size-[18px] md:size-[26px]" />
+            <p className="line-clamp-1">
+              <span className="hidden md:inline">{team?.name ?? abv}</span>
+              <span className="md:hidden">{team ? nickname(team.name) : abv}</span>
               {player.jerseyNum ? ` · #${player.jerseyNum}` : ""}
               {player.pos ? (
                 <>
                   {" · "}
-                  <Box as="span" display={{ base: "none", md: "inline" }}>{positionName(player.pos)}</Box>
-                  <Box as="span" display={{ base: "inline", md: "none" }}>{player.pos}</Box>
+                  <span className="hidden md:inline">{positionName(player.pos)}</span>
+                  <span className="md:hidden">{player.pos}</span>
                 </>
               ) : null}
-            </Text>
-          </Flex>
-          <Heading as="h1" fontSize={{ base: "26px", md: "44px" }} fontWeight={700} lineHeight={1.05} mt={1} mb={{ base: 1.5, md: 2.5 }}>
-            {first}{" "}
-            <Text as="span" fontWeight={500} color="whiteAlpha.900">
-              {rest.join(" ")}
-            </Text>
-          </Heading>
-          <Flex gap={2.5} wrap="wrap" align="center">
+            </p>
+          </div>
+          <h1 className="mt-1 mb-1.5 text-[26px] leading-[1.05] font-bold md:mb-2.5 md:text-[44px]">
+            {first} <span className="font-medium text-white/[0.92]">{rest.join(" ")}</span>
+          </h1>
+          <div className="flex flex-wrap items-center gap-2.5">
             {rating ? (
-              <Text as="span" fontSize={{ base: "13px", md: "14px" }} fontWeight={700} color={ratingTier(rating)[0]} bg={ratingTier(rating)[1]} borderRadius="6px" px={2.5} py={1}>
+              <span style={{ color: ink, background: inkBg }} className="rounded-md px-2.5 py-1 text-[13px] font-bold md:text-[14px]">
                 2K {rating}
-              </Text>
+              </span>
             ) : null}
             {archetype && (
-              <Text as="span" display={{ base: "none", md: "inline" }} fontSize="14px" fontWeight={600} color={ORANGE} bg="rgba(17,18,20,0.5)" borderRadius="6px" px={2.5} py={1}>
+              <span className="hidden rounded-md bg-[rgba(17,18,20,0.5)] px-2.5 py-1 text-[14px] font-semibold text-orange md:inline">
                 {archetype}
-              </Text>
+              </span>
             )}
             {injury?.designation && (
-              <Text as="span" fontSize={{ base: "12px", md: "13px" }} fontWeight={700} color="#ffb4b4" bg="rgba(229,62,62,0.22)" borderRadius="6px" px={2.5} py={1}>
+              <span className="rounded-md bg-[rgba(229,62,62,0.22)] px-2.5 py-1 text-[12px] font-bold text-[#ffb4b4] md:text-[13px]">
                 {injury.designation}
                 {injury.description ? ` · ${injury.description}` : ""}
-              </Text>
+              </span>
             )}
-          </Flex>
-          <Grid
-            display={{ base: "none", md: "flex" }}
-            gap={7}
-            mt={4}
-            fontSize="13px"
-            color="whiteAlpha.800"
-          >
+          </div>
+          <div className="mt-4 hidden gap-7 text-[13px] text-white/80 md:flex">
             {facts.map(([k, v]) => (
-              <Box key={k}>
+              <div key={k}>
                 {k}
-                <Text fontSize="16px" fontWeight={700} color="white">
-                  {v}
-                </Text>
-              </Box>
+                <p className="text-[16px] font-bold text-white">{v}</p>
+              </div>
             ))}
-          </Grid>
-        </Box>
+          </div>
+        </div>
         {next && nextTeam && (
-          <Flex
-            display={{ base: "none", md: "flex" }}
-            alignSelf="center"
-            align="center"
-            gap={3.5}
-            bg="rgba(17,18,20,0.55)"
-            border="1px solid"
-            borderColor="whiteAlpha.200"
-            borderRadius="12px"
-            px={4}
-            py={3}
-            flex="none"
-          >
-            <Box>
-              <Text fontSize="12px" fontWeight={700} color={ORANGE} textTransform="uppercase" letterSpacing="0.06em">
-                Next game
-              </Text>
-              <Text fontSize="15px" fontWeight={600}>
+          <div className={cn(nextBox, "hidden flex-none gap-3.5 self-center px-4 py-3 md:flex")}>
+            <div>
+              <p className={cn(nextLabel, "text-[12px]")}>Next game</p>
+              <p className="text-[15px] font-semibold">
                 {next.home ? "vs" : "@"} {nickname(nextTeam.name)}
-              </Text>
-              <Text fontSize="13px" color="gray.300">
+              </p>
+              <p className="text-[13px] text-gray-300">
                 {dateFmt.format(next.start)} · {timeFmt.format(next.start)}
-              </Text>
-            </Box>
-            <Image src={teamLogo(next.opponent)} alt="" boxSize="44px" />
-          </Flex>
+              </p>
+            </div>
+            <img src={teamLogo(next.opponent)} alt="" className="size-11" />
+          </div>
         )}
-      </Flex>
+      </div>
 
       {/* Phone: archetype, facts grid and next game under the name */}
-      <Box display={{ base: "block", md: "none" }} pb={4}>
-        {archetype && (
-          <Text mt={2.5} fontSize="13px" fontWeight={600} color={ORANGE}>
-            {archetype}
-          </Text>
-        )}
-        <Grid templateColumns="repeat(3, 1fr)" gap="10px 8px" mt={3} fontSize="12px" color="whiteAlpha.800">
+      <div className="pb-4 md:hidden">
+        {archetype && <p className="mt-2.5 text-[13px] font-semibold text-orange">{archetype}</p>}
+        <div className="mt-3 grid grid-cols-3 gap-x-2 gap-y-2.5 text-[12px] text-white/80">
           {facts.map(([k, v]) => (
-            <Box key={k} minW={0}>
+            <div key={k} className="min-w-0">
               {k}
-              <Text fontSize="15px" fontWeight={700} color="white" noOfLines={1}>
-                {v}
-              </Text>
-            </Box>
+              <p className="line-clamp-1 text-[15px] font-bold text-white">{v}</p>
+            </div>
           ))}
-        </Grid>
+        </div>
         {next && nextTeam && (
-          <Flex align="center" gap={3} mt={3.5} bg="rgba(17,18,20,0.55)" border="1px solid" borderColor="whiteAlpha.200" borderRadius="12px" px={3.5} py={2.5}>
-            <Box flex="1">
-              <Text fontSize="11px" fontWeight={700} color={ORANGE} textTransform="uppercase" letterSpacing="0.06em">
-                Next game
-              </Text>
-              <Text fontSize="14px" fontWeight={600}>
+          <div className={cn(nextBox, "mt-3.5 flex gap-3 px-3.5 py-2.5")}>
+            <div className="flex-1">
+              <p className={cn(nextLabel, "text-[11px]")}>Next game</p>
+              <p className="text-[14px] font-semibold">
                 {next.home ? "vs" : "@"} {nickname(nextTeam.name)}{" "}
-                <Text as="span" fontSize="12px" color="gray.300" fontWeight={400}>
+                <span className="text-[12px] font-normal text-gray-300">
                   · {dateFmt.format(next.start)}, {timeFmt.format(next.start)}
-                </Text>
-              </Text>
-            </Box>
-            <Image src={teamLogo(next.opponent)} alt="" boxSize="36px" />
-          </Flex>
+                </span>
+              </p>
+            </div>
+            <img src={teamLogo(next.opponent)} alt="" className="size-9" />
+          </div>
         )}
-      </Box>
-    </Box>
+      </div>
+    </section>
   );
 };
 

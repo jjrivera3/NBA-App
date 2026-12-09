@@ -1,12 +1,12 @@
-import { Box, Flex, Grid, Heading, SimpleGrid, Text, Tooltip } from "@chakra-ui/react";
+import { cn } from "@/lib/utils";
+import { panel } from "@/components/ui/panel";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import Player2K from "../../entities/Player2K";
 import Ratings from "../../entities/Ratings";
 import { RATING_GROUPS } from "../../utils/compare";
 import { AttributeRank, RatingProfile } from "../../utils/ratingProfile";
 import { ordinal } from "../../utils/teams";
-import { ORANGE, panel } from "../Home/panel";
-import { GREEN, RED } from "../StatStrip";
-import { badgeRank, BADGE_TIERS, ratingColor } from "./playerData";
+import { badgeRank, BADGE_TIERS, GREEN, RED, ratingColor } from "./playerData";
 import { Card, PercentileCard, RadarCard, SeasonCard } from "./RatingCharts";
 
 interface Props {
@@ -16,51 +16,45 @@ interface Props {
   profile: RatingProfile;
 }
 
-const label = { fontSize: "12px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em" } as const;
+const label = "text-[12px] font-bold tracking-[0.06em] uppercase";
 
 /** Overall, then his three best attributes, each with its percentile. */
 const Tiles = ({ profile }: { profile: RatingProfile }) => (
-  <SimpleGrid columns={{ base: 2, lg: 4 }} spacing={{ base: 3, md: "14px" }}>
+  <div className="grid grid-cols-2 gap-3 md:gap-3.5 lg:grid-cols-4">
     {[{ ...profile.overall, label: "Overall" }, ...profile.strengths.map((a) => ({ label: a.label, value: a.value, pct: a.pct }))].map((t) => (
-      <Box key={t.label} {...panel} px={{ base: 3.5, md: "18px" }} py={{ base: 3, md: "14px" }}>
-        <Text fontSize={{ base: "30px", md: "40px" }} fontWeight={700} lineHeight={1.1} color={ratingColor(t.value)}>
+      <div key={t.label} className={cn(panel, "px-3.5 py-3 md:px-[18px] md:py-3.5")}>
+        <p style={{ color: ratingColor(t.value) }} className="text-[30px] leading-[1.1] font-bold md:text-[40px]">
           {t.value}
-        </Text>
-        <Text fontSize="14px" fontWeight={700} mt={1.5}>
-          {t.label}
-        </Text>
-        <Text fontSize="12px" color="gray.400">
+        </p>
+        <p className="mt-1.5 text-[14px] font-bold">{t.label}</p>
+        <p className="text-[12px] text-gray-400">
           {ordinal(t.pct)} percentile among {profile.peerLabel}
-        </Text>
-      </Box>
+        </p>
+      </div>
     ))}
-  </SimpleGrid>
+  </div>
 );
 
 const ScoutingList = ({ title, items, good, profile }: { title: string; items: AttributeRank[]; good: boolean; profile: RatingProfile }) => (
-  <Box>
-    <Text {...label} color={good ? GREEN : "#fc8181"} mb={1}>
-      {title}
-    </Text>
+  <div>
+    <p className={cn(label, "mb-1", good ? "text-[#68d391]" : "text-red-300")}>{title}</p>
     {items.map((a) => (
-      <Flex key={a.key} gap={2.5} align="baseline" py={1.5} borderTop="1px solid #303137" fontSize="14px">
-        <Text as="span" fontWeight={700} color={good ? GREEN : RED} w="10px" flex="none">
+      <div key={a.key} className="flex items-baseline gap-2.5 border-t border-[#303137] py-1.5 text-[14px]">
+        <span style={{ color: good ? GREEN : RED }} className="w-2.5 flex-none font-bold">
           {good ? "+" : "–"}
-        </Text>
-        <Text flex="1">
-          <Text as="strong">
+        </span>
+        <p className="flex-1">
+          <strong>
             {a.label} {a.value}
-          </Text>{" "}
-          <Text as="span" color="gray.400">
+          </strong>{" "}
+          <span className="text-gray-400">
             · {ordinal(a.pct)} percentile among {profile.peerLabel}
-          </Text>
-        </Text>
-        <Text display={{ base: "none", md: "block" }} fontSize="12px" color="gray.500" whiteSpace="nowrap">
-          median {a.median}
-        </Text>
-      </Flex>
+          </span>
+        </p>
+        <p className="hidden text-[12px] whitespace-nowrap text-gray-500 md:block">median {a.median}</p>
+      </div>
     ))}
-  </Box>
+  </div>
 );
 
 /** Three strengths and three weaknesses, by percentile among his position. */
@@ -68,16 +62,16 @@ const ScoutingReport = ({ profile }: { profile: RatingProfile }) => (
   <Card
     title="Scouting report"
     aside={
-      <Text fontSize="12px" color="gray.400" textAlign="right">
+      <p className="text-right text-[12px] text-gray-400">
         vs {profile.peerCount} {profile.peerName}
         {profile.peerLabel === "players" ? "" : " on NBA rosters"}
-      </Text>
+      </p>
     }
   >
-    <Grid templateColumns={{ base: "1fr", md: "1fr 1fr" }} gap={{ base: 3, md: 8 }}>
+    <div className="grid gap-3 md:grid-cols-2 md:gap-8">
       <ScoutingList title="Strengths" items={profile.strengths} good profile={profile} />
       <ScoutingList title="Weaknesses" items={profile.weaknesses} good={false} profile={profile} />
-    </Grid>
+    </div>
   </Card>
 );
 
@@ -91,76 +85,67 @@ const BadgeTiers = ({ p2k }: { p2k: Player2K }) => {
 
   return (
     <Card title={`Badges · ${p2k.badges.length}`}>
-      <Flex direction="column" gap={3}>
+      <div className="flex flex-col gap-3">
         {tiers.map((t) => (
-          <Flex key={t.tier} gap={3} align="flex-start" direction={{ base: "column", md: "row" }}>
-            <Text {...label} flex="none" w={{ base: "auto", md: "150px" }} whiteSpace="nowrap" textAlign="center" color={t.color} bg={`${t.color}2e`} borderRadius="full" px={3} py={1.5}>
+          <div key={t.tier} className="flex flex-col items-start gap-3 md:flex-row">
+            <p
+              style={{ color: t.color, background: `${t.color}2e` }}
+              className={cn(label, "flex-none rounded-full px-3 py-1.5 text-center whitespace-nowrap md:w-[150px]")}
+            >
               {t.tier} · {t.badges.length}
-            </Text>
-            <Flex wrap="wrap" gap={1.5} flex="1">
+            </p>
+            <div className="flex flex-1 flex-wrap gap-1.5">
               {t.badges.map((b) => (
-                <Tooltip key={b.name} label={b.description} hasArrow openDelay={200} bg="#2f3037" color="white" maxW="280px">
-                  <Text
-                    as="span"
-                    tabIndex={0}
-                    bg="#1f2025"
-                    border="1px solid #33343a"
-                    borderLeft={`3px solid ${t.color}`}
-                    borderRadius="8px"
-                    px={2.5}
-                    py={1}
-                    fontSize="13px"
-                    fontWeight={600}
-                  >
-                    {b.name}{" "}
-                    <Text as="span" fontSize="12px" fontWeight={400} color="gray.500">
-                      {b.category}
-                    </Text>
-                  </Text>
+                <Tooltip key={b.name}>
+                  <TooltipTrigger asChild>
+                    <span
+                      tabIndex={0}
+                      style={{ borderLeftColor: t.color }}
+                      className="rounded-lg border border-l-[3px] border-line bg-[#1f2025] px-2.5 py-1 text-[13px] font-semibold"
+                    >
+                      {b.name} <span className="text-[12px] font-normal text-gray-500">{b.category}</span>
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>{b.description}</TooltipContent>
                 </Tooltip>
               ))}
-            </Flex>
-          </Flex>
+            </div>
+          </div>
         ))}
-      </Flex>
+      </div>
     </Card>
   );
 };
 
 /** Every attribute by category, with the median at his position marked. */
 const AttributeGroups = ({ rating, profile }: { rating: Ratings; profile: RatingProfile }) => (
-  <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} spacing={{ base: 3.5, md: 5 }}>
+  <div className="grid gap-3.5 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
     {profile.groups.map((g) => (
-      <Box key={g.name} {...panel} px={{ base: 3.5, md: 5 }} py={{ base: 3, md: 4 }}>
-        <Flex justify="space-between" align="baseline" mb={1.5}>
-          <Heading as="h3" fontSize={{ base: "15px", md: "16px" }} fontWeight={700}>
-            {g.name}{" "}
-            <Text as="span" fontSize="12px" fontWeight={500} color="gray.500">
-              {ordinal(g.pct)} pctl
-            </Text>
-          </Heading>
-          <Text fontSize={{ base: "18px", md: "20px" }} fontWeight={700} color={ratingColor(g.value)}>
+      <div key={g.name} className={cn(panel, "px-3.5 py-3 md:px-5 md:py-4")}>
+        <div className="mb-1.5 flex items-baseline justify-between">
+          <h3 className="text-[15px] leading-[1.33] font-bold md:text-[16px] md:leading-[1.2]">
+            {g.name} <span className="text-[12px] font-medium text-gray-500">{ordinal(g.pct)} pctl</span>
+          </h3>
+          <p style={{ color: ratingColor(g.value) }} className="text-[18px] font-bold md:text-[20px]">
             {g.value}
-          </Text>
-        </Flex>
+          </p>
+        </div>
         {RATING_GROUPS[g.name]
           .map(([k, name]) => ({ k, name, v: Number(rating[k]) || 0, median: profile.byKey.get(k)?.median }))
           .sort((a, b) => b.v - a.v)
           .map((r) => (
-            <Grid key={r.k} templateColumns="1fr 90px 28px" alignItems="center" gap={2.5} py={1} fontSize="13px">
-              <Text color="gray.300">{r.name}</Text>
-              <Box position="relative" h="5px" bg="#1f2025" borderRadius="3px">
-                <Box h="100%" w={`${r.v}%`} bg={ratingColor(r.v)} borderRadius="3px" />
-                {r.median !== undefined && <Box position="absolute" left={`${r.median}%`} top="-3px" w="2px" h="11px" bg="gray.500" />}
-              </Box>
-              <Text fontWeight={700} textAlign="right">
-                {r.v}
-              </Text>
-            </Grid>
+            <div key={r.k} className="grid grid-cols-[1fr_90px_28px] items-center gap-2.5 py-1 text-[13px]">
+              <p className="text-gray-300">{r.name}</p>
+              <div className="relative h-[5px] rounded-[3px] bg-[#1f2025]">
+                <div style={{ width: `${r.v}%`, background: ratingColor(r.v) }} className="h-full rounded-[3px]" />
+                {r.median !== undefined && <div style={{ left: `${r.median}%` }} className="absolute -top-[3px] h-[11px] w-0.5 bg-gray-500" />}
+              </div>
+              <p className="text-right font-bold">{r.v}</p>
+            </div>
           ))}
-      </Box>
+      </div>
     ))}
-  </SimpleGrid>
+  </div>
 );
 
 /** Overall rating in every 2K edition. */
@@ -172,31 +157,25 @@ const RatingHistory = ({ p2k }: { p2k: Player2K }) => {
     <Card
       title="Rating history"
       aside={
-        <Text fontSize="13px" color="gray.400">
+        <p className="text-[13px] text-gray-400">
           {history.length} editions · peak {peak}
-        </Text>
+        </p>
       }
     >
-      <Box overflowX="auto">
-        <Flex align="flex-end" gap={{ base: 1.5, md: 2 }} h="150px" mt={1} minW={`${history.length * 30}px`}>
+      <div className="overflow-x-auto">
+        <div style={{ minWidth: `${history.length * 30}px` }} className="mt-1 flex h-[150px] items-end gap-1.5 md:gap-2">
           {history.map((h) => (
-            <Flex key={h.gameVersion} flex="1" direction="column" align="center" justify="flex-end" gap={1} h="100%">
-              <Text fontSize="12px" fontWeight={700} color={h.overall === peak ? ORANGE : "white"}>
-                {h.overall}
-              </Text>
-              <Box
-                w="100%"
-                h={`${18 + ((h.overall - low) / Math.max(peak - low, 1)) * 62}%`}
-                bg={h.overall === peak ? ORANGE : "#6ea8ff"}
-                borderRadius="4px 4px 0 0"
+            <div key={h.gameVersion} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+              <p className={cn("text-[12px] font-bold", h.overall === peak ? "text-orange" : "text-white")}>{h.overall}</p>
+              <div
+                style={{ height: `${18 + ((h.overall - low) / Math.max(peak - low, 1)) * 62}%` }}
+                className={cn("w-full rounded-t", h.overall === peak ? "bg-orange" : "bg-[#6ea8ff]")}
               />
-              <Text fontSize="11px" color="gray.400" whiteSpace="nowrap">
-                {h.gameVersion}
-              </Text>
-            </Flex>
+              <p className="text-[11px] whitespace-nowrap text-gray-400">{h.gameVersion}</p>
+            </div>
           ))}
-        </Flex>
-      </Box>
+        </div>
+      </div>
     </Card>
   );
 };
@@ -205,18 +184,18 @@ const RatingHistory = ({ p2k }: { p2k: Player2K }) => {
 const RatingsTab = ({ name, rating, p2k, profile }: Props) => {
   const season = p2k && p2k.seasonMovement.length > 1;
   return (
-    <Flex direction="column" gap={{ base: 3.5, md: 5 }}>
+    <div className="flex flex-col gap-3.5 md:gap-5">
       <Tiles profile={profile} />
       <ScoutingReport profile={profile} />
-      <Grid templateColumns={{ base: "1fr", md: "1fr 1fr", lg: season ? "1.15fr 1fr 1fr" : "1fr 1fr" }} gap={{ base: 3.5, md: 5 }}>
+      <div className={cn("grid gap-3.5 md:grid-cols-2 md:gap-5", season && "lg:grid-cols-[1.15fr_1fr_1fr]")}>
         <RadarCard profile={profile} name={name} />
         <PercentileCard profile={profile} />
         {season && <SeasonCard p2k={p2k} />}
-      </Grid>
+      </div>
       {p2k && p2k.badges.length > 0 && <BadgeTiers p2k={p2k} />}
       <AttributeGroups rating={rating} profile={profile} />
       {p2k && p2k.ratingHistory.length > 1 && <RatingHistory p2k={p2k} />}
-    </Flex>
+    </div>
   );
 };
 

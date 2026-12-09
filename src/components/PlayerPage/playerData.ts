@@ -122,3 +122,7 @@ export const badgeRank = (tier: string) => {
 /** Bar color for a 2K rating. */
 export const ratingColor = (v: number) =>
   v >= 90 ? "#68d391" : v >= 80 ? "#4fd1c5" : v >= 70 ? "#ecc94b" : v >= 60 ? "#ed8936" : "#e05d5d";
+
+/** Good and bad, for + / – marks and changes. */
+export const GREEN = "#68d391";
+export const RED = "#fc8181";
