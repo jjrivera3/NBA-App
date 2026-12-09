@@ -100,10 +100,32 @@ export default async function handler(req: Req, res: Res) {
         : "no-store"
     );
     res.setHeader("vary", "x-rapidapi-host");
+    forwardQuotaHeaders(upstream, res);
     res.send(body);
   } catch {
     res.setHeader("cache-control", "no-store");
     res.status(502).json({ error: "Upstream request failed" });
+  }
+}
+
+// RapidAPI's daily quota, passed on so it can be read in the browser's Network
+// tab (usage numbers only, never the key). x-quota-resets-at turns "seconds
+// until reset" into a UTC time, so it stays right when Vercel serves a cached
+// copy of this response later.
+const QUOTA_HEADERS = [
+  "x-ratelimit-requests-limit",
+  "x-ratelimit-requests-remaining",
+  "x-ratelimit-requests-reset",
+];
+
+function forwardQuotaHeaders(upstream: Response, res: Res) {
+  for (const name of QUOTA_HEADERS) {
+    const value = upstream.headers.get(name);
+    if (value) res.setHeader(name, value);
+  }
+  const resetIn = Number(upstream.headers.get("x-ratelimit-requests-reset"));
+  if (resetIn > 0) {
+    res.setHeader("x-quota-resets-at", new Date(Date.now() + resetIn * 1000).toISOString());
   }
 }
 
