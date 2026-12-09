@@ -1,6 +1,10 @@
 {
+  "functions": {
+    "api/page.ts": { "includeFiles": "dist/index.html" }
+  },
   "rewrites": [
     { "source": "/api/rapidapi/:path*", "destination": "/api/proxy?path=:path*" },
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    { "source": "/sitemap.xml", "destination": "/api/sitemap" },
+    { "source": "/:path((?!api/).*)", "destination": "/api/page?path=:path" }
   ]
 }
