@@ -1,33 +1,29 @@
-import { Box, Grid, Text } from "@chakra-ui/react";
+import { cn } from "@/lib/utils";
 import { ConferenceTable, StandingsSkeleton } from "../components/Home/StandingsTable";
-import useStandings from "../hooks/useStandings";
-import { panel } from "../components/Home/panel";
+import { panel } from "../components/ui/panel";
 import useDocumentTitle from "../hooks/useDocumentTitle";
+import useStandings from "../hooks/useStandings";
 
 const StandingsPage = () => {
   useDocumentTitle("NBA Standings");
   const { teams, isLoading, isError } = useStandings();
 
   return (
-    <Box>
-      <Text as="h1" fontSize={{ base: "22px", md: "26px" }} fontWeight={700} mb={4}>
-        Standings
-      </Text>
+    <div>
+      <h1 className="mb-4 text-[22px] font-bold md:text-[26px]">Standings</h1>
       {isError ? (
-        <Text color="red.300">Couldn't load standings.</Text>
+        <p className="text-red-300">Couldn't load standings.</p>
       ) : (
-        <Grid templateColumns={{ base: "1fr", lg: "repeat(2, minmax(0, 1fr))" }} gap={6}>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {(["East", "West"] as const).map((conference) => (
-            <Box key={conference} as="section" {...panel} p={{ base: 4, md: 5 }}>
-              <Text as="h2" fontSize="20px" fontWeight={700} mb={2}>
-                {conference}ern Conference
-              </Text>
+            <section key={conference} className={cn(panel, "p-4 md:p-5")}>
+              <h2 className="mb-2 text-[20px] font-bold">{conference}ern Conference</h2>
               {isLoading ? <StandingsSkeleton rows={15} /> : <ConferenceTable teams={teams} conference={conference} />}
-            </Box>
+            </section>
           ))}
-        </Grid>
+        </div>
       )}
-    </Box>
+    </div>
   );
 };
 

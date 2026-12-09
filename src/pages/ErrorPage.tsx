@@ -1,4 +1,3 @@
-import { Box, Heading, Text } from "@chakra-ui/react";
 import { isRouteErrorResponse, useRouteError } from "react-router-dom";
 import NavBar from "../components/Navbar";
 
@@ -8,14 +7,10 @@ const ErrorPage = () => {
   return (
     <>
       <NavBar onTeamSelect={() => {}} selectedTeamId={null} />
-      <Box padding={5}>
-        <Heading>Oops</Heading>
-        <Text>
-          {isRouteErrorResponse(error)
-            ? "This page does not exist."
-            : "An unexpected error occurred."}
-        </Text>
-      </Box>
+      <div className="p-5">
+        <h2 className="text-[30px] leading-[1.33] font-bold md:text-[36px] md:leading-[1.2]">Oops</h2>
+        <p>{isRouteErrorResponse(error) ? "This page does not exist." : "An unexpected error occurred."}</p>
+      </div>
     </>
   );
 };

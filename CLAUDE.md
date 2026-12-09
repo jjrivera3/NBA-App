@@ -42,7 +42,7 @@ Emotion and Framer Motion only leave the bundle once nothing uses them).
 - Done: navbar, footer, layout, search, team menu, home page, player page
   (`RatingRadar` too, which the compare pages share), Scores page, box score
   page (`Compare/MirrorRow` too), team pages (roster, schedule, team stats,
-  depth chart; `StatStrip` too).
+  depth chart; `StatStrip` too), standings, about, privacy policy, error page.
 - Matching Chakra exactly: `<Heading>` is line-height 1.33, and 1.2 from md up;
   `<Text>` and plain buttons inherit 1.5; `variant="link"` buttons are
   `leading-[normal]`; `noOfLines={1}` is `line-clamp-1 text-ellipsis`;
