@@ -1,8 +1,9 @@
-import { ChevronLeftIcon, ChevronRightIcon } from "@chakra-ui/icons";
-import { Box, Button, Flex, IconButton, Popover, PopoverBody, PopoverContent, PopoverTrigger, Spinner, Text, useDisclosure } from "@chakra-ui/react";
-import { addDays, isSameDay, monthDay, weekdayShort } from "../../utils/dates";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { FaCalendarAlt } from "react-icons/fa";
+import { MdChevronLeft, MdChevronRight } from "react-icons/md";
+import { cn } from "@/lib/utils";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { addDays, isSameDay, monthDay, weekdayShort } from "../../utils/dates";
 
 // The calendar library is most of this page's download; fetch it on first open.
 const CalendarPicker = lazy(() => import("./CalendarPicker"));
@@ -12,92 +13,83 @@ interface Props {
   onChange: (d: Date) => void;
 }
 
+const iconButton =
+  "inline-flex size-8 flex-none items-center justify-center rounded-md bg-card text-[14px] text-gray-300 transition-colors hover:bg-raised-2 focus-visible:outline-2 focus-visible:outline-orange";
+
 /** A week of dates around the selected day, with arrows, Today and a calendar. */
 const DateStrip = ({ selected, onChange }: Props) => {
   const today = new Date();
   const days = Array.from({ length: 7 }, (_, i) => addDays(selected, i - 3));
-  const cal = useDisclosure();
+  const [calendarOpen, setCalendarOpen] = useState(false);
 
   return (
-    <Flex align="center" gap={2}>
-      <IconButton
-        aria-label="Previous day"
-        icon={<ChevronLeftIcon boxSize={5} />}
-        onClick={() => onChange(addDays(selected, -1))}
-        size="sm"
-        bg="#26272c"
-        color="gray.300"
-        _hover={{ bg: "#2f3037" }}
-        display={{ base: "none", md: "inline-flex" }}
-      />
-      <Flex as="nav" aria-label="Dates" flex="1" gap={2} overflowX="auto" sx={{ scrollbarWidth: "none" }} ml={{ base: -4, md: 0 }} pl={{ base: 4, md: 0 }}>
+    <div className="flex items-center gap-2">
+      <button type="button" aria-label="Previous day" onClick={() => onChange(addDays(selected, -1))} className={cn(iconButton, "hidden md:inline-flex")}>
+        <MdChevronLeft className="size-5" />
+      </button>
+      <nav aria-label="Dates" className="-ml-4 flex flex-1 gap-2 overflow-x-auto pl-4 [scrollbar-width:none] md:ml-0 md:pl-0">
         {days.map((d) => {
           const on = isSameDay(d, selected);
           const isToday = isSameDay(d, today);
           return (
-            <Box
-              as="button"
+            <button
+              type="button"
               key={d.toISOString()}
               onClick={() => onChange(d)}
               aria-current={on ? "date" : undefined}
-              flex={{ base: "none", md: 1 }}
-              w={{ base: "68px", md: "auto" }}
-              py={2}
-              borderRadius="12px"
-              border="1px solid"
-              borderColor={on ? "#f8991d" : "#33343a"}
-              bg={on ? "#f8991d" : "transparent"}
-              color={on ? "#111" : "white"}
-              _hover={on ? undefined : { bg: "#26272c" }}
-              textAlign="center"
+              className={cn(
+                "w-[68px] flex-none rounded-xl border py-2 text-center md:w-auto md:flex-1",
+                on ? "border-orange bg-orange text-[#111]" : "border-line text-white hover:bg-card",
+              )}
             >
-              <Text fontSize="12px" fontWeight={600} color={on ? "#111" : "gray.300"}>
+              <p className={cn("text-[12px] font-semibold", on ? "text-[#111]" : "text-gray-300")}>
                 {weekdayShort(d)}
-                {isToday && <Text as="span" display={{ base: "none", md: "inline" }}> · Today</Text>}
-              </Text>
-              <Text fontSize={{ base: "14px", md: "16px" }} fontWeight={700}>
-                {monthDay(d)}
-              </Text>
-            </Box>
+                {isToday && <span className="hidden md:inline"> · Today</span>}
+              </p>
+              <p className="text-[14px] font-bold md:text-[16px]">{monthDay(d)}</p>
+            </button>
           );
         })}
-      </Flex>
-      <IconButton
-        aria-label="Next day"
-        icon={<ChevronRightIcon boxSize={5} />}
-        onClick={() => onChange(addDays(selected, 1))}
-        size="sm"
-        bg="#26272c"
-        color="gray.300"
-        _hover={{ bg: "#2f3037" }}
-        display={{ base: "none", md: "inline-flex" }}
-      />
-      <Popover isOpen={cal.isOpen} onOpen={cal.onOpen} onClose={cal.onClose} placement="bottom-end" isLazy>
-        <PopoverTrigger>
-          <IconButton aria-label="Pick a date" icon={<FaCalendarAlt />} size="sm" bg="#26272c" color="gray.300" _hover={{ bg: "#2f3037" }} />
+      </nav>
+      <button type="button" aria-label="Next day" onClick={() => onChange(addDays(selected, 1))} className={cn(iconButton, "hidden md:inline-flex")}>
+        <MdChevronRight className="size-5" />
+      </button>
+      <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
+        <PopoverTrigger asChild>
+          <button type="button" aria-label="Pick a date" className={iconButton}>
+            <FaCalendarAlt />
+          </button>
         </PopoverTrigger>
-        <PopoverContent w="auto" bg="white" border="none">
-          <PopoverBody p={0}>
-            <Suspense fallback={<Flex w="240px" h="250px" align="center" justify="center"><Spinner color="gray.500" /></Flex>}>
-              <CalendarPicker
-                selected={selected}
-                onPick={(d) => {
-                  onChange(d);
-                  cal.onClose();
-                }}
-              />
-            </Suspense>
-          </PopoverBody>
+        <PopoverContent align="end" sideOffset={8} className="w-auto border-none bg-white p-0">
+          <Suspense
+            fallback={
+              <div className="flex h-[250px] w-[240px] items-center justify-center">
+                <div className="size-6 animate-spin rounded-full border-2 border-gray-500 border-t-transparent" />
+              </div>
+            }
+          >
+            <CalendarPicker
+              selected={selected}
+              onPick={(d) => {
+                onChange(d);
+                setCalendarOpen(false);
+              }}
+            />
+          </Suspense>
         </PopoverContent>
       </Popover>
-    </Flex>
+    </div>
   );
 };
 
 export const TodayButton = ({ onClick }: { onClick: () => void }) => (
-  <Button size="sm" onClick={onClick} bg="#26272c" border="1px solid #3a3b42" color="white" borderRadius="10px" fontWeight={600} _hover={{ bg: "#2f3037" }}>
+  <button
+    type="button"
+    onClick={onClick}
+    className="inline-flex h-8 items-center rounded-[10px] border border-line-strong bg-card px-3 text-[14px] leading-[1.2] font-semibold text-white transition-colors hover:bg-raised-2"
+  >
     Today
-  </Button>
+  </button>
 );
 
 export default DateStrip;

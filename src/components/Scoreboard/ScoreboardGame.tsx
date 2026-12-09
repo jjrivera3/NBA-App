@@ -1,10 +1,11 @@
-import { Box, Flex, Grid, Image, Text } from "@chakra-ui/react";
+import { CSSProperties } from "react";
 import { Link } from "react-router-dom";
+import { cn } from "@/lib/utils";
+import { panel } from "@/components/ui/panel";
 import useFindRating from "../../hooks/useFindRating";
 import { espnHeadshot, gamePhase, tipOff } from "../../utils/games";
 import { ratingTier } from "../../utils/ratingTier";
 import { teamLogo } from "../../utils/teamLogo";
-import { ORANGE, panel } from "../Home/panel";
 
 interface Leader {
   name: string;
@@ -35,9 +36,9 @@ export interface ScoreboardEvent {
 const OvrBadge = ({ ovr }: { ovr: number }) => {
   const [ink, bg] = ratingTier(ovr);
   return (
-    <Text as="span" flex="none" fontSize="12px" fontWeight={700} color={ink} bg={bg} borderRadius="6px" px="7px" lineHeight="20px" title="NBA 2K overall">
+    <span style={{ color: ink, background: bg }} className="flex-none rounded-md px-[7px] text-[12px] leading-5 font-bold" title="NBA 2K overall">
       {ovr}
-    </Text>
+    </span>
   );
 };
 
@@ -58,11 +59,13 @@ const ScoreboardGame = ({ event }: { event: ScoreboardEvent }) => {
   const ticket = comp.tickets?.[0];
   const periods = Math.max(4, away.linescores?.length ?? 0);
   const heads = Array.from({ length: periods }, (_, i) => PERIODS[i] ?? `OT${periods > 5 ? i - 3 : ""}`);
-  const cols = { base: "1fr 72px", md: `1fr ${started ? `repeat(${periods}, 30px) ` : ""}72px` };
+  // Phones: team and total. Wider: a column per period too, once the game has started.
+  const cols = cn("grid grid-cols-[1fr_72px]", started && "md:grid-cols-(--cols)");
+  const colVars = { "--cols": `1fr repeat(${periods}, 30px) 72px` } as CSSProperties;
 
   const status =
     phase === "final" ? event.status.type.shortDetail : phase === "upcoming" ? tipOff(comp.date) : event.status.type.shortDetail;
-  const statusColor = phase === "live" ? "#fc8181" : phase === "upcoming" ? ORANGE : "gray.300";
+  const statusColor = phase === "live" ? "text-red-300" : phase === "upcoming" ? "text-orange" : "text-gray-300";
 
   const leader = (c: Competitor) => {
     const l = c.leaders?.find((x) => x.name === "rating")?.leaders?.[0];
@@ -76,136 +79,123 @@ const ScoreboardGame = ({ event }: { event: ScoreboardEvent }) => {
     const won = phase === "final" && Number(c.score) > Number(other.score);
     const lost = phase === "final" && !won;
     return (
-      <Grid key={c.homeAway} templateColumns={cols} alignItems="center" py={{ base: 1.5, md: 1.5 }}>
-        <Flex align="center" gap={2.5} minW={0}>
-          <Image src={teamLogo(c.team.abbreviation)} alt="" boxSize={{ base: "28px", md: "32px" }} />
-          <Text fontSize={{ base: "15px", md: "16px" }} fontWeight={600} color={lost ? "gray.400" : "white"} noOfLines={1}>
+      <div key={c.homeAway} style={colVars} className={cn(cols, "items-center py-1.5")}>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <img src={teamLogo(c.team.abbreviation)} alt="" className="size-7 md:size-8" />
+          <p className={cn("line-clamp-1 text-[15px] font-semibold md:text-[16px]", lost ? "text-gray-400" : "text-white")}>
             {c.team.shortDisplayName ?? c.team.abbreviation}
-          </Text>
-          <Text fontSize="12px" color="gray.400" flex="none">
-            {record(c)}
-          </Text>
-        </Flex>
+          </p>
+          <p className="flex-none text-[12px] text-gray-400">{record(c)}</p>
+        </div>
         {started &&
           heads.map((_, i) => (
-            <Text key={i} textAlign="center" fontSize="13px" color="gray.400" display={{ base: "none", md: "block" }}>
+            <p key={i} className="hidden text-center text-[13px] text-gray-400 md:block">
               {c.linescores?.[i]?.value ?? ""}
-            </Text>
+            </p>
           ))}
-        <Text textAlign="right" whiteSpace="nowrap" fontSize={{ base: "20px", md: "22px" }} fontWeight={won || phase === "live" ? 700 : 500} color={lost ? "gray.400" : "white"}>
-          {started ? c.score : ""}
-          {won && (
-            <Text as="span" color={ORANGE} fontSize="11px" ml={1} verticalAlign="middle">
-              ◀
-            </Text>
+        <p
+          className={cn(
+            "text-right text-[20px] whitespace-nowrap md:text-[22px]",
+            won || phase === "live" ? "font-bold" : "font-medium",
+            lost ? "text-gray-400" : "text-white",
           )}
-        </Text>
-      </Grid>
+        >
+          {started ? c.score : ""}
+          {won && <span className="ml-1 align-middle text-[11px] text-orange">◀</span>}
+        </p>
+      </div>
     );
   };
 
-  return (
-    <Flex as="article" direction="column" {...panel}>
-      <Flex justify="space-between" align="center" px={{ base: 3.5, md: 5 }} pt={3}>
-        <Flex align="center" gap={2}>
-          {phase === "live" && <Box boxSize="7px" borderRadius="50%" bg="#fc8181" />}
-          <Text fontSize="13px" fontWeight={700} letterSpacing="0.04em" textTransform="uppercase" color={statusColor}>
-            {status}
-          </Text>
-        </Flex>
-        <Text fontSize="12px" color="gray.400" noOfLines={1} maxW="60%" textAlign="right">
-          {tv}
-        </Text>
-      </Flex>
+  const footerLink = "font-semibold text-orange";
 
-      <Box px={{ base: 3.5, md: 5 }} pt={1} pb={2}>
+  return (
+    <article className={cn(panel, "flex flex-col")}>
+      <div className="flex items-center justify-between px-3.5 pt-3 md:px-5">
+        <div className="flex items-center gap-2">
+          {phase === "live" && <div className="size-[7px] rounded-full bg-red-300" />}
+          <p className={cn("text-[13px] font-bold tracking-[0.04em] uppercase", statusColor)}>{status}</p>
+        </div>
+        <p className="line-clamp-1 max-w-[60%] text-right text-[12px] text-gray-400">{tv}</p>
+      </div>
+
+      <div className="px-3.5 pt-1 pb-2 md:px-5">
         {started && (
-          <Grid templateColumns={cols} fontSize="11px" fontWeight={600} color="gray.500" textAlign="center" display={{ base: "none", md: "grid" }}>
+          <div style={colVars} className={cn(cols, "hidden text-center text-[11px] font-semibold text-gray-500 md:grid")}>
             <span />
             {heads.map((h) => (
               <span key={h}>{h}</span>
             ))}
-            <Text textAlign="right">T</Text>
-          </Grid>
+            <p className="text-right">T</p>
+          </div>
         )}
         {row(away, home)}
         {row(home, away)}
-      </Box>
+      </div>
 
       {leaders.length > 0 && (
-        <Box borderTop="1px solid #33343a" px={{ base: 3.5, md: 5 }} py={3}>
-          <Text fontSize="11px" fontWeight={700} color="gray.400" textTransform="uppercase" letterSpacing="0.06em" mb={2} display={{ base: "none", md: "block" }}>
+        <div className="border-t border-line px-3.5 py-3 md:px-5">
+          <p className="mb-2 hidden text-[11px] font-bold tracking-[0.06em] text-gray-400 uppercase md:block">
             {started ? "Top performers" : "Players to watch"}
-          </Text>
-          <Grid templateColumns={{ base: "1fr", md: "1fr 1fr" }} gap={{ base: 2, md: 3 }}>
+          </p>
+          <div className="grid gap-2 md:grid-cols-2 md:gap-3">
             {leaders.map((l, i) => (
-              <Flex key={l.abv} align="center" gap={2.5} minW={0} display={{ base: i === 0 ? "flex" : "none", md: "flex" }}>
-                <Box w="44px" h="32px" flex="none" borderRadius="6px" overflow="hidden" bg="#1b1c20">
-                  {l.head && <Image src={l.head} alt="" w="100%" h="100%" objectFit="cover" objectPosition="top" />}
-                </Box>
-                <Box minW={0}>
-                  <Flex align="center" gap={2} minW={0}>
-                    <Text fontSize="14px" fontWeight={600} noOfLines={1}>
-                      {l.name}{" "}
-                      <Text as="span" fontSize="12px" color="gray.400" fontWeight={500}>
-                        {l.abv}
-                      </Text>
-                    </Text>
+              <div key={l.abv} className={cn("min-w-0 items-center gap-2.5 md:flex", i === 0 ? "flex" : "hidden")}>
+                <div className="h-8 w-11 flex-none overflow-hidden rounded-md bg-inset">
+                  {l.head && <img src={l.head} alt="" className="size-full object-cover object-top" />}
+                </div>
+                <div className="min-w-0">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <p className="line-clamp-1 text-[14px] font-semibold">
+                      {l.name} <span className="text-[12px] font-medium text-gray-400">{l.abv}</span>
+                    </p>
                     {/* Before tip-off: his 2K overall instead of a season stat line. */}
                     {!started && l.ovr && <OvrBadge ovr={l.ovr} />}
-                  </Flex>
-                  {started && (
-                    <Text fontSize="13px" color="gray.300" noOfLines={1}>
-                      {l.line}
-                    </Text>
-                  )}
-                </Box>
-              </Flex>
+                  </div>
+                  {started && <p className="line-clamp-1 text-[13px] text-gray-300">{l.line}</p>}
+                </div>
+              </div>
             ))}
-          </Grid>
-        </Box>
+          </div>
+        </div>
       )}
 
-      <Flex mt="auto" borderTop="1px solid #33343a" px={{ base: 3.5, md: 5 }} py={2.5} align="center" gap={4} fontSize="13px" wrap="wrap">
+      <div className="mt-auto flex flex-wrap items-center gap-4 border-t border-line px-3.5 py-2.5 text-[13px] md:px-5">
         {started ? (
           <>
-            <Text as={Link} to={`/boxscore/${event.id}`} color={ORANGE} fontWeight={600}>
+            <Link to={`/boxscore/${event.id}`} className={footerLink}>
               {phase === "live" ? "Live box score →" : "Box score →"}
-            </Text>
+            </Link>
             {comp.venue?.fullName && (
-              <Text color="gray.400" display={{ base: "none", md: "block" }}>
+              <p className="hidden text-gray-400 md:block">
                 {comp.venue.fullName}
                 {comp.venue.address?.city ? `, ${comp.venue.address.city}` : ""}
-              </Text>
+              </p>
             )}
           </>
         ) : (
           <>
             {odds?.details && (
-              <Text color="gray.300">
-                Spread <strong style={{ color: "white" }}>{odds.details}</strong>
+              <p className="text-gray-300">
+                Spread <strong className="text-white">{odds.details}</strong>
                 {odds.overUnder ? (
                   <>
                     {" · O/U "}
-                    <strong style={{ color: "white" }}>{odds.overUnder}</strong>
+                    <strong className="text-white">{odds.overUnder}</strong>
                   </>
                 ) : null}
-              </Text>
+              </p>
             )}
-            {comp.venue?.fullName && (
-              <Text color="gray.400" display={{ base: "none", md: "block" }}>
-                {comp.venue.fullName}
-              </Text>
-            )}
+            {comp.venue?.fullName && <p className="hidden text-gray-400 md:block">{comp.venue.fullName}</p>}
             {ticket?.links?.[0]?.href && (
-              <Text as="a" href={ticket.links[0].href} target="_blank" rel="noopener noreferrer" color={ORANGE} fontWeight={600} ml="auto">
+              <a href={ticket.links[0].href} target="_blank" rel="noopener noreferrer" className={cn(footerLink, "ml-auto")}>
                 Tickets{ticket.summary ? ` ${ticket.summary.replace(/^Tickets as low as /, "from ")}` : ""}
-              </Text>
+              </a>
             )}
           </>
         )}
-      </Flex>
-    </Flex>
+      </div>
+    </article>
   );
 };
 

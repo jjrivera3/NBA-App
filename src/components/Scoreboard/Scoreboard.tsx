@@ -1,9 +1,10 @@
-import { Box, Flex, Heading, SimpleGrid, Skeleton, Text } from "@chakra-ui/react";
+import { cn } from "@/lib/utils";
+import { panel } from "@/components/ui/panel";
+import { Skeleton } from "@/components/ui/skeleton";
 import { fromUrlDate, isSameDay, longDate, toUrlDate } from "../../utils/dates";
 import { useNavigate, useParams } from "react-router-dom";
 import useTodaysGame from "../../hooks/useTodaysGame";
 import { gamePhase, tipOff } from "../../utils/games";
-import { panel } from "../Home/panel";
 import DateStrip, { TodayButton } from "./DateStrip";
 import ScoreboardGame, { ScoreboardEvent } from "./ScoreboardGame";
 import useDocumentTitle from "../../hooks/useDocumentTitle";
@@ -47,48 +48,40 @@ const Scoreboard = () => {
           .join(" · ");
 
   return (
-    <Flex direction="column" gap={{ base: 4, md: 5 }}>
-      <Flex align="center" justify="space-between">
-        <Heading as="h1" fontSize={{ base: "22px", md: "30px" }} fontWeight={700}>
-          Scores
-        </Heading>
+    <div className="flex flex-col gap-4 md:gap-5">
+      <div className="flex items-center justify-between">
+        <h1 className="text-[22px] leading-[1.33] font-bold md:text-[30px] md:leading-[1.2]">Scores</h1>
         {!isSameDay(selected, new Date()) && <TodayButton onClick={() => go(new Date())} />}
-      </Flex>
+      </div>
 
       <DateStrip selected={selected} onChange={go} />
 
-      <Flex align="baseline" gap={3} wrap="wrap" mt={1}>
-        <Heading as="h2" fontSize={{ base: "16px", md: "20px" }} fontWeight={700}>
+      <div className="mt-1 flex flex-wrap items-baseline gap-3">
+        <h2 className="text-[16px] leading-[1.33] font-bold md:text-[20px] md:leading-[1.2]">
           {longDate(selected)}
           {isSameDay(selected, new Date()) ? " · Today" : ""}
-        </Heading>
-        <Text color="gray.400" fontSize="14px">
-          {summary}
-        </Text>
-      </Flex>
+        </h2>
+        <p className="text-[14px] text-gray-400">{summary}</p>
+      </div>
 
       {isLoading ? (
-        <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={5}>
+        <div className="grid gap-5 lg:grid-cols-2">
           {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} h="230px" borderRadius="12px" startColor="#26272c" endColor="#2f3037" />
+            <Skeleton key={i} className="h-[230px] rounded-xl" />
           ))}
-        </SimpleGrid>
+        </div>
       ) : error ? (
-        <Box {...panel} p={6} color="gray.300">
-          Couldn't load games for this day. Try again in a minute.
-        </Box>
+        <div className={cn(panel, "p-6 text-gray-300")}>Couldn't load games for this day. Try again in a minute.</div>
       ) : events.length === 0 ? (
-        <Box {...panel} p={6} color="gray.300">
-          No games on {longDate(selected)}.
-        </Box>
+        <div className={cn(panel, "p-6 text-gray-300")}>No games on {longDate(selected)}.</div>
       ) : (
-        <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={{ base: 3, md: 5 }}>
+        <div className="grid gap-3 md:gap-5 lg:grid-cols-2">
           {events.map((e) => (
             <ScoreboardGame key={e.id} event={e} />
           ))}
-        </SimpleGrid>
+        </div>
       )}
-    </Flex>
+    </div>
   );
 };
 
