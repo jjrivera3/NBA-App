@@ -75,9 +75,9 @@ export default defineConfig(({ mode }) => {
           // they stay in visitors' browser caches across our deploys.
           manualChunks(id: string) {
             if (!id.includes('node_modules')) return undefined
-            // React and Chakra share one chunk: split apart, Rollup's shared
+            // React and the libraries built on it share one chunk: split apart, Rollup's shared
             // CommonJS helpers make them import each other and the app crashes on load.
-            if (/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom|@remix-run|@chakra-ui|@emotion|framer-motion|@popperjs|stylis|radix-ui|@radix-ui|@floating-ui|tailwind-merge|clsx|react-remove-scroll[a-z-]*|aria-hidden|use-callback-ref|use-sidecar|react-style-singleton|detect-node-es|get-nonce|tslib)\//.test(id)) return 'vendor'
+            if (/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom|@remix-run|radix-ui|@radix-ui|@floating-ui|tailwind-merge|clsx|react-remove-scroll[a-z-]*|aria-hidden|use-callback-ref|use-sidecar|react-style-singleton|detect-node-es|get-nonce|tslib)\//.test(id)) return 'vendor'
             if (/node_modules\/@tanstack\//.test(id)) return 'query'
             return undefined
           },

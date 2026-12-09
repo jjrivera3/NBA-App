@@ -1,18 +1,4 @@
-/*
- * Tailwind, set up to live next to Chakra UI while pages move over one at a time.
- *
- * - No Tailwind reset (preflight) yet: Chakra's global reset is still on the page
- *   and does the same job.
- * - Utilities are NOT in a cascade layer. Chakra's reset is unlayered (for example
- *   `* { border-width: 0 }`), and unlayered CSS beats layered CSS whatever the
- *   selector, so layered utilities would lose to it.
- *
- * When Chakra is removed, replace the three imports below with:
- *   @import "tailwindcss";
- */
-@layer theme, base, components, utilities;
-@import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css";
+@import "tailwindcss";
 @import "tw-animate-css";
 
 @theme {
@@ -91,3 +77,40 @@ button,
 a {
   cursor: pointer !important;
 }
+
+/*
+ * Page-wide defaults the site had under Chakra UI (its dark mode and global
+ * reset), on top of Tailwind's reset.
+ */
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    touch-action: manipulation;
+    tab-size: 8;
+    -webkit-tap-highlight-color: rgb(0 0 0 / 0.18);
+  }
+  body {
+    position: relative;
+    min-height: 100%;
+    background-color: var(--color-page);
+    color: rgb(255 255 255 / 0.92);
+    font-feature-settings: "kern";
+  }
+  *,
+  ::before,
+  ::after {
+    border-color: rgb(255 255 255 / 0.16);
+    overflow-wrap: break-word;
+  }
+  [type="search"] {
+    appearance: textfield;
+    outline-offset: -2px;
+  }
+  ::placeholder {
+    color: rgb(255 255 255 / 0.24);
+  }
+}
+

@@ -11,12 +11,12 @@ Welcome to **HEAT CHECK HUB**, your go-to source for the latest NBA player stats
 - 📅 **Current Season Scores & Standings**: Shows scores from the current NBA season, along with up-to-date team standings.
 - 📰 **NBA News**: Stay informed with the latest news from the NBA, including game results, player updates, and other basketball-related stories.
 - 🎮 **Compare with 2K Stats**: Compare player stats with their corresponding stats in the popular NBA 2K video game series.
-- 🎨 **Modern UI**: Built using Chakra UI for a clean, responsive design.
+- 🎨 **Modern UI**: Built with Tailwind CSS and shadcn/ui for a clean, responsive design.
 
 ## Technologies Used
 
 - **React**: Frontend library for building the user interface.
-- **Chakra UI**: UI component library for styling the app.
+- **Tailwind CSS + shadcn/ui**: Styling and UI components.
 - **React Router**: For navigating between player and team pages.
 - **Axios** (or Fetch): For fetching data from a public NBA API.
 - **Zustand**: A state management library for managing global state in the app.

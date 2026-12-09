@@ -20,35 +20,27 @@ Before a change is pushed, run:
 - Schema changes: edit `server/prisma/schema.prisma`, run `npm run db:migrate`
   in `server/`, and commit the new migration folder
 
-## UI: moving from Chakra UI to Tailwind + shadcn/ui
+## UI: Tailwind + shadcn/ui
 
-The site is being moved off Chakra UI one page at a time, for speed (Chakra,
-Emotion and Framer Motion only leave the bundle once nothing uses them).
+The site moved off Chakra UI (December 2026) for speed; Chakra, Emotion and
+Framer Motion are gone. Don't bring them, or another CSS-in-JS library, back.
 
-- New and rewritten UI uses Tailwind classes. Don't add new Chakra code.
-- Theme colors, fonts and breakpoints are in `src/index.css` (`@theme`):
-  `bg-page`, `bg-card`, `border-line`, `text-orange` etc. Breakpoints match the
-  old Chakra ones (sm 480, md 860, lg 1200, xl 1400).
+- UI is Tailwind classes. Theme colors, fonts and breakpoints are in
+  `src/index.css` (`@theme`): `bg-page`, `bg-card`, `border-line`, `text-orange`
+  etc. Breakpoints: sm 480, md 860, lg 1200, xl 1400.
+- `src/index.css` also keeps the page-wide defaults the site had under Chakra
+  (dark `color-scheme`, body text color, default border color `white/16`,
+  placeholder color), on top of Tailwind's reset.
 - Shared pieces are in `src/components/ui/`: shadcn components (popover, sheet,
   tooltip), `TabBar`/`TabPanel` (the orange-underline tabs; not Radix Tabs, which
-  shows the keyboard focus ring on mouse clicks), `Skeleton` (`light`, or `colors` for any
-  other background), `Img` (with
-  fallback), `Select` (native select with chevron), `SearchIcon`, and `panel` (card classes). `cn()` is in
+  shows the keyboard focus ring on mouse clicks), `Skeleton` (`light`, or `colors`
+  for any other background), `Img` (with fallback), `Select` (native select with
+  chevron), `SearchIcon`, and `panel` (card classes). `cn()` is in
   `src/lib/utils.ts`; import with `@/...`. ui.shadcn.com may be blocked from
   cloud sessions; shadcn components are plain files and can be written by hand.
-- Tailwind's reset (preflight) is off and utilities are unlayered while Chakra is
-  still loaded (see the comment in `src/index.css`); switch to
-  `@import "tailwindcss";` when Chakra is removed.
-- Done: navbar, footer, layout, search, team menu, home page, player page
-  (`RatingRadar` too, which the compare pages share), Scores page, box score
-  page (`Compare/MirrorRow` too), team pages (roster, schedule, team stats,
-  depth chart; `StatStrip` too), standings, about, privacy policy, error page,
-  compare pages (players and teams), 2K rankings. Left: removing Chakra.
-- Matching Chakra exactly: `<Heading>` is line-height 1.33, and 1.2 from md up;
-  `<Text>` and plain buttons inherit 1.5; `variant="link"` buttons are
-  `leading-[normal]`; `noOfLines={1}` is `line-clamp-1 text-ellipsis`;
-  `whiteAlpha.300` is `white/16` (Chakra's alphas aren't the numbers).
-- Each migrated page should look the same as before: compare screenshots at
+- `cn()` uses tailwind-merge, which drops a `leading-*` class when a later
+  `text-[size]` class appears: put `leading-*` after the size.
+- For a visual change that should keep a page's look, compare screenshots at
   phone, tablet and desktop widths.
 
 ## Commits
