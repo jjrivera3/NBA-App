@@ -54,6 +54,8 @@ export interface Run {
   status: RunStatus;
   length: RunLength;
   scoring: RunScoring;
+  /** The 2K cap both fives were built under (400, 430 or 460). Older runs: 430. */
+  cap?: number;
   /** The night the run is played (YYYY-MM-DD, Eastern). */
   date: string;
   /** First tip-off: lineups lock here. */

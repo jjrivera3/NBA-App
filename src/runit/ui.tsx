@@ -3,7 +3,6 @@ import { cn } from "@/lib/utils";
 import { Img } from "@/components/ui/img";
 import { headshot, playerAvatar } from "../utils/players";
 import { ratingTier } from "../utils/ratingTier";
-import { CAP } from "./lineup";
 import { RunPlayer, SlotKey } from "./types";
 import { YOU_COLOR } from "./style";
 
@@ -39,8 +38,9 @@ export const Avatar = ({ name, color, className }: { name: string; color: string
   </span>
 );
 
-export function CapMeter({ used, count, compact }: { used: number; count: number; compact?: boolean }) {
-  const left = CAP - used;
+/** `nextMax`: the most the next pick can cost and still leave room to fill the rest. */
+export function CapMeter({ used, count, cap, nextMax, compact }: { used: number; count: number; cap: number; nextMax?: number; compact?: boolean }) {
+  const left = cap - used;
   const color = left < 0 ? "#fc8181" : left <= 10 ? "#fbd38d" : YOU_COLOR;
   const text =
     count === 5 ? (left >= 0 ? `${left} under the cap` : `${-left} over the cap`) : `${5 - count} to pick · ${left} left to spend`;
@@ -50,15 +50,15 @@ export function CapMeter({ used, count, compact }: { used: number; count: number
         <span className="text-[11px] font-bold tracking-[0.06em] text-gray-400 uppercase">2K salary cap</span>
         <span className={cn("font-medium", compact ? "text-[14px]" : "text-[15px]")}>
           <span style={{ color }}>{used}</span>
-          <span className="text-gray-500"> / {CAP}</span>
+          <span className="text-gray-500"> / {cap}</span>
         </span>
       </div>
-      <div role="meter" aria-label="2K cap used" aria-valuemin={0} aria-valuemax={CAP} aria-valuenow={used} className="mt-2 h-2.5 overflow-hidden rounded-full bg-page">
-        <div className="h-full rounded-full transition-[width]" style={{ width: `${Math.min(100, (used / CAP) * 100)}%`, background: color }} />
+      <div role="meter" aria-label="2K cap used" aria-valuemin={0} aria-valuemax={cap} aria-valuenow={used} className="mt-2 h-2.5 overflow-hidden rounded-full bg-page">
+        <div className="h-full rounded-full transition-[width]" style={{ width: `${Math.min(100, (used / cap) * 100)}%`, background: color }} />
       </div>
       <div className="mt-1.5 flex justify-between text-[12px] text-gray-300">
         <span>{text}</span>
-        {!compact && <span>{count < 5 ? `Next pick up to ${Math.max(0, left)} OVR` : "Lineup complete"}</span>}
+        {!compact && count < 5 && nextMax !== undefined && nextMax > 0 && <span>Next pick up to {Math.min(99, nextMax)} OVR</span>}
       </div>
     </div>
   );

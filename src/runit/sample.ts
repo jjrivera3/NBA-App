@@ -1,15 +1,15 @@
 // Sample runs for the preview, until the server's /api/runs exists. Everything here
 // follows the shapes in types.ts, so the pages won't change when real data arrives.
-import { CAP, assignSlots, toLineup } from "./lineup";
+import { DEFAULT_CAP, assignSlots, toLineup } from "./lineup";
 import { PlayerLine, Run, RunPlayer, StatLine } from "./types";
 
 /** Picks a valid five from the pool, preferring these names, under the cap. */
-function sampleFive(pool: RunPlayer[], prefer: string[]): RunPlayer[] {
+function sampleFive(pool: RunPlayer[], prefer: string[], cap = DEFAULT_CAP): RunPlayer[] {
   const picked: RunPlayer[] = [];
   const tryAdd = (p: RunPlayer) => {
     if (picked.length >= 5 || picked.some((x) => x.key === p.key)) return;
     const next = [...picked, p];
-    const room = CAP - next.reduce((n, x) => n + x.ovr, 0);
+    const room = cap - next.reduce((n, x) => n + x.ovr, 0);
     // Leave room for the rest at roughly 72 OVR each.
     if (room < (5 - next.length) * 72 || !assignSlots(next)) return;
     picked.push(p);
@@ -59,8 +59,8 @@ export function sampleRuns(pool: RunPlayer[]): Run[] {
 
   const mine = sampleFive(pool, ["Victor Wembanyama", "Stephen Curry", "Brandin Podziemski", "Moses Moody", "Yves Missi"]);
   const mike = sampleFive(pool, ["Shai Gilgeous-Alexander", "Nikola Jokic", "Naz Reid", "Herbert Jones", "Gary Payton II"]);
-  const chris = sampleFive(pool, ["Luka Doncic", "Anthony Edwards", "Jalen Duren", "Dyson Daniels", "Keegan Murray"]);
-  const mineYesterday = sampleFive(pool, ["Giannis Antetokounmpo", "Tyrese Maxey", "Evan Mobley", "Derrick White", "Ausar Thompson"]);
+  const chris = sampleFive(pool, ["Luka Doncic", "Anthony Edwards", "Jalen Duren", "Dyson Daniels", "Keegan Murray"], 460);
+  const mineYesterday = sampleFive(pool, ["Giannis Antetokounmpo", "Tyrese Maxey", "Evan Mobley", "Derrick White", "Ausar Thompson"], 460);
 
   return [
     {
@@ -71,7 +71,7 @@ export function sampleRuns(pool: RunPlayer[]): Run[] {
     },
     {
       id: "sample-invite", status: "open", length: "1 night", scoring: "Categories", date: isoDate(today), lockAt: tonight.toISOString(),
-      youStarted: false, record: "0–1", message: "Bring your best five.",
+      youStarted: false, record: "0–1", cap: 400, message: "Bring your best five.",
       you: { name: "You", lineup: null },
       opponent: { name: "Dre", lineup: null },
     },
@@ -82,7 +82,7 @@ export function sampleRuns(pool: RunPlayer[]): Run[] {
       opponent: { name: "Chris", lineup: null },
     },
     {
-      id: "sample-final", status: "final", length: "1 night", scoring: "Categories", date: isoDate(yesterday), lockAt: yesterday.toISOString(),
+      id: "sample-final", status: "final", length: "1 night", scoring: "Categories", cap: 460, date: isoDate(yesterday), lockAt: yesterday.toISOString(),
       youStarted: true, record: "1–2",
       you: { name: "You", lineup: toLineup(mineYesterday), lines: lines(mineYesterday, 3, "Final", 1) },
       opponent: { name: "Chris", lineup: toLineup(chris), lines: lines(chris, 5, "Final", 1) },

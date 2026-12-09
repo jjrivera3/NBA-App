@@ -1,6 +1,13 @@
 import { LineupSpot, PlayerLine, Position, RunPlayer, SlotKey, StatLine } from "./types";
 
-export const CAP = 430;
+/** The cap presets. The challenger picks one; Standard is the default. */
+export const CAPS = [
+  { value: 400, name: "Budget", blurb: "One star at most, then bargains" },
+  { value: 430, name: "Standard", blurb: "The balanced game" },
+  { value: 460, name: "Superteam", blurb: "Mostly stars, one tough call" },
+] as const;
+export const DEFAULT_CAP = 430;
+export const capName = (cap: number) => CAPS.find((c) => c.value === cap)?.name ?? "Custom";
 export const SLOTS: { key: SlotKey; label: string; empty: string }[] = [
   { key: "G", label: "G", empty: "Pick a guard" },
   { key: "F", label: "F", empty: "Pick a forward" },
@@ -44,13 +51,20 @@ export function assignSlots(players: RunPlayer[]): (RunPlayer | null)[] | null {
 
 export const capUsed = (players: RunPlayer[]) => players.reduce((n, p) => n + p.ovr, 0);
 
-/** Why a player can't be added right now, or null if he can. */
-export function addBlocker(picked: RunPlayer[], p: RunPlayer): string | null {
+/**
+ * Why a player can't be added right now, or null if he can. Besides the cap itself,
+ * a pick has to leave enough room to fill the open spots with the cheapest
+ * players (`cheapest`: the lowest overall in the pool), so you can't paint
+ * yourself into a corner.
+ */
+export function addBlocker(picked: RunPlayer[], p: RunPlayer, cap: number, cheapest = 0): string | null {
   if (picked.some((x) => x.key === p.key)) return null;
   if (picked.length >= SLOTS.length) return "Five full";
   if (!assignSlots([...picked, p])) return `No ${p.eligible.join("/")} spot`;
-  const over = capUsed(picked) + p.ovr - CAP;
+  const over = capUsed(picked) + p.ovr - cap;
   if (over > 0) return `${over} over cap`;
+  const short = over + cheapest * (SLOTS.length - picked.length - 1);
+  if (short > 0) return "No room left";
   return null;
 }
 

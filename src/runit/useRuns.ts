@@ -47,7 +47,7 @@ export function useRun(id: string | undefined) {
 }
 
 /** Start a run with your five (POST /api/runs later). Returns its id. */
-export function createRun(five: RunPlayer[], lockAt: Date | null): string {
+export function createRun(five: RunPlayer[], lockAt: Date | null, cap: number): string {
   const id = Math.random().toString(36).slice(2, 10);
   const now = new Date();
   const run: Run = {
@@ -55,6 +55,7 @@ export function createRun(five: RunPlayer[], lockAt: Date | null): string {
     status: "open",
     length: "1 night",
     scoring: "Categories",
+    cap,
     date: now.toISOString().slice(0, 10),
     lockAt: (lockAt ?? now).toISOString(),
     youStarted: true,

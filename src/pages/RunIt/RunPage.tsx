@@ -5,7 +5,7 @@ import { panel } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import usePageMeta from "../../hooks/usePageMeta";
-import { CategoryResult, SLOTS, capUsed, formatStat, scoreRun } from "../../runit/lineup";
+import { CategoryResult, DEFAULT_CAP, SLOTS, capName, capUsed, formatStat, scoreRun } from "../../runit/lineup";
 import { OPP_COLOR, YOU_COLOR, ghostBtn, primaryBtn } from "../../runit/style";
 import { LineupSpot, PlayerLine, Run, RunSide } from "../../runit/types";
 import { useRun } from "../../runit/useRuns";
@@ -13,12 +13,12 @@ import { Avatar, Breadcrumb, Headshot, OvrChip, PreviewNote, SlotTag, StatusPill
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
-function Lineup({ lineup, title, color }: { lineup: LineupSpot[]; title: string; color: string }) {
+function Lineup({ lineup, title, color, cap }: { lineup: LineupSpot[]; title: string; color: string; cap: number }) {
   return (
     <section className={cn(panel, "p-4")}>
       <div className="mb-3 flex items-baseline justify-between">
         <h2 className="text-[15px] font-semibold" style={{ color }}>{title}</h2>
-        <span className="text-[13px] font-light text-gray-300">{capUsed(lineup.map((s) => s.player))} / 430</span>
+        <span className="text-[13px] font-light text-gray-300">{capUsed(lineup.map((s) => s.player))} / {cap}</span>
       </div>
       <ul className="space-y-2">
         {lineup.map(({ slot, player }) => (
@@ -76,7 +76,7 @@ function CopyLink({ id }: { id: string }) {
   );
 }
 
-const RULES = ["One night: tonight's games only", "8 categories: PTS, REB, AST, STL, BLK, 3PM, FG%, TOV (fewer wins)", "Win more categories to win; a 4–4 tie goes to total points", "Lineups lock at the first tip-off"];
+const RULES = ["One night: tonight's games only", "Both fives are built under the same 2K cap", "8 categories: PTS, REB, AST, STL, BLK, 3PM, FG%, TOV (fewer wins)", "Win more categories to win; a 4–4 tie goes to total points", "Lineups lock at the first tip-off"];
 
 function Rules() {
   return (
@@ -100,7 +100,7 @@ function OpenRun({ run }: { run: Run }) {
           <h1 className="mt-3 text-[24px] font-semibold text-white">{opp} wants to Run It</h1>
           {run.message && <p className="mt-2 text-[15px] text-gray-200 italic">“{run.message}”</p>}
           <p className="mt-3 text-[13px] text-gray-400">
-            {run.length} · {run.scoring} · locks {time(run.lockAt)}{run.record && ` · you're ${run.record} vs ${opp}`}
+            {run.length} · {run.scoring} · {capName(run.cap ?? DEFAULT_CAP)} cap {run.cap ?? DEFAULT_CAP} · locks {time(run.lockAt)}{run.record && ` · you're ${run.record} vs ${opp}`}
           </p>
           <Link to={`/run-it/new?accept=${run.id}`} className={cn(primaryBtn, "mt-5 h-11 w-full")}>Run It: build your five</Link>
         </section>
@@ -115,10 +115,10 @@ function OpenRun({ run }: { run: Run }) {
       <div className="min-w-0 space-y-5">
         <section className={cn(panel, "p-5")}>
           <h1 className="text-[22px] font-semibold text-white">Your five is in</h1>
-          <p className="mt-1 text-[14px] text-gray-300">Send this link to a friend. Lineups lock at {time(run.lockAt)}.</p>
+          <p className="mt-1 text-[14px] text-gray-300">Send this link to a friend. {capName(run.cap ?? DEFAULT_CAP)} cap ({run.cap ?? DEFAULT_CAP}). Lineups lock at {time(run.lockAt)}.</p>
           <div className="mt-4"><CopyLink id={run.id} /></div>
         </section>
-        {run.you.lineup && <Lineup lineup={run.you.lineup} title="Your five" color={YOU_COLOR} />}
+        {run.you.lineup && <Lineup lineup={run.you.lineup} title="Your five" color={YOU_COLOR} cap={run.cap ?? DEFAULT_CAP} />}
       </div>
       <div className="min-w-0 space-y-5">
         <HiddenFive name={opp} built={!!run.opponent.lineup} />
@@ -224,7 +224,9 @@ function PlayedRun({ run }: { run: Run }) {
           </div>
           {side(opp, oppWon, OPP_COLOR, leader === "opp", false)}
         </div>
-        {run.record && <p className="mt-4 text-center text-[12px] text-gray-400">Head to head before this run: {run.record}</p>}
+        <p className="mt-4 text-center text-[12px] text-gray-400">
+          {capName(run.cap ?? DEFAULT_CAP)} cap {run.cap ?? DEFAULT_CAP}{run.record && ` · head to head before this run: ${run.record}`}
+        </p>
         {!live && (
           <div className="mt-5 flex justify-center gap-3">
             <Link to="/run-it/new" className={primaryBtn}>Run It Back</Link>

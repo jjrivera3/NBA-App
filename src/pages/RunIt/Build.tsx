@@ -6,7 +6,8 @@ import { SearchIcon } from "@/components/ui/search-icon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import usePageMeta from "../../hooks/usePageMeta";
-import { CAP, SLOTS, addBlocker, assignSlots, capUsed } from "../../runit/lineup";
+import { CAPS, DEFAULT_CAP, SLOTS, addBlocker, assignSlots, capName, capUsed } from "../../runit/lineup";
+import PlayerSheet from "../../runit/PlayerSheet";
 import { primaryBtn } from "../../runit/style";
 import { Position } from "../../runit/types";
 import usePlayerPool, { PoolPlayer } from "../../runit/usePlayerPool";
@@ -24,7 +25,7 @@ const chip = (on: boolean) =>
     on ? "border-orange bg-orange/15 text-orange" : "border-line-strong text-gray-200 hover:bg-raised",
   );
 
-function FormatPicker() {
+function FormatPicker({ cap, onCap }: { cap: number; onCap: (cap: number) => void }) {
   const row = (label: string, options: string[]) => (
     <div className="flex flex-wrap items-center gap-2">
       <span className="w-[68px] text-[12px] font-bold tracking-[0.06em] text-gray-400 uppercase">{label}</span>
@@ -40,6 +41,14 @@ function FormatPicker() {
     <div className="space-y-2.5">
       {row("Length", LENGTHS)}
       {row("Scoring", SCORING)}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="w-[68px] text-[12px] font-bold tracking-[0.06em] text-gray-400 uppercase">Cap</span>
+        {CAPS.map((c) => (
+          <button key={c.value} type="button" aria-pressed={cap === c.value} onClick={() => onCap(c.value)} title={c.blurb} className={chip(cap === c.value)}>
+            {c.name} <span className={cn("font-light", cap === c.value ? "text-orange" : "text-gray-400")}>{c.value}</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -101,23 +110,43 @@ function YourFive({ picked, onRemove, compact }: { picked: PoolPlayer[]; onRemov
   );
 }
 
-function PlayerRow({ p, picked, blocker, onToggle }: { p: PoolPlayer; picked: boolean; blocker: string | null; onToggle: () => void }) {
+const STAT_COLS = ["PTS", "REB", "AST"] as const;
+const statCell = "w-11 flex-none text-right text-[14px] font-light text-gray-100";
+
+/** Column labels over the pool (wide screens; phones show stats in the panel). */
+const PoolHeader = () => (
+  <div aria-hidden className="hidden items-center gap-3 px-4 pt-2.5 pb-1 text-[11px] font-bold tracking-[0.05em] text-gray-400 lg:flex">
+    <span className="flex-1">PLAYER · TAP FOR STATS</span>
+    {STAT_COLS.map((c) => <span key={c} className="w-11 text-right">{c}</span>)}
+    <span className="w-[37px] text-center">OVR</span>
+    <span className="w-[92px]" />
+  </div>
+);
+
+function PlayerRow({ p, picked, blocker, onToggle, onOpen }: { p: PoolPlayer; picked: boolean; blocker: string | null; onToggle: () => void; onOpen: () => void }) {
   return (
     <li className={cn("flex items-center gap-3 border-t border-line px-3 py-2.5 first:border-t-0 md:px-4", picked && "bg-orange/[0.06]")}>
-      <Headshot p={p} />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[14px] font-medium text-white">{p.name}</p>
-        <p className="truncate text-[12px] text-gray-400">
-          {p.team} · {p.pos ?? "—"}
-          <span className="hidden sm:inline"> · {p.game ? p.game.label : "No game tonight"}</span>
-        </p>
-      </div>
+      <button type="button" onClick={onOpen} aria-label={`${p.name}: stats`} className="group flex min-w-0 flex-1 items-center gap-3 text-left">
+        <Headshot p={p} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[14px] font-medium text-white group-hover:text-orange">{p.name}</span>
+          <span className="block truncate text-[12px] text-gray-400">
+            {p.team} · {p.pos ?? "—"}
+            <span className="lg:hidden">{p.avg && ` · ${p.avg.pts.toFixed(1)} pts`}</span>
+            <span className="hidden sm:inline"> · {p.game ? p.game.label : "No game tonight"}</span>
+          </span>
+        </span>
+        {[p.avg?.pts, p.avg?.reb, p.avg?.ast].map((v, i) => (
+          <span key={i} className={cn(statCell, "hidden lg:block")}>{v === undefined ? "–" : v.toFixed(1)}</span>
+        ))}
+      </button>
       <OvrChip ovr={p.ovr} />
       <button
         type="button"
         onClick={onToggle}
         disabled={!picked && !!blocker}
         aria-label={picked ? `Remove ${p.name}` : `Add ${p.name}`}
+        title={blocker === "No room left" ? "Adding him leaves too little cap to fill your other open spots" : undefined}
         className={cn(
           "h-8 w-[92px] flex-none rounded-md text-[12px] font-semibold whitespace-nowrap transition-colors",
           picked ? "border border-orange/60 text-orange hover:bg-orange/10"
@@ -140,6 +169,9 @@ export default function RunItBuild() {
   const { players, firstTip, loading } = usePlayerPool();
 
   const [picked, setPicked] = useState<PoolPlayer[]>([]);
+  const [chosenCap, setCap] = useState(DEFAULT_CAP);
+  const cap = invite?.cap ?? chosenCap; // answering a challenge: its cap
+  const [open, setOpen] = useState<PoolPlayer | null>(null);
   const [query, setQuery] = useState("");
   const [pos, setPos] = useState<"All" | Position>("All");
   const [tonightOnly, setTonightOnly] = useState(true);
@@ -159,12 +191,13 @@ export default function RunItBuild() {
   }, [players, query, pos, tonightOnly, slateOpen]);
 
   const toggle = (p: PoolPlayer) => setPicked((now) => (now.some((x) => x.key === p.key) ? now.filter((x) => x.key !== p.key) : [...now, p]));
-  const blockerFor = (p: PoolPlayer) => (!playable(p) ? (p.game ? "Started" : "No game") : addBlocker(picked, p));
-  const used = capUsed(picked);
-  const ready = picked.length === 5 && used <= CAP;
-  // Can the open spots still be filled? Warn when even the cheapest players won't fit.
   const cheapest = players.length ? players[players.length - 1].ovr : 0;
-  const stuck = picked.length > 0 && picked.length < 5 && CAP - used < cheapest * (5 - picked.length);
+  const blockerFor = (p: PoolPlayer) => (!playable(p) ? (p.game ? "Started" : "No game") : addBlocker(picked, p, cap, cheapest));
+  const used = capUsed(picked);
+  const ready = picked.length === 5 && used <= cap;
+  // Can the open spots still be filled? (Only after switching to a lower cap.)
+  const stuck = picked.length > 0 && picked.length < 5 && cap - used < cheapest * (5 - picked.length);
+  const nextMax = cap - used - cheapest * (4 - picked.length);
   const stuckNote = stuck && (
     <p className="rounded-lg bg-[rgba(229,62,62,0.12)] px-3 py-2 text-[12px] text-[#feb2b2]">
       Not enough cap left to fill {5 - picked.length === 1 ? "the last spot" : `${5 - picked.length} spots`}: the cheapest player is {cheapest}. Drop someone.
@@ -172,7 +205,7 @@ export default function RunItBuild() {
   );
 
   const lockIn = () => {
-    const id = invite ? acceptRun(invite, picked) : createRun(picked, firstTip);
+    const id = invite ? acceptRun(invite, picked) : createRun(picked, firstTip, cap);
     navigate(`/run-it/${id}`);
   };
   const lockText = firstTip
@@ -193,12 +226,12 @@ export default function RunItBuild() {
       </Breadcrumb>
       <h1 className="mt-1 text-[26px] font-semibold text-white md:text-[30px]">{invite ? `Answer ${invite.opponent.name}'s challenge` : "Build your five"}</h1>
       <p className="mt-1 text-[14px] text-gray-300">
-        {invite ? `${invite.opponent.name}'s five stays hidden until tip-off.` : "G, F, C and two flex spots, all under the 2K cap. Your friend won't see your five until tip-off."}
+        {invite ? `${capName(cap)} cap (${cap}). ${invite.opponent.name}'s five stays hidden until tip-off.` : "G, F, C and two flex spots, all under the 2K cap. Your friend won't see your five until tip-off."}
       </p>
 
       {!invite && (
         <div className={cn(panel, "mt-5 p-4")}>
-          <FormatPicker />
+          <FormatPicker cap={cap} onCap={setCap} />
         </div>
       )}
 
@@ -206,7 +239,7 @@ export default function RunItBuild() {
       <div className={cn(panel, "mt-5 p-3 md:hidden")}>
         <YourFive picked={picked} onRemove={toggle} compact />
         <div className="mt-3">
-          <CapMeter used={used} count={picked.length} compact />
+          <CapMeter used={used} count={picked.length} cap={cap} compact />
         </div>
         {stuckNote && <div className="mt-2">{stuckNote}</div>}
       </div>
@@ -241,9 +274,10 @@ export default function RunItBuild() {
             <div className="space-y-2 p-4">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} light className="h-11 rounded-lg" />)}</div>
           ) : matches.length ? (
             <>
+              <PoolHeader />
               <ul>
                 {matches.slice(0, shown).map((p) => (
-                  <PlayerRow key={p.key} p={p} picked={picked.some((x) => x.key === p.key)} blocker={blockerFor(p)} onToggle={() => toggle(p)} />
+                  <PlayerRow key={p.key} p={p} picked={picked.some((x) => x.key === p.key)} blocker={blockerFor(p)} onToggle={() => toggle(p)} onOpen={() => setOpen(p)} />
                 ))}
               </ul>
               {matches.length > shown && (
@@ -261,13 +295,21 @@ export default function RunItBuild() {
           <div className={cn(panel, "sticky top-20 space-y-4 p-4")}>
             <h2 className="text-[16px] font-semibold text-white">Your five</h2>
             <YourFive picked={picked} onRemove={toggle} />
-            <CapMeter used={used} count={picked.length} />
+            <CapMeter used={used} count={picked.length} cap={cap} nextMax={nextMax} />
             {stuckNote}
             <p className="text-[12px] text-gray-400">{lockText}</p>
             {lockButton}
           </div>
         </aside>
       </div>
+
+      <PlayerSheet
+        player={open}
+        onClose={() => setOpen(null)}
+        picked={!!open && picked.some((x) => x.key === open.key)}
+        blocker={open ? blockerFor(open) : null}
+        onToggle={() => open && toggle(open)}
+      />
 
       {/* Phones: the lock-in button stays on screen. */}
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-header/95 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur md:hidden">

@@ -10,7 +10,7 @@ import { Avatar, PreviewNote, StatusPill } from "../../runit/ui";
 import { OPP_COLOR, YOU_COLOR, ghostBtn, primaryBtn } from "../../runit/style";
 
 const STEPS = [
-  ["Build your five", "One guard, one forward, one center and two flex spots, all under a 430 2K cap."],
+  ["Build your five", "One guard, one forward, one center and two flex spots, all under a 2K cap: Budget, Standard or Superteam."],
   ["Send the link", "Your friend builds a five of their own. Neither of you sees the other's until tip-off."],
   ["Win the night", "Eight categories, scored live from tonight's games. Win more of them to win the run."],
 ] as const;
