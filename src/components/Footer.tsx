@@ -7,7 +7,7 @@ const Footer = () => (
         <a href="/about" className={link}>
           About
         </a>
-        <a href="mailto:joseph@heatcheckhub.com" className={link}>
+        <a href="mailto:joseph@codewithjoe.io" className={link}>
           Contact
         </a>
         <a href="/privacypolicy" className={link}>

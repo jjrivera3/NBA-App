@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
 import usePageMeta from "../hooks/usePageMeta";
 
-const EMAIL = "joseph@heatcheckhub.com";
+const EMAIL = "joseph@codewithjoe.io";
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="flex flex-col gap-2">

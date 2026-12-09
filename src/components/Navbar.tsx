@@ -126,7 +126,7 @@ const NavBar: React.FC<NavBarProps> = ({ onTeamSelect }) => {
                   {link.label}
                 </Link>
               ))}
-              <a href="mailto:joseph@heatcheckhub.com" className={navItem(false)}>
+              <a href="mailto:joseph@codewithjoe.io" className={navItem(false)}>
                 Contact
               </a>
             </nav>
