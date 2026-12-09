@@ -1,10 +1,10 @@
-import { Box, Flex, Grid, Text } from "@chakra-ui/react";
 import { useParams } from "react-router-dom";
 import Utah_Jazz from "../assets/Utah_Jazz.png";
 import nbaTeams from "../data/nbateams";
 import useTeamColor from "../hooks/useTeamColor";
 import useTeamRoster from "../hooks/useTeamRoster";
-import { panel } from "./Home/panel";
+import { cn } from "@/lib/utils";
+import { panel } from "./ui/panel";
 import TeamHeading from "./TeamHeading";
 import TeamHeadingSkeleton from "./skeletons/TeamHeadSkeleton";
 import PlayerStatsTable from "./TeamStats/PlayerStatsTable";
@@ -43,25 +43,25 @@ const TeamStatsPage = () => {
       )}
 
       {isLoading ? (
-        <Flex direction="column" gap={{ base: 4, md: "22px" }}>
-          <Grid {...panel} h={{ base: "150px", lg: "96px" }} />
-          <Grid templateColumns={{ base: "repeat(2, 1fr)", xl: "repeat(6, 1fr)" }} gap="14px">
+        <div className="flex flex-col gap-4 md:gap-[22px]">
+          <div className={cn(panel, "grid h-[150px] lg:h-24")} />
+          <div className="grid grid-cols-[repeat(2,1fr)] gap-[14px] xl:grid-cols-[repeat(6,1fr)]">
             {Array.from({ length: 6 }, (_, i) => (
-              <Box key={i} {...panel} h={{ base: "64px", xl: "120px" }} />
+              <div key={i} className={cn(panel, "h-16 xl:h-[120px]")} />
             ))}
-          </Grid>
-          <Box {...panel} h="520px" />
-        </Flex>
+          </div>
+          <div className={cn(panel, "h-[520px]")} />
+        </div>
       ) : team && players.length ? (
-        <Flex direction="column" gap={{ base: 4, md: "22px" }} pb={{ base: 6, md: 12 }}>
+        <div className="flex flex-col gap-4 pb-6 md:gap-[22px] md:pb-12">
           <TeamSummary team={team as TeamRow} teams={teams as TeamRow[]} players={players} />
           <TeamLeaders players={players} />
           <PlayerStatsTable players={players} games={games} ppg={team.ppg} />
-        </Flex>
+        </div>
       ) : (
-        <Text color="gray.400" py={10} textAlign="center">
+        <p className="py-10 text-center text-gray-400">
           {isError ? "Couldn't load team stats. Try again in a moment." : "No stats for this team yet."}
-        </Text>
+        </p>
       )}
     </>
   );

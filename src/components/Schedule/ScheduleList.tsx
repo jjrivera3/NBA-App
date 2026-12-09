@@ -1,50 +1,42 @@
-import { Box, Flex, Grid, Image, Text } from "@chakra-ui/react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { seasonLabel } from "../../utils/season";
 import { teamLogo } from "../../utils/teamLogo";
-import { ORANGE, panel } from "../Home/panel";
+import { cn } from "@/lib/utils";
+import { panel } from "../ui/panel";
 import { GREEN, RED } from "../StatStrip";
 import { monthTabs, ScheduleGame } from "./scheduleData";
 
 const dateFmt = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric" });
 const timeFmt = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
 
-const COLS = "150px minmax(0, 1fr) 200px 100px 110px";
+const COLS = "grid-cols-[150px_minmax(0,1fr)_200px_100px_110px]";
 
 const Tag = ({ children, solid }: { children: string; solid?: boolean }) => (
-  <Text
-    as="span"
-    flex="none"
-    fontSize={{ base: "10px", md: "11px" }}
-    fontWeight={700}
-    letterSpacing="0.03em"
-    borderRadius="4px"
-    px={1.5}
-    color={solid ? "#111" : ORANGE}
-    bg={solid ? ORANGE : "transparent"}
-    border={solid ? "none" : "1px solid rgba(248,153,29,0.4)"}
+  <span
+    className={cn(
+      "flex-none rounded-[4px] px-1.5 text-[10px] font-bold tracking-[0.03em] md:text-[11px]",
+      solid ? "bg-orange text-[#111]" : "border border-[rgba(248,153,29,0.4)] bg-transparent text-orange",
+    )}
   >
     {children}
-  </Text>
+  </span>
 );
 
 const Result = ({ g }: { g: ScheduleGame }) => (
-  <Flex as="span" align="center" gap={{ base: 1.5, md: 2.5 }} justify={{ base: "flex-end", md: "flex-start" }} fontSize={{ base: "14px", md: "15px" }}>
-    <Text as="strong" color={g.result === "W" ? GREEN : RED}>
-      {g.result}
-    </Text>
-    <Text as="span" fontWeight={600} sx={{ fontVariantNumeric: "tabular-nums" }}>
+  <span className="flex items-center justify-end gap-1.5 text-[14px] md:justify-start md:gap-2.5 md:text-[15px]">
+    <strong style={{ color: g.result === "W" ? GREEN : RED }}>{g.result}</strong>
+    <span className="font-semibold tabular-nums">
       {g.us}-{g.them}
-    </Text>
-  </Flex>
+    </span>
+  </span>
 );
 
 const BoxLink = ({ g }: { g: ScheduleGame }) =>
   g.boxScoreId ? (
-    <Text as={Link} to={`/boxscore/${g.boxScoreId}`} color={ORANGE} fontWeight={600} fontSize={{ base: "12px", md: "14px" }} _hover={{ color: "#ffb84d" }}>
+    <Link to={`/boxscore/${g.boxScoreId}`} className="text-[12px] font-semibold text-orange hover:text-orange-light md:text-[14px]">
       Box score →
-    </Text>
+    </Link>
   ) : null;
 
 /** The season by month: results with the running record, then upcoming tip-off times. */
@@ -56,148 +48,99 @@ const ScheduleList = ({ games }: { games: ScheduleGame[] }) => {
   const rows = games.filter((g) => g.month === month);
 
   return (
-    <Box as="section" {...panel} overflow="hidden">
-      <Flex align="center" justify="space-between" px={{ base: 3, md: "22px" }} pt={{ base: 3, md: "18px" }} gap={4}>
-        <Text as="h2" fontSize={{ base: "16px", md: "20px" }} fontWeight={700}>
+    <section className={cn(panel, "overflow-hidden")}>
+      <div className="flex items-center justify-between gap-4 px-3 pt-3 md:px-[22px] md:pt-[18px]">
+        <h2 className="text-[16px] font-bold md:text-[20px]">
           Schedule{" "}
-          <Text as="span" fontSize={{ base: "12px", md: "15px" }} color="gray.400" fontWeight={500}>
+          <span className="text-[12px] font-medium text-gray-400 md:text-[15px]">
             · {seasonLabel()}
-            <Text as="span" display={{ base: "none", md: "inline" }}> regular season</Text>
-          </Text>
-        </Text>
-        <Text display={{ base: "none", md: "block" }} fontSize="13px" color="gray.400">
-          Times in your time zone ·{" "}
-          <Text as="span" color={ORANGE} fontWeight={600}>
-            NBA Cup
-          </Text>{" "}
-          games tagged
-        </Text>
-      </Flex>
+            <span className="hidden md:inline"> regular season</span>
+          </span>
+        </h2>
+        <p className="hidden text-[13px] text-gray-400 md:block">
+          Times in your time zone · <span className="font-semibold text-orange">NBA Cup</span> games tagged
+        </p>
+      </div>
 
-      <Flex
-        as="nav"
-        aria-label="Month"
-        gap={{ base: 0, md: 1.5 }}
-        px={{ base: 1.5, md: "22px" }}
-        pt={{ base: 1, md: 3.5 }}
-        borderBottom="1px solid #33343a"
-        overflowX="auto"
-      >
+      <nav aria-label="Month" className="flex gap-0 overflow-x-auto border-b border-line px-1.5 pt-1 md:gap-1.5 md:px-[22px] md:pt-3.5">
         {tabs.map((t) => {
           const active = t.key === month;
           return (
-            <Box
-              as="button"
+            <button
+              type="button"
               key={t.key}
               onClick={() => setMonth(t.key)}
               aria-current={active ? "true" : undefined}
               aria-label={`${t.longLabel}, ${t.sub}`}
-              flex={{ base: "none", md: 1 }}
-              px={{ base: 2.5, md: 0 }}
-              pt={{ base: 3, md: 2 }}
-              pb={{ base: 2, md: "7px" }}
-              bg={{ base: "transparent", md: active ? "#33343a" : "transparent" }}
-              borderRadius="8px 8px 0 0"
-              borderBottom="3px solid"
-              borderColor={active ? ORANGE : "transparent"}
-              color={active ? "white" : "gray.400"}
-              _hover={{ color: "white" }}
+              className={cn(
+                "flex-none rounded-t-lg border-b-[3px] px-2.5 pt-3 pb-2 hover:text-white md:flex-1 md:px-0 md:pt-2 md:pb-[7px]",
+                active ? "border-orange text-white md:bg-line" : "border-transparent text-gray-400",
+              )}
             >
-              <Text as="div" fontSize={{ base: "14px", md: "15px" }} fontWeight={600}>
-                {t.label}
-              </Text>
-              <Text as="div" fontSize={{ base: "11px", md: "12px" }} color="gray.400" whiteSpace="nowrap">
-                {t.sub}
-              </Text>
-            </Box>
+              <div className="text-[14px] font-semibold md:text-[15px]">{t.label}</div>
+              <div className="text-[11px] whitespace-nowrap text-gray-400 md:text-[12px]">{t.sub}</div>
+            </button>
           );
         })}
-      </Flex>
+      </nav>
 
       {/* Desktop header */}
-      <Grid
-        display={{ base: "none", md: "grid" }}
-        templateColumns={COLS}
-        gap="0 16px"
-        px="22px"
-        py={2.5}
-        fontSize="12px"
-        fontWeight={700}
-        color="gray.400"
-        textTransform="uppercase"
-        letterSpacing="0.06em"
-        borderBottom="1px solid #33343a"
-      >
-        <Text>Date</Text>
-        <Text>Opponent</Text>
-        <Text>Result / time</Text>
-        <Text>Record</Text>
-        <Text />
-      </Grid>
+      <div className={cn("hidden gap-x-4 border-b border-line px-[22px] py-2.5 text-[12px] font-bold tracking-[0.06em] text-gray-400 uppercase md:grid", COLS)}>
+        <p>Date</p>
+        <p>Opponent</p>
+        <p>Result / time</p>
+        <p>Record</p>
+        <p />
+      </div>
 
       {rows.map((g, i) => {
         const isNext = g === next;
         const opp = (
           <>
-            <Text as="span" fontSize={{ base: "14px", md: "15px" }} fontWeight={600} whiteSpace="nowrap" overflow="hidden" textOverflow="ellipsis">
-              {g.opponentName}
-            </Text>
+            <span className="overflow-hidden text-[14px] font-semibold text-ellipsis whitespace-nowrap md:text-[15px]">{g.opponentName}</span>
             {g.cup && <Tag>{"NBA CUP"}</Tag>}
             {isNext && <Tag solid>NEXT</Tag>}
           </>
         );
         return (
-          <Box
+          <div
             key={g.id}
-            borderTop={i ? "1px solid #303137" : "0"}
-            borderLeft="3px solid"
-            borderLeftColor={isNext ? ORANGE : "transparent"}
-            bg={isNext ? "rgba(248,153,29,0.07)" : undefined}
+            className={cn("border-l-[3px]", i && "border-t border-t-[#303137]", isNext ? "border-l-orange bg-[rgba(248,153,29,0.07)]" : "border-l-transparent")}
           >
             {/* Desktop row */}
-            <Grid display={{ base: "none", md: "grid" }} templateColumns={COLS} gap="0 16px" alignItems="center" pl="19px" pr="22px" py={2.5}>
-              <Text fontSize="15px" color="gray.200">
-                {dateFmt.format(g.start)}
-              </Text>
-              <Flex align="center" gap={2.5} minW={0}>
-                <Text as="span" w="22px" fontSize="14px" color="gray.400" flex="none">
-                  {g.home ? "vs" : "@"}
-                </Text>
-                <Image src={teamLogo(g.opponent)} alt="" boxSize="32px" objectFit="contain" flex="none" />
+            <div className={cn("hidden items-center gap-x-4 py-2.5 pr-[22px] pl-[19px] md:grid", COLS)}>
+              <p className="text-[15px] text-gray-200">{dateFmt.format(g.start)}</p>
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="w-[22px] flex-none text-[14px] text-gray-400">{g.home ? "vs" : "@"}</span>
+                <img src={teamLogo(g.opponent)} alt="" className="size-8 flex-none object-contain" />
                 {opp}
-              </Flex>
-              {g.done ? <Result g={g} /> : <Text fontSize="15px" color="gray.200">{timeFmt.format(g.start)}</Text>}
-              <Text fontSize="14px" color="gray.400">
-                {g.after}
-              </Text>
-              <Box textAlign="right">
+              </div>
+              {g.done ? <Result g={g} /> : <p className="text-[15px] text-gray-200">{timeFmt.format(g.start)}</p>}
+              <p className="text-[14px] text-gray-400">{g.after}</p>
+              <div className="text-right">
                 <BoxLink g={g} />
-              </Box>
-            </Grid>
+              </div>
+            </div>
 
             {/* Phone row */}
-            <Flex display={{ base: "flex", md: "none" }} align="center" gap={2.5} pl="9px" pr={3} py={2.5}>
-              <Image src={teamLogo(g.opponent)} alt="" boxSize="30px" objectFit="contain" flex="none" />
-              <Box flex="1" minW={0}>
-                <Flex align="center" gap={1.5} minW={0}>
-                  <Text as="span" fontSize="14px" color="gray.400" flex="none">
-                    {g.home ? "vs" : "@"}
-                  </Text>
+            <div className="flex items-center gap-2.5 py-2.5 pr-3 pl-[9px] md:hidden">
+              <img src={teamLogo(g.opponent)} alt="" className="size-[30px] flex-none object-contain" />
+              <div className="min-w-0 flex-1">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <span className="flex-none text-[14px] text-gray-400">{g.home ? "vs" : "@"}</span>
                   {opp}
-                </Flex>
-                <Text fontSize="12px" color="gray.400">
-                  {dateFmt.format(g.start)}
-                </Text>
-              </Box>
-              <Box textAlign="right" flex="none">
-                {g.done ? <Result g={g} /> : <Text fontSize="13px" color="gray.200">{timeFmt.format(g.start)}</Text>}
+                </div>
+                <p className="text-[12px] text-gray-400">{dateFmt.format(g.start)}</p>
+              </div>
+              <div className="flex-none text-right">
+                {g.done ? <Result g={g} /> : <p className="text-[13px] text-gray-200">{timeFmt.format(g.start)}</p>}
                 <BoxLink g={g} />
-              </Box>
-            </Flex>
-          </Box>
+              </div>
+            </div>
+          </div>
         );
       })}
-    </Box>
+    </section>
   );
 };
 

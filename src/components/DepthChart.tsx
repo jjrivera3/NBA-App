@@ -1,7 +1,6 @@
-import { Box, Flex, Grid, Image, Text } from "@chakra-ui/react";
-import { ReactNode } from "react";
-import { Link } from "react-router-dom";
-import { useParams } from "react-router-dom";
+import { CSSProperties, ReactNode } from "react";
+import { Link, useParams } from "react-router-dom";
+import { cn } from "@/lib/utils";
 import Player from "../entities/Player";
 import useDepthChart, { DepthChartPlayer } from "../hooks/useDepthChart";
 import useTeamColor from "../hooks/useTeamColor";
@@ -10,7 +9,8 @@ import { forWhiteText } from "../utils/color";
 import { parseInjury } from "../utils/injury";
 import { headshot, playerAvatar, playerPath } from "../utils/players";
 import { teamsByAbv } from "../utils/teams";
-import { ORANGE, panel } from "./Home/panel";
+import { Img } from "./ui/img";
+import { panel } from "./ui/panel";
 import RatingPill from "./Team/RatingPill";
 import TeamHeading from "./TeamHeading";
 import TeamHeadingSkeleton from "./skeletons/TeamHeadSkeleton";
@@ -45,26 +45,30 @@ const toSlot = (entry: DepthChartPlayer, byId: Map<string, Player>): Slot => {
 };
 
 /** Links to the player page when we know who it is. */
-const PlayerLink = ({ slot, children, ...rest }: { slot: Slot; children: ReactNode } & Record<string, unknown>) =>
+const PlayerLink = ({ slot, className, style, children }: { slot: Slot; className?: string; style?: CSSProperties; children: ReactNode }) =>
   slot.player ? (
-    <Box as={Link} to={playerPath(slot.player)} display="block" _hover={{ bg: "#2c2d33" }} {...rest}>
+    <Link to={playerPath(slot.player)} className={cn("block hover:bg-[#2c2d33]", className)} style={style}>
       {children}
-    </Box>
+    </Link>
   ) : (
-    <Box {...rest}>{children}</Box>
+    <div className={className} style={style}>
+      {children}
+    </div>
   );
 
-const Shot = ({ slot, w, h }: { slot: Slot; w: string; h: string }) => (
-  <Box w={w} h={h} flex="none" borderRadius="6px" overflow="hidden" bg="#1b1c20">
-    <Image src={slot.player ? headshot(slot.player) : playerAvatar} fallbackSrc={playerAvatar} alt="" w="100%" h="100%" objectFit="cover" objectPosition="top" />
-  </Box>
+const Shot = ({ slot, className }: { slot: Slot; className: string }) => (
+  <div className={cn("flex-none overflow-hidden rounded-md bg-inset", className)}>
+    <Img
+      src={slot.player ? headshot(slot.player) : playerAvatar}
+      fallback={playerAvatar}
+      className="size-full object-cover object-top"
+    />
+  </div>
 );
 
-const OutTag = () => (
-  <Text as="span" fontWeight={700} color="#feb2b2">
-    OUT
-  </Text>
-);
+const OutTag = () => <span className="font-bold text-[#feb2b2]">OUT</span>;
+
+const ellipsis = "overflow-hidden text-ellipsis whitespace-nowrap";
 
 /** One position: the starter's card, then the order off the bench. */
 const PositionCard = ({ pos, label, slots, tint }: { pos: string; label: string; slots: Slot[]; tint: string }) => {
@@ -72,41 +76,29 @@ const PositionCard = ({ pos, label, slots, tint }: { pos: string; label: string;
   if (!starter) return null;
   const s = starter.player;
   return (
-    <Box as="section" aria-label={label} {...panel} overflow="hidden">
+    <section aria-label={label} className={cn(panel, "overflow-hidden")}>
       {/* Desktop: position header, starter card, bench rows */}
-      <Box display={{ base: "none", lg: "block" }}>
-        <Flex align="baseline" gap={2} px={4} py={3} borderBottom="1px solid #33343a">
-          <Text fontSize="18px" fontWeight={700} color={ORANGE}>
-            {pos}
-          </Text>
-          <Text fontSize="13px" color="gray.400">
-            {label}
-          </Text>
-        </Flex>
-        <PlayerLink slot={starter} p={4} borderBottom="1px solid #33343a" bg={`linear-gradient(180deg, ${tint}59, ${tint}00)`} opacity={starter.out ? 0.6 : 1}>
-          <Flex justify="space-between" align="flex-start">
-            <Text fontSize="11px" fontWeight={700} color="gray.400" letterSpacing="0.06em">
-              STARTER
-            </Text>
+      <div className="hidden lg:block">
+        <div className="flex items-baseline gap-2 border-b border-line px-4 py-3">
+          <p className="text-[18px] font-bold text-orange">{pos}</p>
+          <p className="text-[13px] text-gray-400">{label}</p>
+        </div>
+        <PlayerLink
+          slot={starter}
+          className={cn("border-b border-line p-4 [background:var(--tint)] hover:[background:#2c2d33]", starter.out ? "opacity-60" : "opacity-100")}
+          style={{ "--tint": `linear-gradient(180deg, ${tint}59, ${tint}00)` } as CSSProperties}
+        >
+          <div className="flex items-start justify-between">
+            <p className="text-[11px] font-bold tracking-[0.06em] text-gray-400">STARTER</p>
             <RatingPill rating={s?.rating?.overallAttribute} small />
-          </Flex>
-          <Image
+          </div>
+          <Img
             src={s ? headshot(s) : playerAvatar}
-            fallbackSrc={playerAvatar}
-            alt=""
-            display="block"
-            w="120px"
-            h="88px"
-            objectFit="cover"
-            objectPosition="top"
-            mx="auto"
-            mt={1.5}
-            mb={2}
+            fallback={playerAvatar}
+            className="mx-auto mt-1.5 mb-2 block h-[88px] w-[120px] object-cover object-top"
           />
-          <Text fontSize="16px" fontWeight={700} textAlign="center" whiteSpace="nowrap" overflow="hidden" textOverflow="ellipsis">
-            {starter.name}
-          </Text>
-          <Text fontSize="13px" color="gray.400" textAlign="center" whiteSpace="nowrap" overflow="hidden" textOverflow="ellipsis">
+          <p className={cn("text-center text-[16px] font-bold", ellipsis)}>{starter.name}</p>
+          <p className={cn("text-center text-[13px] text-gray-400", ellipsis)}>
             {starter.out ? (
               <>
                 <OutTag /> · {starter.line}
@@ -114,20 +106,16 @@ const PositionCard = ({ pos, label, slots, tint }: { pos: string; label: string;
             ) : (
               [s?.jerseyNum ? `#${s.jerseyNum}` : "", starter.line, s?.stats?.mins ? `${Number(s.stats.mins).toFixed(1)} MIN` : ""].filter(Boolean).join(" · ")
             )}
-          </Text>
+          </p>
         </PlayerLink>
         {bench.map((b, i) => (
-          <PlayerLink key={i} slot={b} borderTop={i ? "1px solid #303137" : "0"} opacity={b.out ? 0.55 : 1}>
-            <Flex align="center" gap={2.5} px={3.5} py={2.5}>
-              <Text w="12px" fontSize="12px" fontWeight={700} color="gray.500" flex="none">
-                {i + 2}
-              </Text>
-              <Shot slot={b} w="38px" h="28px" />
-              <Box flex="1" minW={0}>
-                <Text fontSize="13px" fontWeight={600} whiteSpace="nowrap" overflow="hidden" textOverflow="ellipsis">
-                  {b.name}
-                </Text>
-                <Text fontSize="11px" color="gray.400" whiteSpace="nowrap" overflow="hidden" textOverflow="ellipsis">
+          <PlayerLink key={i} slot={b} className={cn(i && "border-t border-[#303137]", b.out ? "opacity-55" : "opacity-100")}>
+            <div className="flex items-center gap-2.5 px-3.5 py-2.5">
+              <p className="w-3 flex-none text-[12px] font-bold text-gray-500">{i + 2}</p>
+              <Shot slot={b} className="h-7 w-[38px]" />
+              <div className="min-w-0 flex-1">
+                <p className={cn("text-[13px] font-semibold", ellipsis)}>{b.name}</p>
+                <p className={cn("text-[11px] text-gray-400", ellipsis)}>
                   {b.out ? (
                     <>
                       <OutTag /> · {b.line}
@@ -135,27 +123,23 @@ const PositionCard = ({ pos, label, slots, tint }: { pos: string; label: string;
                   ) : (
                     b.line
                   )}
-                </Text>
-              </Box>
+                </p>
+              </div>
               <RatingPill rating={b.player?.rating?.overallAttribute} small />
-            </Flex>
+            </div>
           </PlayerLink>
         ))}
-      </Box>
+      </div>
 
       {/* Phone: starter row, bench as one wrapped line */}
-      <Box display={{ base: "block", lg: "none" }}>
-        <PlayerLink slot={starter} borderBottom="1px solid #33343a" opacity={starter.out ? 0.6 : 1}>
-          <Flex align="center" gap={3} p={3}>
-            <Text w="30px" fontSize="16px" fontWeight={700} color={ORANGE} flex="none">
-              {pos}
-            </Text>
-            <Shot slot={starter} w="48px" h="35px" />
-            <Box flex="1" minW={0}>
-              <Text fontSize="15px" fontWeight={700} whiteSpace="nowrap" overflow="hidden" textOverflow="ellipsis">
-                {starter.name}
-              </Text>
-              <Text fontSize="12px" color="gray.400">
+      <div className="block lg:hidden">
+        <PlayerLink slot={starter} className={cn("border-b border-line", starter.out ? "opacity-60" : "opacity-100")}>
+          <div className="flex items-center gap-3 p-3">
+            <p className="w-[30px] flex-none text-[16px] font-bold text-orange">{pos}</p>
+            <Shot slot={starter} className="h-[35px] w-12" />
+            <div className="min-w-0 flex-1">
+              <p className={cn("text-[15px] font-bold", ellipsis)}>{starter.name}</p>
+              <p className="text-[12px] text-gray-400">
                 {starter.out ? (
                   <>
                     <OutTag /> · {starter.line}
@@ -163,19 +147,16 @@ const PositionCard = ({ pos, label, slots, tint }: { pos: string; label: string;
                 ) : (
                   ["Starter", starter.line].filter(Boolean).join(" · ")
                 )}
-              </Text>
-            </Box>
+              </p>
+            </div>
             <RatingPill rating={s?.rating?.overallAttribute} small />
-          </Flex>
+          </div>
         </PlayerLink>
-        <Flex wrap="wrap" gap="4px 12px" pl="54px" pr={3} pt={2} pb={2.5} fontSize="12px" color="gray.300">
+        <div className="flex flex-wrap gap-x-3 gap-y-1 pt-2 pr-3 pb-2.5 pl-[54px] text-[12px] text-gray-300">
           {bench.map((b, i) => {
             const body = (
               <>
-                <Text as="span" color="gray.500" fontWeight={700}>
-                  {i + 2}
-                </Text>{" "}
-                {b.name}
+                <span className="font-bold text-gray-500">{i + 2}</span> {b.name}
                 {b.out && (
                   <>
                     {" "}
@@ -185,18 +166,18 @@ const PositionCard = ({ pos, label, slots, tint }: { pos: string; label: string;
               </>
             );
             return b.player ? (
-              <Text as={Link} key={i} to={playerPath(b.player)} whiteSpace="nowrap" opacity={b.out ? 0.55 : 1} _hover={{ color: "white" }}>
+              <Link key={i} to={playerPath(b.player)} className={cn("whitespace-nowrap hover:text-white", b.out ? "opacity-55" : "opacity-100")}>
                 {body}
-              </Text>
+              </Link>
             ) : (
-              <Text as="span" key={i} whiteSpace="nowrap" opacity={b.out ? 0.55 : 1}>
+              <span key={i} className={cn("whitespace-nowrap", b.out ? "opacity-55" : "opacity-100")}>
                 {body}
-              </Text>
+              </span>
             );
           })}
-        </Flex>
-      </Box>
-    </Box>
+        </div>
+      </div>
+    </section>
   );
 };
 
@@ -232,34 +213,30 @@ const DepthChart = () => {
       )}
 
       {teamLoading || depthLoading ? (
-        <Grid templateColumns={{ base: "1fr", lg: "repeat(5, minmax(0, 1fr))" }} gap={{ base: 3, lg: "14px" }}>
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-5 lg:gap-[14px]">
           {POSITIONS.map(([pos]) => (
-            <Box key={pos} {...panel} h={{ base: "110px", lg: "460px" }} />
+            <div key={pos} className={cn(panel, "h-[110px] lg:h-[460px]")} />
           ))}
-        </Grid>
+        </div>
       ) : chart ? (
-        <Box pb={{ base: 6, md: 12 }}>
-          <Flex align="baseline" justify="space-between" gap={4} mb={{ base: 3, lg: "14px" }}>
-            <Text as="h2" fontSize={{ base: "16px", md: "20px" }} fontWeight={700}>
+        <div className="pb-6 md:pb-12">
+          <div className="mb-3 flex items-baseline justify-between gap-4 lg:mb-[14px]">
+            <h2 className="text-[16px] font-bold md:text-[20px]">
               Depth chart{" "}
-              <Text as="span" display={{ base: "none", md: "inline" }} fontSize="15px" color="gray.400" fontWeight={500}>
-                · starters on top, then the order off the bench
-              </Text>
-            </Text>
-            <Text display={{ base: "none", md: "block" }} fontSize="13px" color="gray.400">
-              A player can be listed at more than one position
-            </Text>
-          </Flex>
-          <Grid templateColumns={{ base: "1fr", lg: "repeat(5, minmax(0, 1fr))" }} gap={{ base: 3, lg: "14px" }} alignItems="start">
+              <span className="hidden text-[15px] font-medium text-gray-400 md:inline">· starters on top, then the order off the bench</span>
+            </h2>
+            <p className="hidden text-[13px] text-gray-400 md:block">A player can be listed at more than one position</p>
+          </div>
+          <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-5 lg:gap-[14px]">
             {POSITIONS.map(([pos, label]) => (
               <PositionCard key={pos} pos={pos} label={label} slots={(chart[pos] ?? []).map((e) => toSlot(e, byId))} tint={tint} />
             ))}
-          </Grid>
-        </Box>
+          </div>
+        </div>
       ) : (
-        <Text color="gray.400" py={10} textAlign="center">
+        <p className="py-10 text-center text-gray-400">
           {isError ? "Couldn't load the depth chart. Try again in a moment." : "No depth chart for this team yet."}
-        </Text>
+        </p>
       )}
     </>
   );

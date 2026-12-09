@@ -1,4 +1,4 @@
-import { Box, Flex, Text } from "@chakra-ui/react";
+import { cn } from "@/lib/utils";
 import nbaTeams from "../data/nbateams";
 import TeamGridProps from "../entities/TeamGriptProps";
 import useSortedPlayers from "../hooks/useSortedPlayers";
@@ -7,7 +7,7 @@ import useTeamRoster from "../hooks/useTeamRoster";
 import { injuredPlayers } from "../utils/injury";
 import Utah_Jazz from "../assets/Utah_Jazz.png";
 import TeamHeading from "./TeamHeading";
-import { panel } from "./Home/panel";
+import { panel } from "./ui/panel";
 import TeamHeadingSkeleton from "./skeletons/TeamHeadSkeleton";
 import RosterTable from "./Team/RosterTable";
 import InjuryReport from "./Team/InjuryReport";
@@ -47,18 +47,8 @@ const TeamGrid = ({ teamAbv }: TeamGridProps) => {
 
       {/* Phone: injuries as one line above the roster */}
       {hurt.length > 0 && (
-        <Box
-          display={{ base: "block", lg: "none" }}
-          mb={4}
-          px={4}
-          py={2.5}
-          borderRadius="10px"
-          bg="rgba(229,62,62,0.12)"
-          border="1px solid rgba(229,62,62,0.3)"
-          fontSize="13px"
-          color="#fed7d7"
-        >
-          <Text as="strong">{hurt.length} out: </Text>
+        <div className="mb-4 rounded-[10px] border border-[rgba(229,62,62,0.3)] bg-[rgba(229,62,62,0.12)] px-4 py-2.5 text-[13px] text-[#fed7d7] lg:hidden">
+          <strong>{hurt.length} out: </strong>
           {hurt
             .map(({ player, injury }) => {
               const last = player.espnName.split(" ").slice(1).join(" ") || player.espnName;
@@ -66,18 +56,18 @@ const TeamGrid = ({ teamAbv }: TeamGridProps) => {
               return part && !part.startsWith("est.") ? `${last} (${part.toLowerCase()})` : last;
             })
             .join(", ")}
-        </Box>
+        </div>
       )}
 
-      <Flex gap={6} align="flex-start" direction={{ base: "column", lg: "row" }}>
-        <Box flex="1" minW={0} w="100%">
+      <div className="flex flex-col items-start gap-6 lg:flex-row">
+        <div className="w-full min-w-0 flex-1">
           <RosterTable players={players} isLoading={isLoading} />
-        </Box>
-        <Flex as="aside" direction="column" gap={6} w="340px" flex="none" display={{ base: "none", lg: "flex" }}>
-          {isLoading ? <Box {...panel} h="250px" /> : <InjuryReport players={players} />}
+        </div>
+        <aside className="hidden w-[340px] flex-none flex-col gap-6 lg:flex">
+          {isLoading ? <div className={cn(panel, "h-[250px]")} /> : <InjuryReport players={players} />}
           <UpNext teamSlug={slug} />
-        </Flex>
-      </Flex>
+        </aside>
+      </div>
     </>
   );
 };

@@ -1,5 +1,5 @@
-import { Box, Flex, Heading, Image, Text } from "@chakra-ui/react";
-import { Link as RouterLink, useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { cn } from "@/lib/utils";
 import useTeamSummary from "../hooks/useTeamSummary";
 import { forWhiteText } from "../utils/color";
 import { teamLogo } from "../utils/teamLogo";
@@ -44,82 +44,58 @@ const TeamHeading = ({ teamCity, teamName, wins, loss, firstColor, teamAbv }: Pr
   ].filter(Boolean);
 
   return (
-    <Box
-      as="section"
-      mb={{ base: 4, md: 6 }}
-      px={{ base: 4, md: 7 }}
-      pt={{ base: 5, md: 6 }}
-      borderRadius="14px"
-      border="1px solid #2c2d33"
-      bg={`linear-gradient(100deg, ${bg} 0%, ${bg}cc 35%, #1b1c20 100%)`}
+    <section
+      className="mb-4 rounded-[14px] border border-[#2c2d33] px-4 pt-5 md:mb-6 md:px-7 md:pt-6"
+      style={{ background: `linear-gradient(100deg, ${bg} 0%, ${bg}cc 35%, #1b1c20 100%)` }}
     >
-      <Flex align="center" gap={{ base: 3.5, md: 5 }} wrap="wrap">
-        <Image src={teamLogo(teamAbv, 160)} alt={`${teamName} logo`} boxSize={{ base: "56px", md: "84px" }} objectFit="contain" />
-        <Box flex="1" minW="200px">
-          <Heading as="h1" fontSize={{ base: "22px", md: "34px" }} fontWeight={700} lineHeight={1.1}>
-            {teamCity}{" "}
-            <Text as="span" fontWeight={500} color="whiteAlpha.800">
-              {teamName}
-            </Text>
-          </Heading>
-          <Text mt={1.5} fontSize={{ base: "13px", md: "15px" }} color="whiteAlpha.800">
-            <Text as="strong" color="white">
+      <div className="flex flex-wrap items-center gap-3.5 md:gap-5">
+        <img src={teamLogo(teamAbv, 160)} alt={`${teamName} logo`} className="size-14 object-contain md:size-[84px]" />
+        <div className="min-w-[200px] flex-1">
+          <h1 className="text-[22px] leading-[1.1] font-bold md:text-[34px]">
+            {teamCity} <span className="font-medium text-white/80">{teamName}</span>
+          </h1>
+          <p className="mt-1.5 text-[13px] text-white/80 md:text-[15px]">
+            <strong className="text-white">
               {wins}-{loss}
-            </Text>
+            </strong>
             {facts.map((f) => ` · ${f}`)}
-          </Text>
-        </Box>
+          </p>
+        </div>
         {next && nextTeam && (
-          <Flex
-            align="center"
-            gap={3.5}
-            bg="rgba(17,18,20,0.55)"
-            border="1px solid"
-            borderColor="whiteAlpha.200"
-            borderRadius="12px"
-            px={4}
-            py={3}
-            w={{ base: "100%", md: "auto" }}
-          >
-            <Box flex="1">
-              <Text fontSize="12px" fontWeight={700} color="#f8991d" textTransform="uppercase" letterSpacing="0.06em">
-                Next game
-              </Text>
-              <Text fontSize="15px" fontWeight={600}>
+          <div className="flex w-full items-center gap-3.5 rounded-xl border border-white/8 bg-[rgba(17,18,20,0.55)] px-4 py-3 md:w-auto">
+            <div className="flex-1">
+              <p className="text-[12px] font-bold tracking-[0.06em] text-orange uppercase">Next game</p>
+              <p className="text-[15px] font-semibold">
                 {next.home ? "vs" : "@"} {nickname(nextTeam.name)}
-              </Text>
-              <Text fontSize="13px" color="gray.300">
+              </p>
+              <p className="text-[13px] text-gray-300">
                 {dateFmt.format(next.start)} · {timeFmt.format(next.start)}
-              </Text>
-            </Box>
-            <Image src={teamLogo(next.opponent)} alt="" boxSize="44px" objectFit="contain" />
-          </Flex>
+              </p>
+            </div>
+            <img src={teamLogo(next.opponent)} alt="" className="size-11 object-contain" />
+          </div>
         )}
-      </Flex>
+      </div>
 
-      <Flex as="nav" aria-label="Team" gap={{ base: 5, md: 7 }} mt={{ base: 4, md: 6 }} overflowX="auto" whiteSpace="nowrap">
+      <nav aria-label="Team" className="mt-4 flex gap-5 overflow-x-auto whitespace-nowrap md:mt-6 md:gap-7">
         {tabs.map((tab) => {
           const active = pathname.replace(/\/$/, "") === tab.to;
           return (
-            <Text
-              as={RouterLink}
+            <Link
               to={tab.to}
               key={tab.label}
               aria-current={active ? "page" : undefined}
-              pb={3}
-              fontSize={{ base: "14px", md: "15px" }}
-              fontWeight={active ? 600 : 500}
-              color={active ? "white" : "gray.300"}
-              borderBottom="3px solid"
-              borderColor={active ? "#f8991d" : "transparent"}
-              _hover={{ color: "white" }}
+              className={cn(
+                "border-b-[3px] pb-3 text-[14px] hover:text-white md:text-[15px]",
+                active ? "border-orange font-semibold text-white" : "border-transparent font-medium text-gray-300",
+              )}
             >
               {tab.label}
-            </Text>
+            </Link>
           );
         })}
-      </Flex>
-    </Box>
+      </nav>
+    </section>
   );
 };
 

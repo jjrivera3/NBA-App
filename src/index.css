@@ -62,6 +62,16 @@
       background-color: #33343a;
     }
   }
+  /* For a skeleton with its own two colors: set --skeleton-from and --skeleton-to. */
+  --animate-skeleton-custom: skeleton-custom 0.8s linear infinite alternate;
+  @keyframes skeleton-custom {
+    from {
+      background-color: var(--skeleton-from);
+    }
+    to {
+      background-color: var(--skeleton-to);
+    }
+  }
   --animate-skeleton-light: skeleton-light 0.8s linear infinite alternate;
   @keyframes skeleton-light {
     from {

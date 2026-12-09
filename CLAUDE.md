@@ -31,7 +31,8 @@ Emotion and Framer Motion only leave the bundle once nothing uses them).
   old Chakra ones (sm 480, md 860, lg 1200, xl 1400).
 - Shared pieces are in `src/components/ui/`: shadcn components (popover, sheet,
   tooltip), `TabBar`/`TabPanel` (the orange-underline tabs; not Radix Tabs, which
-  shows the keyboard focus ring on mouse clicks), `Skeleton`, `Img` (with
+  shows the keyboard focus ring on mouse clicks), `Skeleton` (`light`, or `colors` for any
+  other background), `Img` (with
   fallback), and `panel` (card classes). `cn()` is in
   `src/lib/utils.ts`; import with `@/...`. ui.shadcn.com may be blocked from
   cloud sessions; shadcn components are plain files and can be written by hand.
@@ -40,7 +41,8 @@ Emotion and Framer Motion only leave the bundle once nothing uses them).
   `@import "tailwindcss";` when Chakra is removed.
 - Done: navbar, footer, layout, search, team menu, home page, player page
   (`RatingRadar` too, which the compare pages share), Scores page, box score
-  page (`Compare/MirrorRow` too).
+  page (`Compare/MirrorRow` too), team pages (roster, schedule, team stats,
+  depth chart; `StatStrip` too).
 - Matching Chakra exactly: `<Heading>` is line-height 1.33, and 1.2 from md up;
   `<Text>` and plain buttons inherit 1.5; `variant="link"` buttons are
   `leading-[normal]`; `noOfLines={1}` is `line-clamp-1 text-ellipsis`;

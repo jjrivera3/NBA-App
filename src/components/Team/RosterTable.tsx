@@ -1,10 +1,11 @@
-import { Box, Flex, Grid, HStack, Image, Text } from "@chakra-ui/react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import Player from "../../entities/Player";
 import { parseInjury } from "../../utils/injury";
 import { formatExp, formatHeight, headshot, playerAvatar, playerPath } from "../../utils/players";
-import { ORANGE, panel } from "../Home/panel";
+import { cn } from "@/lib/utils";
+import { Img } from "../ui/img";
+import { panel } from "../ui/panel";
 import RatingPill from "./RatingPill";
 
 type SortKey = "2k" | "pts" | "min" | "name";
@@ -33,53 +34,43 @@ const compactName = (name = "") => {
   return name.length > 14 && rest.length ? `${first[0]}. ${rest.join(" ")}` : name;
 };
 
-const COLS = "minmax(240px, 1fr) 64px 48px 56px 56px 56px 56px";
+const COLS = "grid-cols-[minmax(240px,1fr)_64px_48px_56px_56px_56px_56px]";
 
 const OutTag = ({ label }: { label: string }) => (
-  <Text
-    as="span"
-    fontSize="10px"
-    fontWeight={700}
-    letterSpacing="0.04em"
-    color={label === "OUT" ? "#feb2b2" : "#fbd38d"}
-    bg={label === "OUT" ? "rgba(229,62,62,0.18)" : "rgba(237,137,54,0.18)"}
-    borderRadius="4px"
-    px={1.5}
-    py="1px"
-    flex="none"
+  <span
+    className={cn(
+      "flex-none rounded-[4px] px-1.5 py-px text-[10px] font-bold tracking-[0.04em]",
+      label === "OUT" ? "bg-[rgba(229,62,62,0.18)] text-[#feb2b2]" : "bg-[rgba(237,137,54,0.18)] text-[#fbd38d]",
+    )}
   >
     {label}
-  </Text>
+  </span>
 );
 
-const Headshot = ({ player, w, h }: { player: Player; w: string; h: string }) => (
-  <Box w={w} h={h} flex="none" borderRadius="8px" overflow="hidden" bg="#33343a">
-    <Image src={headshot(player)} fallbackSrc={playerAvatar} alt="" w="100%" h="100%" objectFit="cover" objectPosition="top" />
-  </Box>
+const Headshot = ({ player, className }: { player: Player; className: string }) => (
+  <div className={cn("flex-none overflow-hidden rounded-lg bg-line", className)}>
+    <Img src={headshot(player)} fallback={playerAvatar} className="size-full object-cover object-top" />
+  </div>
 );
 
 const SortPills = ({ sort, setSort }: { sort: SortKey; setSort: (s: SortKey) => void }) => (
-  <HStack spacing={1} bg="#1b1c20" borderRadius="8px" p="3px" role="group" aria-label="Sort roster">
+  <div className="flex items-center gap-1 rounded-lg bg-inset p-[3px]" role="group" aria-label="Sort roster">
     {SORTS.map((s) => (
-      <Box
-        as="button"
+      <button
+        type="button"
         key={s.key}
-        display={s.mobile ? "block" : { base: "none", md: "block" }}
         onClick={() => setSort(s.key)}
         aria-pressed={sort === s.key}
-        px={2.5}
-        py={1}
-        borderRadius="6px"
-        fontSize="13px"
-        fontWeight={600}
-        color={sort === s.key ? "white" : "gray.400"}
-        bg={sort === s.key ? "#33343a" : "transparent"}
-        _hover={{ color: "white" }}
+        className={cn(
+          "rounded-md px-2.5 py-1 text-[13px] font-semibold hover:text-white",
+          s.mobile ? "block" : "hidden md:block",
+          sort === s.key ? "bg-line text-white" : "text-gray-400",
+        )}
       >
         {s.label}
-      </Box>
+      </button>
     ))}
-  </HStack>
+  </div>
 );
 
 /** The team's roster as a sortable table (desktop) or compact list (phone). */
@@ -88,46 +79,31 @@ const RosterTable = ({ players, isLoading }: { players: Player[]; isLoading?: bo
   const sorted = useMemo(() => [...players].sort(sorters[sort]), [players, sort]);
 
   return (
-    <Box {...panel} overflow="hidden">
-      <Flex align="center" justify="space-between" px={{ base: 4, md: 5 }} py={3.5} borderBottom="1px solid #33343a">
-        <Text fontSize="17px" fontWeight={700}>
+    <div className={cn(panel, "overflow-hidden")}>
+      <div className="flex items-center justify-between border-b border-line px-4 py-3.5 md:px-5">
+        <p className="text-[17px] font-bold">
           Roster
-          {!isLoading && (
-            <Text as="span" fontWeight={500} color="gray.400" fontSize="14px">
-              {" "}· {players.length} players
-            </Text>
-          )}
-        </Text>
+          {!isLoading && <span className="text-[14px] font-medium text-gray-400"> · {players.length} players</span>}
+        </p>
         <SortPills sort={sort} setSort={setSort} />
-      </Flex>
+      </div>
 
       {/* Desktop header */}
-      <Grid
-        display={{ base: "none", md: "grid" }}
-        templateColumns={COLS}
-        px={5}
-        py={2}
-        fontSize="12px"
-        fontWeight={700}
-        color="gray.400"
-        textTransform="uppercase"
-        letterSpacing="0.05em"
-        borderBottom="1px solid #33343a"
-      >
-        <Text>Player</Text>
+      <div className={cn("hidden border-b border-line px-5 py-2 text-[12px] font-bold tracking-[0.05em] text-gray-400 uppercase md:grid", COLS)}>
+        <p>Player</p>
         {["2K", "GP", "MIN", "PTS", "REB", "AST"].map((h) => (
-          <Text key={h} textAlign="center" color={h === sortLabel(sort) ? ORANGE : undefined}>
+          <p key={h} className={cn("text-center", h === sortLabel(sort) && "text-orange")}>
             {h}
-          </Text>
+          </p>
         ))}
-      </Grid>
+      </div>
 
       {isLoading
         ? Array.from({ length: 10 }, (_, i) => (
-            <Flex key={i} align="center" gap={3} px={{ base: 4, md: 5 }} py={2.5} borderBottom="1px solid #2c2d33">
-              <Box w="52px" h="38px" borderRadius="8px" bg="#33343a" />
-              <Box h="12px" w="160px" borderRadius="4px" bg="#33343a" />
-            </Flex>
+            <div key={i} className="flex items-center gap-3 border-b border-[#2c2d33] px-4 py-2.5 md:px-5">
+              <div className="h-[38px] w-[52px] rounded-lg bg-line" />
+              <div className="h-3 w-40 rounded-[4px] bg-line" />
+            </div>
           ))
         : sorted.map((player) => {
             const injury = parseInjury(player.injury);
@@ -137,79 +113,66 @@ const RosterTable = ({ players, isLoading }: { players: Player[]; isLoading?: bo
               .filter(Boolean)
               .join(" · ");
             return (
-              <Box
-                as={Link}
+              <Link
                 to={playerPath(player)}
                 key={player.playerID}
-                display="block"
-                borderBottom="1px solid #2c2d33"
-                _last={{ borderBottom: "none" }}
-                _hover={{ bg: "#2c2d33" }}
+                className="block border-b border-[#2c2d33] last-of-type:border-b-0 hover:bg-[#2c2d33]"
               >
                 {/* Desktop row */}
-                <Grid display={{ base: "none", md: "grid" }} templateColumns={COLS} alignItems="center" px={5} py={2}>
-                  <Flex align="center" gap={3} minW={0}>
-                    <Headshot player={player} w="52px" h="38px" />
-                    <Box minW={0}>
-                      <HStack spacing={2}>
-                        <Text fontSize="15px" fontWeight={600} noOfLines={1}>
-                          {player.espnName}
-                        </Text>
+                <div className={cn("hidden items-center px-5 py-2 md:grid", COLS)}>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Headshot player={player} className="h-[38px] w-[52px]" />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className="line-clamp-1 text-ellipsis text-[15px] font-semibold">{player.espnName}</p>
                         {injury && <OutTag label={injury.label} />}
-                      </HStack>
-                      <Text fontSize="13px" color="gray.400" noOfLines={1}>
-                        {meta}
-                      </Text>
-                    </Box>
-                  </Flex>
-                  <Box textAlign="center">
+                      </div>
+                      <p className="line-clamp-1 text-ellipsis text-[13px] text-gray-400">{meta}</p>
+                    </div>
+                  </div>
+                  <div className="text-center">
                     <RatingPill rating={player.rating?.overallAttribute} />
-                  </Box>
+                  </div>
                   {[s?.gamesPlayed ?? "", s?.mins, s?.pts, s?.reb, s?.ast].map((v, i) => (
-                    <Text
+                    <p
                       key={i}
-                      textAlign="center"
-                      fontSize="14px"
-                      fontWeight={i === 2 ? 700 : 500}
-                      color={out ? "gray.500" : i === 2 ? "white" : "gray.200"}
+                      className={cn(
+                        "text-center text-[14px]",
+                        i === 2 ? "font-bold" : "font-medium",
+                        out ? "text-gray-500" : i === 2 ? "text-white" : "text-gray-200",
+                      )}
                     >
                       {i === 0 ? v || "—" : fmt(v)}
-                    </Text>
+                    </p>
                   ))}
-                </Grid>
+                </div>
 
                 {/* Phone row */}
-                <Flex display={{ base: "flex", md: "none" }} align="center" gap={2.5} px={3.5} py={2.5}>
-                  <Headshot player={player} w="44px" h="34px" />
-                  <Box flex="1" minW={0}>
-                    <Text fontSize="14px" fontWeight={600} noOfLines={1}>
-                      {compactName(player.espnName)}
-                    </Text>
-                    <HStack spacing={1.5} fontSize="12px" color="gray.400">
+                <div className="flex items-center gap-2.5 px-3.5 py-2.5 md:hidden">
+                  <Headshot player={player} className="h-[34px] w-11" />
+                  <div className="min-w-0 flex-1">
+                    <p className="line-clamp-1 text-ellipsis text-[14px] font-semibold">{compactName(player.espnName)}</p>
+                    <div className="flex items-center gap-1.5 text-[12px] text-gray-400">
                       <RatingPill rating={player.rating?.overallAttribute} small />
-                      <Text>{[player.pos, player.jerseyNum ? `#${player.jerseyNum}` : ""].filter(Boolean).join(" · ")}</Text>
+                      <p>{[player.pos, player.jerseyNum ? `#${player.jerseyNum}` : ""].filter(Boolean).join(" · ")}</p>
                       {injury && <OutTag label={injury.label} />}
-                    </HStack>
-                  </Box>
+                    </div>
+                  </div>
                   {[
                     ["PTS", s?.pts],
                     ["REB", s?.reb],
                     ["AST", s?.ast],
                   ].map(([label, v]) => (
-                    <Box key={label} w="34px" textAlign="center" flex="none">
-                      <Text fontSize="14px" fontWeight={label === "PTS" ? 700 : 500} color={out ? "gray.500" : "white"}>
-                        {fmt(v)}
-                      </Text>
-                      <Text fontSize="10px" color="gray.500" fontWeight={600}>
-                        {label}
-                      </Text>
-                    </Box>
+                    <div key={label} className="w-[34px] flex-none text-center">
+                      <p className={cn("text-[14px]", label === "PTS" ? "font-bold" : "font-medium", out ? "text-gray-500" : "text-white")}>{fmt(v)}</p>
+                      <p className="text-[10px] font-semibold text-gray-500">{label}</p>
+                    </div>
                   ))}
-                </Flex>
-              </Box>
+                </div>
+              </Link>
             );
           })}
-    </Box>
+    </div>
   );
 };
 

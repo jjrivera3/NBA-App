@@ -1,4 +1,3 @@
-import { Box, Flex, Text } from "@chakra-ui/react";
 import { useMemo } from "react";
 import { useParams } from "react-router-dom";
 import nbaTeamBoxScoreId from "../data/nbaTeamBoxScoreId";
@@ -8,7 +7,8 @@ import useTeamRoster from "../hooks/useTeamRoster";
 import useTeamScheduleScores from "../hooks/useTeamScheduleScores";
 import useTeamSummary from "../hooks/useTeamSummary";
 import { ordinal, teamsByAbv, toTank01Abv } from "../utils/teams";
-import { panel } from "./Home/panel";
+import { cn } from "@/lib/utils";
+import { panel } from "./ui/panel";
 import { EspnEvent, buildSchedule, record, streak, TankGame } from "./Schedule/scheduleData";
 import ScheduleList from "./Schedule/ScheduleList";
 import StatStrip, { GREEN, RED } from "./StatStrip";
@@ -81,19 +81,19 @@ const TeamSchedule = () => {
       )}
 
       {loading ? (
-        <Flex direction="column" gap={{ base: 4, md: "22px" }}>
-          <Box {...panel} h={{ base: "150px", lg: "96px" }} />
-          <Box {...panel} h="640px" />
-        </Flex>
+        <div className="flex flex-col gap-4 md:gap-[22px]">
+          <div className={cn(panel, "h-[150px] lg:h-24")} />
+          <div className={cn(panel, "h-[640px]")} />
+        </div>
       ) : games.length ? (
-        <Flex direction="column" gap={{ base: 4, md: "22px" }} pb={{ base: 6, md: 12 }}>
+        <div className="flex flex-col gap-4 pb-6 md:gap-[22px] md:pb-12">
           <StatStrip label="Season" items={items} />
           <ScheduleList games={games} />
-        </Flex>
+        </div>
       ) : (
-        <Text color="gray.400" py={10} textAlign="center">
+        <p className="py-10 text-center text-gray-400">
           {isError ? "Couldn't load the schedule. Try again in a moment." : "No games scheduled yet."}
-        </Text>
+        </p>
       )}
     </>
   );

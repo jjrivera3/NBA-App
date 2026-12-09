@@ -1,5 +1,6 @@
-import { Box, Grid, Text } from "@chakra-ui/react";
-import { panel } from "./Home/panel";
+import { CSSProperties } from "react";
+import { cn } from "@/lib/utils";
+import { panel } from "./ui/panel";
 
 export interface StripItem {
   k: string;
@@ -13,34 +14,29 @@ export const RED = "#fc8181";
 
 /** Six headline numbers: one row on desktop, a 3×2 grid on phones. */
 const StatStrip = ({ items, label }: { items: StripItem[]; label: string }) => (
-  <Grid
-    as="section"
+  <section
     aria-label={label}
-    {...panel}
-    templateColumns={{ base: "repeat(3, minmax(0, 1fr))", lg: `repeat(${items.length}, minmax(0, 1fr))` }}
-    py={{ base: 0, lg: 4 }}
+    className={cn(panel, "grid grid-cols-3 py-0 lg:grid-cols-(--cols) lg:py-4")}
+    style={{ "--cols": `repeat(${items.length}, minmax(0, 1fr))` } as CSSProperties}
   >
     {items.map((it, i) => (
-      <Box
+      <div
         key={it.k}
-        minW={0}
-        px={{ base: 3, lg: "22px" }}
-        py={{ base: 2.5, lg: 0 }}
-        borderLeft={{ base: i % 3 ? "1px solid #33343a" : "0", lg: i ? "1px solid #33343a" : "0" }}
-        borderTop={{ base: i > 2 ? "1px solid #33343a" : "0", lg: "0" }}
+        className={cn(
+          "min-w-0 border-line px-3 py-2.5 lg:px-[22px] lg:py-0",
+          i % 3 ? "border-l" : "border-l-0",
+          i > 2 && "border-t lg:border-t-0",
+          i ? "lg:border-l" : "lg:border-l-0",
+        )}
       >
-        <Text as="div" fontSize={{ base: "11px", lg: "12px" }} fontWeight={700} color="gray.400" textTransform="uppercase" letterSpacing="0.06em">
-          {it.k}
-        </Text>
-        <Text as="div" fontSize={{ base: "21px", lg: "28px" }} fontWeight={700} lineHeight={1.25} color={it.ink ?? "white"}>
+        <div className="text-[11px] font-bold tracking-[0.06em] text-gray-400 uppercase lg:text-[12px]">{it.k}</div>
+        <div className="text-[21px] leading-[1.25] font-bold lg:text-[28px]" style={{ color: it.ink ?? "white" }}>
           {it.v}
-        </Text>
-        <Text as="div" fontSize={{ base: "11px", lg: "13px" }} color="gray.400" whiteSpace="nowrap" overflow="hidden" textOverflow="ellipsis">
-          {it.note || " "}
-        </Text>
-      </Box>
+        </div>
+        <div className="overflow-hidden text-[11px] text-ellipsis whitespace-nowrap text-gray-400 lg:text-[13px]">{it.note || " "}</div>
+      </div>
     ))}
-  </Grid>
+  </section>
 );
 
 export default StatStrip;

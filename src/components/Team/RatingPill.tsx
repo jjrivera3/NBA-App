@@ -1,26 +1,20 @@
-import { Text } from "@chakra-ui/react";
+import { cn } from "@/lib/utils";
 import { ratingTier as tier } from "../../utils/ratingTier";
 
 const RatingPill = ({ rating, small }: { rating?: number | null; small?: boolean }) => {
-  if (!rating) return <Text as="span" color="gray.500" fontSize={small ? "11px" : "14px"}>—</Text>;
+  if (!rating) return <span className={cn("text-gray-500", small ? "text-[11px]" : "text-[14px]")}>—</span>;
   const [ink, bg] = tier(rating);
   return (
-    <Text
-      as="span"
-      display="inline-block"
-      minW={small ? undefined : "38px"}
-      textAlign="center"
-      fontSize={small ? "11px" : "14px"}
-      fontWeight={700}
-      color={ink}
-      bg={bg}
-      borderRadius={small ? "4px" : "6px"}
-      px={small ? 1.5 : 1.5}
-      py={small ? 0 : 0.5}
+    <span
+      className={cn(
+        "inline-block px-1.5 text-center font-bold",
+        small ? "rounded-[4px] text-[11px]" : "min-w-[38px] rounded-md py-0.5 text-[14px]",
+      )}
+      style={{ color: ink, background: bg }}
       title="NBA 2K rating"
     >
       {rating}
-    </Text>
+    </span>
   );
 };
 
