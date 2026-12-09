@@ -52,6 +52,8 @@ export interface BoxScoreGameInfo {
     name: string; // STATUS_FINAL, STATUS_IN_PROGRESS, STATUS_HALFTIME...
     state: "pre" | "in" | "post";
     shortDetail: string; // "Final", "Q3 4:12", "Halftime"
+    period?: number;
+    displayClock?: string; // "4:12", "45.3"
   };
   competitors?: BoxScoreCompetitor[];
   venue?: { name?: string; city?: string };

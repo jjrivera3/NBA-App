@@ -1,5 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { BoxScoreData, BoxScoreGameInfo } from "../entities/BoxScoreTypes";
+import GameData from "../entities/GameData";
+import { keepNewerBoxScore, withBoxScore } from "../utils/gameProgress";
 import APIClient from "../services/nba-api-client";
 import { useLiveTopic } from "./useLiveTopic";
 
@@ -17,7 +20,7 @@ interface SummaryResponse {
   header?: {
     competitions?: {
       date: string;
-      status: { type: BoxScoreGameInfo["status"] };
+      status: { type: BoxScoreGameInfo["status"]; period?: number; displayClock?: string };
       competitors?: {
         homeAway: "home" | "away";
         score?: string;
@@ -38,10 +41,12 @@ const useBoxScore = (gameId: string, options: Options) => {
   const apiClient = new APIClient("/nbasummary");
   const queryKey = ["boxScore", gameId];
 
-  // Server pushes box score updates while the game is live.
+  const queryClient = useQueryClient();
+  // Server pushes box score updates while the game is live, built the same way
+  // as queryFn below (server/src/live/rapidapi.ts): keep the two in step.
   const isLive = useLiveTopic(gameId ? `boxscore:${gameId}` : null, queryKey);
 
-  return useQuery({
+  const query = useQuery({
     queryKey,
     queryFn: async () => {
       const summary = await apiClient.getAll<SummaryResponse>({
@@ -57,6 +62,8 @@ const useBoxScore = (gameId: string, options: Options) => {
           name: competition.status.type.name,
           state: competition.status.type.state,
           shortDetail: competition.status.type.shortDetail,
+          period: competition.status.period,
+          displayClock: competition.status.displayClock,
         },
         competitors: competition.competitors?.map((c) => ({
           homeAway: c.homeAway,
@@ -80,7 +87,17 @@ const useBoxScore = (gameId: string, options: Options) => {
     retry: 1,
     refetchInterval: isLive ? false : options.refetchInterval,
     staleTime: options.staleTime ?? 10 * 60 * 1000,
+    structuralSharing: keepNewerBoxScore,
   });
+
+  // The box score is usually fresher than the scoreboard: copy its status and
+  // score into the cached scoreboards, so the home and Scores pages match it.
+  const game = query.data?.game;
+  useEffect(() => {
+    if (game) queryClient.setQueriesData<GameData>({ queryKey: ["todaysGame"] }, (old) => withBoxScore(old, gameId, game));
+  }, [game, gameId, queryClient]);
+
+  return query;
 };
 
 export default useBoxScore;

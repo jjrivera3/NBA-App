@@ -38,25 +38,41 @@ export function fetchScoreboard(date: string) {
   });
 }
 
+interface Summary {
+  boxScore?: { players?: unknown[] };
+  header?: {
+    competitions?: {
+      date: string;
+      status: { type: { name: string; state: string; shortDetail: string }; period?: number; displayClock?: string };
+      competitors?: {
+        homeAway: "home" | "away";
+        score?: string;
+        team?: { abbreviation?: string; name?: string; color?: string };
+        record?: { type?: string; summary?: string }[];
+        linescores?: { displayValue?: string }[];
+      }[];
+    }[];
+  };
+  gameInfo?: {
+    venue?: { fullName?: string; address?: { city?: string } };
+    attendance?: number;
+    officials?: { displayName?: string }[];
+  };
+}
+
 /**
  * Box score for one game. /nbabox is broken upstream (empty 202 even for live
  * games), so this uses /nbasummary's `boxScore`, which has the same shape.
  * Before tip-off it has no players: treat that as not ready.
+ *
+ * Returns exactly what the frontend's useBoxScore builds (src/hooks/useBoxScore.ts),
+ * since pushes replace that query's data: keep the two in step.
  */
 export async function fetchBoxScore(gameId: string) {
-  const summary = (await get("nbasummary", { id: gameId })) as {
-    boxScore?: { players?: unknown[] };
-    header?: {
-      competitions?: {
-        date: string;
-        status: { type: { name: string; state: string; shortDetail: string } };
-      }[];
-    };
-  };
+  const summary = (await get("nbasummary", { id: gameId })) as Summary;
   if (!summary.boxScore?.players?.length) {
     throw new Error(`Box score ${gameId}: not available yet`);
   }
-  // Same shape as the frontend's useBoxScore (src/hooks/useBoxScore.ts).
   const competition = summary.header?.competitions?.[0];
   const game = competition && {
     date: competition.date,
@@ -64,7 +80,24 @@ export async function fetchBoxScore(gameId: string) {
       name: competition.status.type.name,
       state: competition.status.type.state,
       shortDetail: competition.status.type.shortDetail,
+      period: competition.status.period,
+      displayClock: competition.status.displayClock,
     },
+    competitors: competition.competitors?.map((c) => ({
+      homeAway: c.homeAway,
+      abbreviation: c.team?.abbreviation ?? "",
+      name: c.team?.name ?? c.team?.abbreviation ?? "",
+      color: c.team?.color,
+      score: c.score,
+      record: c.record?.find((r) => r.type === "total")?.summary,
+      linescores: (c.linescores ?? []).map((l) => l.displayValue ?? ""),
+    })),
+    venue: summary.gameInfo?.venue && {
+      name: summary.gameInfo.venue.fullName,
+      city: summary.gameInfo.venue.address?.city,
+    },
+    attendance: summary.gameInfo?.attendance,
+    officials: summary.gameInfo?.officials?.map((o) => o.displayName ?? "").filter(Boolean),
   };
   return { ...summary.boxScore, id: gameId, game };
 }

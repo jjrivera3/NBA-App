@@ -19,6 +19,7 @@ export interface ScoreboardCompetitor {
     color?: string;
   };
   score?: string;
+  linescores?: { value: number; displayValue?: string }[];
   winner?: boolean;
   records?: { name?: string; type?: string; summary: string }[];
   leaders?: ScoreboardLeader[];
@@ -36,6 +37,8 @@ export default interface GameData {
       broadcasts?: { market?: string; names?: string[] }[];
     }[];
     status: {
+      period?: number;
+      displayClock?: string; // "5:12", "45.3"
       type: {
         shortDetail: string;
         name: string;
