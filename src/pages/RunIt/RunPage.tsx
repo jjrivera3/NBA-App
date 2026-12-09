@@ -5,7 +5,7 @@ import { panel } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import usePageMeta from "../../hooks/usePageMeta";
-import { CategoryResult, DEFAULT_CAP, SLOTS, capName, capUsed, formatStat, scoreRun } from "../../runit/lineup";
+import { CategoryResult, DECIDED_BY, DEFAULT_CAP, SLOTS, capName, capUsed, formatStat, scoreRun } from "../../runit/lineup";
 import { OPP_COLOR, YOU_COLOR, ghostBtn, primaryBtn } from "../../runit/style";
 import { LineupSpot, PlayerLine, Run, RunSide } from "../../runit/types";
 import { useRun } from "../../runit/useRuns";
@@ -76,7 +76,7 @@ function CopyLink({ id }: { id: string }) {
   );
 }
 
-const RULES = ["One night: tonight's games only", "Both fives are built under the same 2K cap", "8 categories: PTS, REB, AST, STL, BLK, 3PM, FG%, TOV (fewer wins)", "Win more categories to win; a 4–4 tie goes to total points", "Lineups lock at the first tip-off"];
+const RULES = ["One night: tonight's games only", "Both fives are built under the same 2K cap", "8 categories: PTS, REB, AST, STL, BLK, 3PM, FG%, TOV (fewer wins)", "Win more categories to win. Level? Total points, then the closest points call, decide it: there are no ties", "Lineups lock at the first tip-off"];
 
 function Rules() {
   return (
@@ -195,12 +195,12 @@ function Box({ side, color, title }: { side: RunSide; color: string; title: stri
 
 /** After tip-off: the score, each category, and both box scores. */
 function PlayedRun({ run }: { run: Run }) {
-  const { results, youWon, oppWon, leader } = scoreRun(run.you.lines ?? [], run.opponent.lines ?? []);
+  const { results, youWon, oppWon, leader, decidedBy, youPts, oppPts } = scoreRun(run);
   const live = run.status === "live";
   const opp = run.opponent.name;
   const headline = live
     ? leader === "you" ? "You're up" : leader === "opp" ? `${opp} is up` : "All square"
-    : leader === "you" ? "You won the run" : leader === "opp" ? `${opp} won the run` : "Dead even";
+    : leader === "you" ? "You won the run" : `${opp} won the run`;
   const side = (name: string, n: number, color: string, win: boolean, you: boolean) => (
     <div className={cn("flex flex-1 items-center gap-3", !you && "flex-row-reverse text-right")}>
       <Avatar name={name} color={color} className="hidden size-12 text-[20px] sm:grid" />
@@ -224,6 +224,13 @@ function PlayedRun({ run }: { run: Run }) {
           </div>
           {side(opp, oppWon, OPP_COLOR, leader === "opp", false)}
         </div>
+        {!live && decidedBy && decidedBy !== "categories" && (
+          <p className="mt-4 text-center text-[13px] text-gray-200">
+            {DECIDED_BY[decidedBy].replace("Won", leader === "you" ? "You won" : `${opp} won`)}
+            {decidedBy === "guess" &&
+              ` (you called ${run.you.tiebreak?.guess} and scored ${youPts}; ${opp} called ${run.opponent.tiebreak?.guess} and scored ${oppPts})`}
+          </p>
+        )}
         <p className="mt-4 text-center text-[12px] text-gray-400">
           {capName(run.cap ?? DEFAULT_CAP)} cap {run.cap ?? DEFAULT_CAP}{run.record && ` · head to head before this run: ${run.record}`}
         </p>

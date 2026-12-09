@@ -43,10 +43,18 @@ export interface PlayerLine {
   status: string;
 }
 
+/** Set at lock-in; settles a run that's level after categories and points. */
+export interface Tiebreak {
+  /** Their guess at their own five's total points tonight. */
+  guess: number;
+  lockedAt: string; // ISO
+}
+
 export interface RunSide {
   name: string; // "You", "Mike"
   lineup: LineupSpot[] | null; // null: not built yet, or hidden until lock
   lines?: PlayerLine[];
+  tiebreak?: Tiebreak;
 }
 
 export interface Run {

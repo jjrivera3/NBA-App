@@ -47,7 +47,7 @@ export function useRun(id: string | undefined) {
 }
 
 /** Start a run with your five (POST /api/runs later). Returns its id. */
-export function createRun(five: RunPlayer[], lockAt: Date | null, cap: number): string {
+export function createRun(five: RunPlayer[], lockAt: Date | null, cap: number, guess: number): string {
   const id = Math.random().toString(36).slice(2, 10);
   const now = new Date();
   const run: Run = {
@@ -59,7 +59,7 @@ export function createRun(five: RunPlayer[], lockAt: Date | null, cap: number): 
     date: now.toISOString().slice(0, 10),
     lockAt: (lockAt ?? now).toISOString(),
     youStarted: true,
-    you: { name: "You", lineup: toLineup(five) },
+    you: { name: "You", lineup: toLineup(five), tiebreak: { guess, lockedAt: now.toISOString() } },
     opponent: { name: "Your opponent", lineup: null },
   };
   write([run, ...read()]);
@@ -67,8 +67,12 @@ export function createRun(five: RunPlayer[], lockAt: Date | null, cap: number): 
 }
 
 /** Answer a challenge with your five (POST /api/runs/:id/accept later). */
-export function acceptRun(invite: Run, five: RunPlayer[]): string {
-  const run: Run = { ...invite, id: `${invite.id}-accepted`, you: { name: "You", lineup: toLineup(five) } };
+export function acceptRun(invite: Run, five: RunPlayer[], guess: number): string {
+  const run: Run = {
+    ...invite,
+    id: `${invite.id}-accepted`,
+    you: { name: "You", lineup: toLineup(five), tiebreak: { guess, lockedAt: new Date().toISOString() } },
+  };
   write([run, ...read().filter((r) => r.id !== run.id)]);
   return run.id;
 }

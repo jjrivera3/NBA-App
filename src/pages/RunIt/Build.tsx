@@ -53,6 +53,30 @@ function FormatPicker({ cap, onCap }: { cap: number; onCap: (cap: number) => voi
   );
 }
 
+/** The tiebreaker: your call on your five's total points tonight, prefilled with their season scoring. */
+function PointsCall({ value, projected, onChange }: { value: number; projected: number; onChange: (v: number | null) => void }) {
+  return (
+    <div className="rounded-lg border border-line-strong bg-raised px-3 py-2.5">
+      <div className="flex items-center gap-3">
+        <label htmlFor="points-call" className="flex-1 text-[13px] font-semibold text-white">
+          Tiebreaker: your five's total points
+        </label>
+        <input
+          id="points-call"
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={300}
+          value={value}
+          onChange={(e) => onChange(e.target.value === "" ? null : Math.max(0, Math.min(300, Math.round(Number(e.target.value)))))}
+          className="h-9 w-[72px] rounded-md border border-line-strong bg-page px-2 text-center text-[16px] font-medium text-orange outline-none focus:border-[#63b3ed]"
+        />
+      </div>
+      <p className="mt-1 text-[11px] text-gray-400">Only used if you're level on categories and points. Closest call wins. Season average: {projected}.</p>
+    </div>
+  );
+}
+
 /** The five slots: a list beside the pool on wide screens, a row of tiles on phones. */
 function YourFive({ picked, onRemove, compact }: { picked: PoolPlayer[]; onRemove: (p: PoolPlayer) => void; compact?: boolean }) {
   const slots = assignSlots(picked) ?? SLOTS.map(() => null);
@@ -148,7 +172,7 @@ function PlayerRow({ p, picked, blocker, onToggle, onOpen }: { p: PoolPlayer; pi
         aria-label={picked ? `Remove ${p.name}` : `Add ${p.name}`}
         title={blocker === "No room left" ? "Adding him leaves too little cap to fill your other open spots" : undefined}
         className={cn(
-          "h-8 w-[92px] flex-none rounded-md text-[12px] font-semibold whitespace-nowrap transition-colors",
+          "h-8 w-20 flex-none rounded-md sm:w-[92px] text-[12px] font-semibold whitespace-nowrap transition-colors",
           picked ? "border border-orange/60 text-orange hover:bg-orange/10"
           : blocker ? "cursor-not-allowed! bg-raised-2 text-[11px] font-medium text-gray-400"
           : "bg-orange/15 text-orange hover:bg-orange/25",
@@ -204,8 +228,13 @@ export default function RunItBuild() {
     </p>
   );
 
+  const projected = Math.round(picked.reduce((n, p) => n + (p.avg?.pts ?? 0), 0));
+  const [call, setCall] = useState<number | null>(null); // null: use the projection
+  const guess = call ?? projected;
+  const pointsCall = picked.length === 5 && <PointsCall value={guess} projected={projected} onChange={setCall} />;
+
   const lockIn = () => {
-    const id = invite ? acceptRun(invite, picked) : createRun(picked, firstTip, cap);
+    const id = invite ? acceptRun(invite, picked, guess) : createRun(picked, firstTip, cap, guess);
     navigate(`/run-it/${id}`);
   };
   const lockText = firstTip
@@ -242,11 +271,13 @@ export default function RunItBuild() {
           <CapMeter used={used} count={picked.length} cap={cap} compact />
         </div>
         {stuckNote && <div className="mt-2">{stuckNote}</div>}
+        {pointsCall && <div className="mt-3">{pointsCall}</div>}
+        <p className="mt-2 text-[11px] text-gray-400">{lockText}</p>
       </div>
 
       <div className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-[1fr_340px] lg:grid-cols-[1fr_380px]">
         <section className={cn(panel, "min-w-0")} aria-label="Players">
-          <div className="space-y-3 border-b border-line p-3 md:p-4">
+          <div className="sticky top-16 z-10 space-y-3 rounded-t-xl border-b border-line bg-card p-3 md:p-4">
             <label className="flex h-10 items-center gap-2.5 rounded-lg border border-line-strong bg-page px-3 focus-within:border-[#63b3ed]">
               <SearchIcon />
               <input
@@ -260,7 +291,12 @@ export default function RunItBuild() {
             <div className="flex flex-wrap items-center gap-2">
               {POSITIONS.map((p) => (
                 <button key={p} type="button" aria-pressed={pos === p} onClick={() => (setPos(p), setShown(PAGE))} className={chip(pos === p)}>
-                  {p === "All" ? "All" : p === "G" ? "Guards" : p === "F" ? "Forwards" : "Centers"}
+                  {p === "All" ? "All" : (
+                    <>
+                      <span className="sm:hidden">{p}</span>
+                      <span className="hidden sm:inline">{p === "G" ? "Guards" : p === "F" ? "Forwards" : "Centers"}</span>
+                    </>
+                  )}
                 </button>
               ))}
               {slateOpen && (
@@ -297,6 +333,7 @@ export default function RunItBuild() {
             <YourFive picked={picked} onRemove={toggle} />
             <CapMeter used={used} count={picked.length} cap={cap} nextMax={nextMax} />
             {stuckNote}
+            {pointsCall}
             <p className="text-[12px] text-gray-400">{lockText}</p>
             {lockButton}
           </div>
@@ -313,7 +350,12 @@ export default function RunItBuild() {
 
       {/* Phones: the lock-in button stays on screen. */}
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-header/95 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
-        <p className="mb-2 text-center text-[11px] text-gray-400">{lockText}</p>
+        <p className="mb-2 flex justify-between text-[12px] text-gray-300">
+          <span>{picked.length}/5 picked</span>
+          <span className={cn(used > cap && "text-red-300")}>
+            <span className="font-medium text-orange">{used}</span> / {cap} cap
+          </span>
+        </p>
         {lockButton}
       </div>
     </div>

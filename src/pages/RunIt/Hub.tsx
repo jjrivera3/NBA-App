@@ -22,7 +22,7 @@ function describe(run: Run) {
     return { pill: <StatusPill kind="move">Your move</StatusPill>, detail: `${opp} challenged you${run.message ? `: “${run.message}”` : ""}`, cta: "Build your five", primary: true };
   if (run.status === "open" || run.status === "locked")
     return { pill: <StatusPill kind="wait">Waiting</StatusPill>, detail: run.opponent.lineup ? "Both fives are in. Locks at tip-off." : `${opp} hasn't built a five yet`, cta: "Share link", primary: false };
-  const { youWon, oppWon, leader } = scoreRun(run.you.lines ?? [], run.opponent.lines ?? []);
+  const { youWon, oppWon, leader } = scoreRun(run);
   const score = (
     <span className="text-[15px] font-light">
       <span style={{ color: YOU_COLOR }} className={cn(leader === "you" && "font-medium")}>{youWon}</span>
@@ -33,7 +33,7 @@ function describe(run: Run) {
   if (run.status === "live")
     return { pill: <StatusPill kind="live">Live</StatusPill>, detail: <>{score} <span className="text-gray-400">categories · {run.you.lines?.[0]?.status}</span></>, cta: "Watch", primary: true };
   return {
-    pill: <StatusPill kind={leader === "you" ? "win" : "loss"}>{leader === "you" ? "Won" : leader === "opp" ? "Lost" : "Tied"}</StatusPill>,
+    pill: <StatusPill kind={leader === "you" ? "win" : "loss"}>{leader === "you" ? "Won" : "Lost"}</StatusPill>,
     detail: <>{score} <span className="text-gray-400">categories · {new Date(run.date + "T12:00").toLocaleDateString([], { month: "short", day: "numeric" })}</span></>,
     cta: "Recap",
     primary: false,
@@ -72,7 +72,7 @@ export default function RunItHub() {
 
   // Head-to-head records from the runs that are done.
   const finals = runs.filter((r) => r.status === "final");
-  const won = finals.filter((r) => scoreRun(r.you.lines ?? [], r.opponent.lines ?? []).leader === "you").length;
+  const won = finals.filter((r) => scoreRun(r).leader === "you").length;
 
   return (
     <div className="mx-auto max-w-[1100px] px-4 pt-6 pb-16 md:px-6">

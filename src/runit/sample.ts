@@ -84,8 +84,8 @@ export function sampleRuns(pool: RunPlayer[]): Run[] {
     {
       id: "sample-final", status: "final", length: "1 night", scoring: "Categories", cap: 460, date: isoDate(yesterday), lockAt: yesterday.toISOString(),
       youStarted: true, record: "1–2",
-      you: { name: "You", lineup: toLineup(mineYesterday), lines: lines(mineYesterday, 3, "Final", 1) },
-      opponent: { name: "Chris", lineup: toLineup(chris), lines: lines(chris, 5, "Final", 1) },
+      you: { name: "You", lineup: toLineup(mineYesterday), lines: lines(mineYesterday, 3, "Final", 1), tiebreak: { guess: 105, lockedAt: yesterday.toISOString() } },
+      opponent: { name: "Chris", lineup: toLineup(chris), lines: lines(chris, 5, "Final", 1), tiebreak: { guess: 120, lockedAt: yesterday.toISOString() } },
     },
   ];
 }

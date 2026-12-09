@@ -12,7 +12,7 @@ const Layout = () => {
   return (
     <>
       <NavBar onTeamSelect={handleTeamSelect} selectedTeamId={null} />
-      <main className="mx-auto max-w-[1304px] overflow-x-auto px-4 pt-5 pb-12 md:px-8 md:pt-7">
+      <main className="mx-auto max-w-[1304px] overflow-x-clip px-4 pt-5 pb-12 md:px-8 md:pt-7">
         <Outlet />
       </main>
       <Footer />

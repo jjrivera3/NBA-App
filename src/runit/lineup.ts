@@ -1,4 +1,4 @@
-import { LineupSpot, PlayerLine, Position, RunPlayer, SlotKey, StatLine } from "./types";
+import { LineupSpot, PlayerLine, Position, Run, RunPlayer, SlotKey, StatLine } from "./types";
 
 /** The cap presets. The challenger picks one; Standard is the default. */
 export const CAPS = [
@@ -110,8 +110,24 @@ export interface CategoryResult {
   lowerWins?: boolean;
 }
 
-/** Each category's totals and who leads it, plus categories won (ties count ½). */
-export function scoreRun(you: PlayerLine[], opp: PlayerLine[]) {
+/** What settled a run: categories, then total points, then the closest points guess, then who locked in first. */
+export type DecidedBy = "categories" | "points" | "guess" | "first";
+
+export const DECIDED_BY: Record<DecidedBy, string> = {
+  categories: "",
+  points: "Won on the tiebreaker: total points",
+  guess: "Won on the tiebreaker: closest points prediction",
+  first: "Won on the last tiebreaker: locked in first",
+};
+
+/**
+ * Each category's totals and who leads it, categories won (a tied category counts ½),
+ * and the leader. A final run always has a winner: level on categories goes to total
+ * points, then to the closer points prediction, then to whoever locked in first. While
+ * live, only categories and points count, so it can be level ("tie") for now.
+ */
+export function scoreRun(run: Run) {
+  const you = run.you.lines ?? [], opp = run.opponent.lines ?? [];
   const a = totals(you), b = totals(opp);
   const results: CategoryResult[] = CATEGORIES.map((c) => {
     const x = c.value(a), y = c.value(b);
@@ -122,9 +138,21 @@ export function scoreRun(you: PlayerLine[], opp: PlayerLine[]) {
   const won = (w: CategoryResult["winner"], side: "you" | "opp") => (w === side ? 1 : w === "tie" ? 0.5 : 0);
   const youWon = results.reduce((n, r) => n + won(r.winner, "you"), 0);
   const oppWon = results.reduce((n, r) => n + won(r.winner, "opp"), 0);
-  // 4–4: total points break the tie.
-  const leader = youWon !== oppWon ? (youWon > oppWon ? "you" : "opp") : a.pts === b.pts ? "tie" : a.pts > b.pts ? "you" : "opp";
-  return { results, youWon, oppWon, leader: leader as "you" | "opp" | "tie" };
+  let leader: "you" | "opp" | "tie" = "tie";
+  let decidedBy: DecidedBy | null = null;
+  if (youWon !== oppWon) [leader, decidedBy] = [youWon > oppWon ? "you" : "opp", "categories"];
+  else if (a.pts !== b.pts) [leader, decidedBy] = [a.pts > b.pts ? "you" : "opp", "points"];
+  else if (run.status === "final") {
+    const ty = run.you.tiebreak, to = run.opponent.tiebreak;
+    const missY = ty ? Math.abs(ty.guess - a.pts) : Infinity, missO = to ? Math.abs(to.guess - b.pts) : Infinity;
+    if (missY !== missO) [leader, decidedBy] = [missY < missO ? "you" : "opp", "guess"];
+    else {
+      // Same five and the same guess: the earlier lock-in wins. (No times at all: the challenger.)
+      const youFirst = ty && to ? ty.lockedAt <= to.lockedAt : run.youStarted;
+      [leader, decidedBy] = [youFirst ? "you" : "opp", "first"];
+    }
+  }
+  return { results, youWon, oppWon, leader, decidedBy, youPts: a.pts, oppPts: b.pts };
 }
 
 /** "53.1", "66" */
