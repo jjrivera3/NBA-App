@@ -1,15 +1,17 @@
-import { SearchIcon } from "@chakra-ui/icons";
-import { Box, Button, Flex, Grid, Heading, Image, Input, InputGroup, InputLeftElement, Select, Skeleton, Text } from "@chakra-ui/react";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { RatingPill } from "../components/Home/TwoKLeaders";
-import { ORANGE, panel } from "../components/Home/panel";
 import nbaTeams from "../data/nbateams";
 import use2KBoard, { BoardPlayer, SORTS, sortBoard, tiedRanks } from "../hooks/use2KBoard";
 import { ratingKey } from "../utils/ratingKey";
 import { ratingTier } from "../utils/ratingTier";
 import { teamLogo } from "../utils/teamLogo";
 import useDocumentTitle from "../hooks/useDocumentTitle";
+import { cn } from "@/lib/utils";
+import { panel } from "@/components/ui/panel";
+import { SearchIcon } from "@/components/ui/search-icon";
+import { Select } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const PAGE = 25;
 const TEAMS = [...nbaTeams].sort((a, b) => a.name.localeCompare(b.name));
@@ -20,26 +22,20 @@ type Pos = (typeof POSITIONS)[number];
 const playsPos = (p: BoardPlayer, pos: Pos) => pos === "All" || (!!p.pos && p.pos.includes(pos));
 
 const COLS = `44px minmax(0, 1fr) repeat(${SORTS.length}, 74px)`;
+const rowBorder = "border-t border-[#2f3036]";
+/** Chakra's keyboard focus ring on buttons. */
+const focusRing = "outline-none focus-visible:shadow-[0_0_0_3px_rgba(66,153,225,0.6)]";
 
 const PlayerName = ({ p, sub }: { p: BoardPlayer; sub?: string }) => (
-  <Flex align="center" gap={2.5} minW={0} flex="1">
-    <Image src={teamLogo(p.team, 48)} alt="" boxSize="22px" objectFit="contain" flex="none" />
-    <Flex direction={{ base: "column", md: "row" }} align={{ md: "baseline" }} gap={{ md: 2 }} minW={0}>
-      <Text
-        as={Link}
-        to={p.path}
-        fontSize="15px"
-        fontWeight={500}
-        noOfLines={1}
-        _hover={{ color: ORANGE }}
-      >
+  <div className="flex min-w-0 flex-1 items-center gap-2.5">
+    <img src={teamLogo(p.team, 48)} alt="" className="size-[22px] flex-none object-contain" />
+    <div className="flex min-w-0 flex-col md:flex-row md:items-baseline md:gap-2">
+      <Link to={p.path} className="line-clamp-1 text-[15px] font-medium text-ellipsis hover:text-orange">
         {p.name}
-      </Text>
-      <Text fontSize="12px" color="gray.500" flex="none">
-        {[p.team, p.pos, sub].filter(Boolean).join(" · ")}
-      </Text>
-    </Flex>
-  </Flex>
+      </Link>
+      <p className="flex-none text-[12px] text-gray-500">{[p.team, p.pos, sub].filter(Boolean).join(" · ")}</p>
+    </div>
+  </div>
 );
 
 /**
@@ -79,28 +75,24 @@ const TwoKRankings = () => {
   const loading = board.length === 0;
 
   return (
-    <Flex direction="column" gap={{ base: 3.5, md: 4.5 }}>
-      <Box>
-        <Heading as="h1" fontSize={{ base: "22px", md: "30px" }} fontWeight={700}>
-          NBA 2K rankings
-        </Heading>
-        <Text mt={1} color="gray.400" fontSize={{ base: "13px", md: "15px" }}>
-          <Box as="span" display={{ base: "none", md: "inline" }}>
+    <div className="flex flex-col gap-3.5 md:gap-[4.5px]">
+      <div>
+        <h1 className="text-[22px] leading-[1.33] font-bold md:text-[30px] md:leading-[1.2]">NBA 2K rankings</h1>
+        <p className="mt-1 text-[13px] text-gray-400 md:text-[15px]">
+          <span className="hidden md:inline">
             Every current player's NBA 2K ratings, updated weekly. Group scores average the attributes in each group, as on a player's
             2K tab.
-          </Box>
-          <Box as="span" display={{ base: "inline", md: "none" }}>
-            {loading ? "Loading…" : `${board.length} players · updated weekly`}
-          </Box>
-        </Text>
-      </Box>
+          </span>
+          <span className="inline md:hidden">{loading ? "Loading…" : `${board.length} players · updated weekly`}</span>
+        </p>
+      </div>
 
-      <Flex gap={{ base: 2, md: 3 }} align="center" wrap="wrap">
-        <InputGroup w={{ base: "100%", md: "260px" }} size="sm">
-          <InputLeftElement pointerEvents="none" h="100%">
-            <SearchIcon color="gray.500" boxSize="13px" />
-          </InputLeftElement>
-          <Input
+      <div className="flex flex-wrap items-center gap-2 md:gap-3">
+        <div className="relative isolate flex w-full md:w-[260px]">
+          <div className="pointer-events-none absolute top-0 left-0 z-[2] flex h-full w-8 items-center justify-center">
+            <SearchIcon className="size-[13px]" />
+          </div>
+          <input
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -108,27 +100,15 @@ const TwoKRankings = () => {
             }}
             placeholder="Find a player"
             aria-label="Find a player"
-            bg="#1b1c20"
-            borderColor="#3a3b42"
-            borderRadius="999px"
-            h="36px"
-            fontSize="14px"
+            className="relative h-9 w-full min-w-0 appearance-none rounded-full border border-line-strong bg-inset ps-8 pe-3 text-[14px] leading-[1.5] transition-colors outline-none placeholder:text-white/24 hover:border-white/24 focus-visible:border-[#63b3ed] focus-visible:shadow-[0_0_0_1px_#63b3ed]"
           />
-        </InputGroup>
+        </div>
         <Select
           aria-label="Team"
           value={team}
           onChange={(e) => setParam("team", e.target.value.toLowerCase())}
-          size="sm"
-          w={{ base: "auto", md: "200px" }}
-          flex={{ base: 1, md: "none" }}
-          h="36px"
-          bg="#1b1c20"
-          borderColor="#3a3b42"
-          borderRadius="999px"
-          fontWeight={600}
-          fontSize="14px"
-          sx={{ option: { bg: "#1b1c20" } }}
+          className="h-9 flex-1 md:w-[200px] md:flex-none"
+          selectClassName="rounded-full border-line-strong bg-inset text-[14px] leading-[normal] font-semibold [&>option]:bg-inset"
         >
           <option value="">All teams</option>
           {TEAMS.map((t) => (
@@ -137,149 +117,140 @@ const TwoKRankings = () => {
             </option>
           ))}
         </Select>
-        <Flex role="group" aria-label="Position" bg="#1b1c20" border="1px solid #3a3b42" borderRadius="999px" p="3px" flex="none">
+        <div role="group" aria-label="Position" className="flex flex-none rounded-full border border-line-strong bg-inset p-[3px]">
           {POSITIONS.map((x) => (
-            <Button
+            <button
+              type="button"
               key={x}
-              size="xs"
-              h="28px"
-              px={x === "All" ? 3 : 2.5}
-              borderRadius="999px"
               aria-pressed={pos === x}
-              bg={pos === x ? "#33343a" : "transparent"}
-              color={pos === x ? "white" : "gray.400"}
-              _hover={{ color: "white" }}
+              className={cn(
+                "relative inline-flex h-7 min-w-6 items-center justify-center rounded-full text-[12px] leading-[1.2] font-semibold whitespace-nowrap transition-colors hover:text-white active:bg-white/24",
+                focusRing,
+                x === "All" ? "px-3" : "px-2.5",
+                pos === x ? "bg-line text-white" : "bg-transparent text-gray-400",
+              )}
               onClick={() => {
                 setPos(x);
                 setCount(PAGE);
               }}
             >
               {x}
-            </Button>
+            </button>
           ))}
-        </Flex>
-        <Text ml="auto" color="gray.400" fontSize="13px" display={{ base: "none", md: "block" }}>
+        </div>
+        <p className="ml-auto hidden text-[13px] text-gray-400 md:block">
           Sorted by{" "}
-          <Box as="strong" color="white">
-            {sort.label}
-          </Box>{" "}
+          <strong className="text-white">{sort.label}</strong>{" "}
           · click a column
-        </Text>
-      </Flex>
+        </p>
+      </div>
 
       {/* Phones: sort chips */}
-      <Flex gap={2} overflowX="auto" mx={-4} px={4} display={{ base: "flex", md: "none" }} sx={{ scrollbarWidth: "none" }}>
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:hidden">
         {SORTS.map((s) => {
           const on = s.key === sort.key;
           return (
-            <Button
+            <button
+              type="button"
               key={s.key}
-              size="sm"
-              flex="none"
-              borderRadius="999px"
               aria-pressed={on}
-              bg={on ? ORANGE : "#26272c"}
-              color={on ? "#111" : "gray.300"}
-              border="1px solid"
-              borderColor={on ? ORANGE : "#3a3b42"}
-              _hover={{ bg: on ? ORANGE : "#2f3037" }}
+              className={cn(
+                "relative inline-flex h-8 min-w-8 flex-none items-center justify-center rounded-full border px-3 text-[14px] leading-[1.2] font-semibold whitespace-nowrap transition-colors",
+                focusRing,
+                on ? "border-orange bg-orange text-[#111]" : "border-line-strong bg-card text-gray-300 hover:bg-raised-2",
+              )}
               onClick={() => setParam("sort", s.key === "ovr" ? "" : s.key)}
             >
               {s.label}
-            </Button>
+            </button>
           );
         })}
-      </Flex>
+      </div>
 
-      <Box {...panel} px={{ base: 3.5, md: 5.5 }} py={{ base: 0.5, md: 1.5 }}>
+      <div className={cn(panel, "px-3.5 py-0.5 md:px-[5.5px] md:py-1.5")}>
         {/* Desktop column headers */}
-        <Grid templateColumns={COLS} alignItems="end" py={2.5} borderBottom="1px solid #3a3b42" display={{ base: "none", md: "grid" }}>
-          <Text fontSize="12px" fontWeight={700} color="gray.400">
-            #
-          </Text>
-          <Text fontSize="12px" fontWeight={700} color="gray.400" letterSpacing="0.04em">
-            PLAYER
-          </Text>
+        <div className="hidden items-end border-b border-line-strong py-2.5 md:grid" style={{ gridTemplateColumns: COLS }}>
+          <p className="text-[12px] font-bold text-gray-400">#</p>
+          <p className="text-[12px] font-bold tracking-[0.04em] text-gray-400">PLAYER</p>
           {SORTS.map((s) => {
             const on = s.key === sort.key;
             return (
-              <Box
-                as="button"
+              <button
+                type="button"
                 key={s.key}
                 title={s.label}
                 aria-pressed={on}
                 onClick={() => setParam("sort", s.key === "ovr" ? "" : s.key)}
-                mx={2}
-                pb={1.5}
-                fontSize="12px"
-                fontWeight={700}
-                letterSpacing="0.04em"
-                color={on ? ORANGE : "gray.400"}
-                borderBottom="2px solid"
-                borderColor={on ? ORANGE : "transparent"}
-                _hover={{ color: on ? ORANGE : "white" }}
+                className={cn(
+                  "mx-2 border-b-2 pb-1.5 text-[12px] font-bold tracking-[0.04em]",
+                  on ? "border-orange text-orange" : "border-transparent text-gray-400 hover:text-white",
+                )}
               >
                 {s.short}
                 {on ? " ▾" : ""}
-              </Box>
+              </button>
             );
           })}
-        </Grid>
+        </div>
 
         {loading ? (
-          Array.from({ length: 10 }, (_, i) => <Skeleton key={i} height="28px" my={2.5} startColor="#2a2b31" endColor="#33343a" />)
+          Array.from({ length: 10 }, (_, i) => <Skeleton key={i} colors={["#2a2b31", "#33343a"]} className="my-2.5 h-7 rounded-[2px]" />)
         ) : shown.length === 0 ? (
-          <Text py={5} color="gray.400" fontSize="14px">
-            No players match.
-          </Text>
+          <p className="py-5 text-[14px] text-gray-400">No players match.</p>
         ) : (
           shown.map(({ p, rank }, i) => (
-            <Box key={p.key} borderTop={i ? "1px solid #2f3036" : undefined}>
+            <div key={p.key} className={i ? rowBorder : undefined}>
               {/* Desktop */}
-              <Grid templateColumns={COLS} alignItems="center" py={1.5} display={{ base: "none", md: "grid" }}>
-                <Text fontSize="13px" color="gray.400">
-                  {rank}
-                </Text>
+              <div className="hidden items-center py-1.5 md:grid" style={{ gridTemplateColumns: COLS }}>
+                <p className="text-[13px] text-gray-400">{rank}</p>
                 <PlayerName p={p} />
                 {SORTS.map((s) => {
                   const v = p.values[s.key];
                   const [ink, bg] = ratingTier(v);
                   const on = s.key === sort.key;
                   return (
-                    <Box key={s.key} textAlign="center">
-                      <Text as="span" display="inline-block" minW="34px" fontSize="14px" fontWeight={on ? 700 : 500} color={ink} bg={on ? bg : "transparent"} borderRadius="6px" px={1} py="3px">
+                    <div key={s.key} className="text-center">
+                      <span
+                        className={cn("inline-block min-w-[34px] rounded-[6px] px-1 py-[3px] text-[14px]", on ? "font-bold" : "font-medium")}
+                        style={{ color: ink, background: on ? bg : "transparent" }}
+                      >
                         {v}
-                      </Text>
-                    </Box>
+                      </span>
+                    </div>
                   );
                 })}
-              </Grid>
+              </div>
               {/* Phone */}
-              <Flex align="center" gap={2.5} py={2.5} display={{ base: "flex", md: "none" }}>
-                <Text w="22px" textAlign="right" fontSize="13px" color="gray.400" flex="none">
-                  {rank}
-                </Text>
+              <div className="flex items-center gap-2.5 py-2.5 md:hidden">
+                <p className="w-[22px] flex-none text-right text-[13px] text-gray-400">{rank}</p>
                 <PlayerName p={p} sub={sort.key === "ovr" ? undefined : `OVR ${p.values.ovr}`} />
                 <RatingPill value={p.values[sort.key]} />
-              </Flex>
-            </Box>
+              </div>
+            </div>
           ))
         )}
 
         {!loading && rows.length > 0 && (
-          <Flex justify="space-between" align="center" py={3} borderTop="1px solid #2f3036" fontSize="13px" color="gray.400">
-            <Text>
+          <div className={cn(rowBorder, "flex items-center justify-between py-3 text-[13px] text-gray-400")}>
+            <p>
               Showing {shown.length} of {rows.length} players
-            </Text>
+            </p>
             {count < rows.length && (
-              <Button variant="link" color={ORANGE} fontSize="13px" fontWeight={600} onClick={() => setCount((c) => c + PAGE)}>
+              <button
+                type="button"
+                className={cn(
+                  "relative inline-flex min-w-10 items-center justify-center rounded-md align-baseline text-[13px] leading-[normal] font-semibold whitespace-nowrap text-orange hover:underline",
+                  focusRing,
+                )}
+                onClick={() => setCount((c) => c + PAGE)}
+              >
                 Show {Math.min(PAGE, rows.length - count)} more
-              </Button>
+              </button>
             )}
-          </Flex>
+          </div>
         )}
-      </Box>
-    </Flex>
+      </div>
+    </div>
   );
 };
 
