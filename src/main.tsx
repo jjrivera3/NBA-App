@@ -1,8 +1,10 @@
+import { ClerkProvider } from "@clerk/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
 import "./index.css";
 import router from "./routes";
+import { authEnabled, CLERK_PUBLISHABLE_KEY, clerkAppearance } from "./auth/clerk";
 
 declare global {
   interface Window {
@@ -29,10 +31,19 @@ const container = document.getElementById("root");
 if (container) {
   const root = createRoot(container);
 
-  root.render(
+  const app = (
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
     </QueryClientProvider>
+  );
+  root.render(
+    authEnabled ? (
+      <ClerkProvider publishableKey={CLERK_PUBLISHABLE_KEY} appearance={clerkAppearance}>
+        {app}
+      </ClerkProvider>
+    ) : (
+      app
+    )
   );
 } else {
   console.error("Root element not found");

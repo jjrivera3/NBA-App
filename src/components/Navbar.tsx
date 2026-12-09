@@ -8,6 +8,8 @@ import logo from "../assets/logo.svg";
 import SearchInput from "./SearchInput";
 import TeamDirectory from "./TeamDirectory";
 import { teamSlugs } from "../utils/teams";
+import { authEnabled } from "../auth/clerk";
+import AccountButton from "../auth/AccountButton";
 
 interface NavBarProps {
   onTeamSelect: (teamId: string | null, teamAbv: string) => void;
@@ -92,6 +94,7 @@ const NavBar: React.FC<NavBarProps> = ({ onTeamSelect }) => {
         <div className="ml-auto hidden flex-[0_1_380px] lg:block">
           <SearchInput onSearchClose={() => setSearchOpen(false)} onTeamSelect={onTeamSelect} />
         </div>
+        {authEnabled && <AccountButton className="hidden lg:flex" />}
 
         {/* Mobile buttons */}
         <div className="flex gap-2 lg:hidden">
@@ -101,6 +104,7 @@ const NavBar: React.FC<NavBarProps> = ({ onTeamSelect }) => {
           <button type="button" aria-label="Open menu" className={iconButton} onClick={() => setMenuOpen(true)}>
             <LuMenu />
           </button>
+          {authEnabled && <AccountButton />}
         </div>
       </div>
 

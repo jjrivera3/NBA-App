@@ -1,0 +1,36 @@
+import { ClerkLoading, Show, SignInButton, UserButton } from "@clerk/react";
+import { cn } from "@/lib/utils";
+import { useMe } from "./useMe";
+
+/**
+ * Navbar sign-in: a "Sign in" button that opens Clerk's sign-in/sign-up
+ * modal, or the user's avatar with the account menu once signed in.
+ * Rendered only when Clerk is configured (authEnabled).
+ */
+export default function AccountButton({ className }: { className?: string }) {
+  return (
+    <div className={cn("flex h-10 flex-none items-center", className)}>
+      <ClerkLoading>
+        <div className="size-8 rounded-full bg-menu" />
+      </ClerkLoading>
+      <Show when="signed-out">
+        <SignInButton mode="modal">
+          <button
+            type="button"
+            className="h-10 rounded-md bg-orange px-4 text-[14px] font-semibold whitespace-nowrap text-header transition-colors hover:bg-orange-light"
+          >
+            Sign in
+          </button>
+        </SignInButton>
+      </Show>
+      <Show when="signed-in">
+        <SignedInAccount />
+      </Show>
+    </div>
+  );
+}
+
+function SignedInAccount() {
+  useMe(); // creates the user's row on our server the first time they sign in
+  return <UserButton appearance={{ elements: { avatarBox: "size-8" } }} />;
+}
