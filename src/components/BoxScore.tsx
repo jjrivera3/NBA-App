@@ -12,6 +12,7 @@ import TeamStats from "./BoxScoreView/TeamStats";
 import GameAnalysis from "./GameAnalysis/GameAnalysis";
 import BoxScoreSkeleton from "./skeletons/BoxScoreSkeleton";
 import { TabBar, TabPanel } from "./ui/tabs";
+import usePageMeta from "../hooks/usePageMeta";
 
 const TABS = ["Box Score", "Team Stats", "Game Flow", "Shot Chart"] as const;
 type Tab = (typeof TABS)[number];
@@ -25,6 +26,11 @@ const BoxScore = () => {
     refetchOnWindowFocus: true,
     staleTime: 10 * 60 * 1000,
   });
+  const names = data ? sides(data).map((s) => s.name) : null;
+  usePageMeta(
+    names ? `${names[0]} vs ${names[1]} Box Score` : undefined,
+    names ? `${names[0]} vs ${names[1]}: box score, team stats, game flow and shot chart.` : undefined,
+  );
 
   useEffect(() => {
     window.scrollTo(0, 0);

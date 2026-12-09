@@ -13,7 +13,7 @@ import useFindRating from "../hooks/useFindRating";
 import usePlayerSearch from "../hooks/usePlayerSearch";
 import { ratingKey } from "../utils/ratingKey";
 import { seasonLabel } from "../utils/season";
-import useDocumentTitle from "../hooks/useDocumentTitle";
+import usePageMeta from "../hooks/usePageMeta";
 
 const POPULAR: [string, string][] = [
   ["Stephen Curry", "Luka Doncic"],
@@ -28,7 +28,7 @@ const POPULAR: [string, string][] = [
  * can be shared or bookmarked.
  */
 const ComparePlayers = () => {
-  useDocumentTitle("Compare Players");
+  usePageMeta("Compare Players", "Compare two NBA players side by side: season averages, shooting and NBA 2K ratings.");
   const { players: roster } = usePlayerSearch();
   const findRating = useFindRating();
   const [params, setParams] = useSearchParams();

@@ -1,11 +1,11 @@
 import { cn } from "@/lib/utils";
 import { ConferenceTable, StandingsSkeleton } from "../components/Home/StandingsTable";
 import { panel } from "../components/ui/panel";
-import useDocumentTitle from "../hooks/useDocumentTitle";
+import usePageMeta from "../hooks/usePageMeta";
 import useStandings from "../hooks/useStandings";
 
 const StandingsPage = () => {
-  useDocumentTitle("NBA Standings");
+  usePageMeta("NBA Standings", "NBA standings for the Eastern and Western Conference: records, win percentage, games back and streaks.");
   const { teams, isLoading, isError } = useStandings();
 
   return (

@@ -1,8 +1,10 @@
 import { isRouteErrorResponse, useRouteError } from "react-router-dom";
 import NavBar from "../components/Navbar";
+import usePageMeta from "../hooks/usePageMeta";
 
 const ErrorPage = () => {
   const error = useRouteError();
+  usePageMeta(isRouteErrorResponse(error) ? "Page not found" : "Something went wrong");
 
   return (
     <>

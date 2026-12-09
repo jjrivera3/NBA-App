@@ -14,11 +14,13 @@ import ScheduleList from "./Schedule/ScheduleList";
 import StatStrip, { GREEN, RED } from "./StatStrip";
 import TeamHeading from "./TeamHeading";
 import TeamHeadingSkeleton from "./skeletons/TeamHeadSkeleton";
+import usePageMeta from "../hooks/usePageMeta";
 
 /** The team page's Schedule tab: season splits and every game by month. */
 const TeamSchedule = () => {
   const { teamAbv = "" } = useParams<{ teamAbv: string }>();
   const info = teamsByAbv.get(teamAbv.toUpperCase());
+  usePageMeta(info ? `${info.name} Schedule` : undefined, info ? `${info.name} schedule: results, scores and upcoming games.` : undefined);
   const teamId = info?.teamId ?? null;
   const tankAbv = info ? toTank01Abv(info.info.abbrev) : "";
 

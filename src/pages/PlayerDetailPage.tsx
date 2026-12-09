@@ -25,7 +25,7 @@ import useTeamScheduleScores from "../hooks/useTeamScheduleScores";
 import useTeamSummary from "../hooks/useTeamSummary";
 import { getMappedPlayerName } from "../utils/playerNameMap";
 import { fromTank01Abv } from "../utils/teams";
-import useDocumentTitle from "../hooks/useDocumentTitle";
+import usePageMeta from "../hooks/usePageMeta";
 
 const TABS = ["Overview", "2K ratings", "Game log", "Career"] as const;
 type Tab = (typeof TABS)[number];
@@ -56,7 +56,10 @@ const PlayerDetailPage = () => {
     setTab("Overview");
   }, [playerName]);
 
-  useDocumentTitle(player ? `${player.espnName} stats & 2K ratings` : undefined);
+  usePageMeta(
+    player ? `${player.espnName} stats & 2K ratings` : undefined,
+    player ? `${player.espnName} season stats, game log, shot chart and NBA 2K ratings.` : undefined,
+  );
 
   const teamGames = useMemo<TeamGame[]>(
     () => (Array.isArray(schedule?.body?.schedule) ? (schedule.body.schedule as TeamGame[]) : []),

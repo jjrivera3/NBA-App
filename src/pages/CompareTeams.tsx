@@ -29,7 +29,7 @@ import {
 } from "../utils/teamCompare";
 import { espnTeamCode } from "../utils/teamLogo";
 import { toTank01Abv } from "../utils/teams";
-import useDocumentTitle from "../hooks/useDocumentTitle";
+import usePageMeta from "../hooks/usePageMeta";
 
 /** Our abbreviation ("GSW") for any feed's spelling ("GS", "gsw"). */
 const ourAbv = (abv: string | null) => (abv ? (nbaTeams.find((t) => espnTeamCode(t.info.abbrev) === espnTeamCode(abv))?.info.abbrev ?? null) : null);
@@ -52,7 +52,7 @@ const schedule = (data: unknown): ScheduleGame[] => {
  * their rosters' NBA 2K ratings. Teams live in the URL (?t1=bos&t2=atl).
  */
 const CompareTeams = () => {
-  useDocumentTitle("Compare Teams");
+  usePageMeta("Compare Teams", "Compare two NBA teams side by side: team stats, recent form, head-to-head games and NBA 2K roster ratings.");
   const [params, setParams] = useSearchParams();
   const [view, setView] = useState<"stats" | "form" | "twok">("stats");
   const findRating = useFindRating();

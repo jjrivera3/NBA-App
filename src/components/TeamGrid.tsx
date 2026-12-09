@@ -12,13 +12,16 @@ import TeamHeadingSkeleton from "./skeletons/TeamHeadSkeleton";
 import RosterTable from "./Team/RosterTable";
 import InjuryReport from "./Team/InjuryReport";
 import UpNext from "./Team/UpNext";
+import usePageMeta from "../hooks/usePageMeta";
 
 const defaultColor = "#000000";
 
 /** The team page's Roster tab: header, roster table, injuries and next games. */
 const TeamGrid = ({ teamAbv }: TeamGridProps) => {
   const slug = teamAbv.toLowerCase();
-  const teamId = nbaTeams.find((team) => team.info.abbrev.toLowerCase() === slug)?.teamId ?? null;
+  const info = nbaTeams.find((team) => team.info.abbrev.toLowerCase() === slug);
+  const teamId = info?.teamId ?? null;
+  usePageMeta(info ? `${info.name} Roster` : undefined, info ? `${info.name} roster with player stats, NBA 2K ratings, injuries and upcoming games.` : undefined);
   const teamColor = useTeamColor(teamId);
   const { team: selectedTeam, players: playersWithRatings, isLoading } = useTeamRoster(teamId);
   const players = useSortedPlayers(playersWithRatings);

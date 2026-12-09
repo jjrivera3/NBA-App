@@ -14,6 +14,7 @@ import { panel } from "./ui/panel";
 import RatingPill from "./Team/RatingPill";
 import TeamHeading from "./TeamHeading";
 import TeamHeadingSkeleton from "./skeletons/TeamHeadSkeleton";
+import usePageMeta from "../hooks/usePageMeta";
 
 const POSITIONS = [
   ["PG", "Point guard"],
@@ -184,7 +185,9 @@ const PositionCard = ({ pos, label, slots, tint }: { pos: string; label: string;
 /** The team page's Depth Chart tab: each position's starter and backups. */
 const DepthChart = () => {
   const { teamAbv = "" } = useParams<{ teamAbv: string }>();
-  const teamId = teamsByAbv.get(teamAbv.toUpperCase())?.teamId ?? null;
+  const info = teamsByAbv.get(teamAbv.toUpperCase());
+  const teamId = info?.teamId ?? null;
+  usePageMeta(info ? `${info.name} Depth Chart` : undefined, info ? `${info.name} depth chart: starters and bench at every position.` : undefined);
   const teamColor = useTeamColor(teamId);
   const { team, players, isLoading: teamLoading } = useTeamRoster(teamId);
   const { data, isLoading: depthLoading, isError } = useDepthChart(teamId ?? "");

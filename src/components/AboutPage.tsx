@@ -1,5 +1,7 @@
+import usePageMeta from "../hooks/usePageMeta";
 
 const AboutPage = () => {
+  usePageMeta("About", "What Heat Check Hub is: NBA scores, stats, standings and NBA 2K ratings in one place.");
   return (
     <div className="mx-auto mt-8 rounded-md bg-gray-800 p-6 text-gray-200 shadow-xl">
       <h1 className="mb-6 text-center text-[18px] leading-[1.33] font-bold text-orange md:text-[24px] md:leading-[1.2]">About Heat Check Hub</h1>

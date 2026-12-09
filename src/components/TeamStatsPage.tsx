@@ -11,11 +11,14 @@ import PlayerStatsTable from "./TeamStats/PlayerStatsTable";
 import TeamLeaders from "./TeamStats/TeamLeaders";
 import TeamSummary, { TeamRow } from "./TeamStats/TeamSummary";
 import { num } from "./TeamStats/teamStats";
+import usePageMeta from "../hooks/usePageMeta";
 
 /** The team page's Team Stats tab: team summary, leaders and every player's numbers. */
 const TeamStatsPage = () => {
   const { teamAbv = "" } = useParams<{ teamAbv: string }>();
-  const teamId = nbaTeams.find((t) => t.info.abbrev.toLowerCase() === teamAbv.toLowerCase())?.teamId ?? null;
+  const info = nbaTeams.find((t) => t.info.abbrev.toLowerCase() === teamAbv.toLowerCase());
+  const teamId = info?.teamId ?? null;
+  usePageMeta(info ? `${info.name} Team Stats` : undefined, info ? `${info.name} team stats, league ranks and player stats for the season.` : undefined);
   const teamColor = useTeamColor(teamId);
   // Same cached request as the Roster tab, so this works when opened directly.
   const { team, teams, players, isLoading, isError } = useTeamRoster(teamId);
