@@ -122,11 +122,15 @@ On the frontend, `src/services/live-socket.ts` keeps one shared socket, and `use
 
 Environment variables (see `server/.env.example`): `DATABASE_URL`, `CLERK_SECRET_KEY` (and optionally `CLERK_JWT_KEY` to verify tokens without a network call), `RAPIDAPI_KEY`, `ALLOWED_ORIGINS`, `PORT`. In production the server refuses to start without a Clerk key and `ALLOWED_ORIGINS`.
 
-**Deploying:** Vercel functions can't hold WebSockets or database connections well, so `server/` runs on Railway, configured by `server/railway.json` (build, start, health check, redeploy only when `server/` changes):
+**Deploying:** Vercel functions can't hold WebSockets or database connections well, so `server/` runs on Railway (one service plus a Railway Postgres database, in one project). It's configured in the Railway dashboard (Railway's config-as-code files are deprecated):
 
-- Railway → New Project → Deploy from GitHub repo → this repo. In the service's Settings set **Root Directory** to `/server` and **Config file path** to `/server/railway.json`.
+- Railway → New Project → GitHub Repository → this repo. In the service's **Settings**:
+  - Source → **Root Directory** `/server`; turn on **Wait for CI**
+  - Build → **Watch Paths** `/server/**` (only server changes redeploy it)
+  - Deploy → **Healthcheck Path** `/health`; Restart Policy **On Failure**
+  - Leave the build and start commands empty: Railway runs `npm run build` and `npm start` from `server/package.json` (`npm start` applies database migrations first)
 - In the same project, add a **Postgres** database (New → Database → PostgreSQL).
-- Variables on the server service: `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `CLERK_SECRET_KEY` (Clerk dashboard → API keys), `RAPIDAPI_KEY`, and `ALLOWED_ORIGINS=https://www.heatcheckhub.com,https://heatcheckhub.com,https://nba-app-ivory.vercel.app`. Railway sets `PORT` itself.
+- Variables on the server service: `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `NODE_ENV=production`, `CLERK_SECRET_KEY` (Clerk dashboard → API keys), `RAPIDAPI_KEY`, and `ALLOWED_ORIGINS=https://www.heatcheckhub.com,https://heatcheckhub.com,https://nba-app-ivory.vercel.app`. Railway sets `PORT` itself.
 - Settings → Networking → Generate Domain. Check it at `https://<domain>/health`.
 - In Vercel, set `VITE_LIVE_URL=wss://<domain>/live` and redeploy. This URL is public; it's not a secret.
 - The RapidAPI key lives in three places: Vercel, Railway and your local `.env`. When you rotate it, update all three.
