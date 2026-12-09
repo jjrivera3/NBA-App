@@ -58,7 +58,7 @@ const PlayerDetailPage = () => {
 
   usePageMeta(
     player ? `${player.espnName} stats & 2K ratings` : undefined,
-    player ? `${player.espnName} season stats, game log, shot chart and NBA 2K ratings.` : undefined,
+    player ? `${player.espnName} season and career stats, game log and NBA 2K ratings.` : undefined,
   );
 
   const teamGames = useMemo<TeamGame[]>(
