@@ -120,7 +120,7 @@ On the frontend, `src/services/live-socket.ts` keeps one shared socket, and `use
 | `npm test` | Unit tests; the API tests also run when `TEST_DATABASE_URL` points at a database whose name ends in `_test` (its data is wiped) |
 | `npm run db:migrate` | Create and apply a migration after a schema change |
 
-Environment variables (see `server/.env.example`): `DATABASE_URL`, `CLERK_SECRET_KEY` (and optionally `CLERK_JWT_KEY` to verify tokens without a network call), `RAPIDAPI_KEY`, `ALLOWED_ORIGINS`, `PORT`. In production the server refuses to start without a Clerk key and `ALLOWED_ORIGINS`.
+Environment variables (see `server/.env.example`): `DATABASE_URL`, `CLERK_SECRET_KEY` (and optionally `CLERK_JWT_KEY` to verify tokens without a network call), `RAPIDAPI_KEY`, `ALLOWED_ORIGINS`, `PORT`. Only `ALLOWED_ORIGINS` is required in production. Without `DATABASE_URL` and a Clerk key the server runs live updates only: `/health` reports `database: "not configured"` and account routes answer 503 until both are set.
 
 **Deploying:** Vercel functions can't hold WebSockets or database connections well, so `server/` runs on Railway (one service plus a Railway Postgres database, in one project). It's configured in the Railway dashboard (Railway's config-as-code files are deprecated):
 

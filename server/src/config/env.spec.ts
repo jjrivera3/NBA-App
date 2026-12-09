@@ -1,8 +1,11 @@
-import { validateEnv } from "./env.js";
+import { accountsEnabled, validateEnv } from "./env.js";
 
 describe("validateEnv", () => {
-  it("needs a database", () => {
-    expect(() => validateEnv({})).toThrow(/DATABASE_URL/);
+  it("runs without a database or Clerk (live scores only)", () => {
+    const env = validateEnv({ NODE_ENV: "production", ALLOWED_ORIGINS: "https://a.com" });
+    expect(env.DATABASE_URL).toBeUndefined();
+    expect(accountsEnabled(env)).toBe(false);
+    expect(accountsEnabled({ ...env, DATABASE_URL: "postgresql://x", CLERK_SECRET_KEY: "sk_test" })).toBe(true);
   });
 
   it("fills in defaults for local development", () => {
@@ -10,8 +13,8 @@ describe("validateEnv", () => {
     expect(env).toMatchObject({ PORT: 8787, NODE_ENV: "development", ALLOWED_ORIGINS: [] });
   });
 
-  it("requires Clerk and allowed origins in production", () => {
-    expect(() => validateEnv({ NODE_ENV: "production", DATABASE_URL: "postgresql://x" })).toThrow(/CLERK_SECRET_KEY[\s\S]*ALLOWED_ORIGINS/);
+  it("requires allowed origins in production", () => {
+    expect(() => validateEnv({ NODE_ENV: "production" })).toThrow(/ALLOWED_ORIGINS/);
   });
 
   it("splits allowed origins", () => {

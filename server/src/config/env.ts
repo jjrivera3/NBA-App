@@ -1,11 +1,14 @@
 /**
  * Environment variables, checked once at startup. A missing required value
  * stops the server with a clear message instead of failing on first use.
+ *
+ * The database and Clerk are optional: without them the server still runs the
+ * live-scores WebSocket, and account routes answer 503 until both are set.
  */
 export interface Env {
   NODE_ENV: string;
   PORT: number;
-  DATABASE_URL: string;
+  DATABASE_URL?: string;
   CLERK_SECRET_KEY?: string;
   CLERK_JWT_KEY?: string;
   RAPIDAPI_KEY?: string;
@@ -18,11 +21,6 @@ export function validateEnv(raw: Record<string, unknown>): Env {
   const production = str("NODE_ENV") === "production";
   const errors: string[] = [];
 
-  const DATABASE_URL = str("DATABASE_URL");
-  if (!DATABASE_URL) errors.push("DATABASE_URL is required");
-  if (production && !str("CLERK_SECRET_KEY") && !str("CLERK_JWT_KEY")) {
-    errors.push("CLERK_SECRET_KEY (or CLERK_JWT_KEY) is required in production");
-  }
   const ALLOWED_ORIGINS = (str("ALLOWED_ORIGINS") ?? "")
     .split(",")
     .map((s) => s.trim())
@@ -34,10 +32,14 @@ export function validateEnv(raw: Record<string, unknown>): Env {
   return {
     NODE_ENV: str("NODE_ENV") ?? "development",
     PORT: Number(str("PORT")) || 8787,
-    DATABASE_URL: DATABASE_URL!,
+    DATABASE_URL: str("DATABASE_URL"),
     CLERK_SECRET_KEY: str("CLERK_SECRET_KEY"),
     CLERK_JWT_KEY: str("CLERK_JWT_KEY")?.replace(/\\n/g, "\n"),
     RAPIDAPI_KEY: str("RAPIDAPI_KEY"),
     ALLOWED_ORIGINS,
   };
 }
+
+/** Accounts (sign-in, /api/me, Run It) need both a database and a Clerk key. */
+export const accountsEnabled = (env: Pick<Env, "DATABASE_URL" | "CLERK_SECRET_KEY" | "CLERK_JWT_KEY">) =>
+  Boolean(env.DATABASE_URL && (env.CLERK_SECRET_KEY || env.CLERK_JWT_KEY));

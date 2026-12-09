@@ -5,7 +5,7 @@
   "description": "Heat Check Hub backend: REST API, Postgres (Prisma), Clerk auth and the live-updates WebSocket.",
   "scripts": {
     "build": "prisma generate && nest build",
-    "start": "prisma migrate deploy && node dist/main.js",
+    "start": "if [ -n \"$DATABASE_URL\" ]; then prisma migrate deploy || exit 1; fi; node dist/main.js",
     "start:dev": "prisma generate && nest start --watch",
     "typecheck": "prisma generate && tsc --noEmit -p tsconfig.json",
     "db:migrate": "prisma migrate dev",
