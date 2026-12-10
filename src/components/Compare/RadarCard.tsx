@@ -49,21 +49,17 @@ export const Legend = ({ names, className }: { names: string[]; className?: stri
 );
 
 /**
- * Under the radar: the category, then each side's rating in its color, the leader's
- * with a "+4" chip (the trailer's dimmed). Same chip and colors as the rows below.
+ * Under the radar: each side's rating in its color (the trailer's dimmed), and between
+ * them the category with the leader's "+4" chip. Same chip and colors as the rows below.
  */
 export const Readout = ({ group, names, values: [a, b] }: { group: string; names: [string, string]; values: [number, number] }) => {
   const side = (i: 0 | 1) => {
     const [mine, theirs] = i === 0 ? [a, b] : [b, a];
-    const ahead = mine > theirs;
     return (
       <div className={cn("flex min-w-0 flex-col", i === 0 ? "items-end" : "items-start")}>
         <span className="max-w-full truncate text-[12px] text-gray-400">{names[i]}</span>
-        <span className={cn("flex items-center gap-1.5", i === 1 && "flex-row-reverse")}>
-          <span className="text-[20px] leading-6 font-bold" style={{ color: ahead || mine === theirs ? SIDE_COLORS[i] : `${SIDE_COLORS[i]}99` }}>
-            {mine}
-          </span>
-          {ahead && <DiffChip diff={mine - theirs} color={SIDE_COLORS[i]} />}
+        <span className="text-[20px] leading-6 font-bold" style={{ color: mine >= theirs ? SIDE_COLORS[i] : `${SIDE_COLORS[i]}99` }}>
+          {mine}
         </span>
       </div>
     );
@@ -73,7 +69,14 @@ export const Readout = ({ group, names, values: [a, b] }: { group: string; names
       {side(0)}
       <div className="flex flex-col items-center">
         <span className="text-[12px] font-bold tracking-[0.06em] text-orange uppercase">{group}</span>
-        {a === b && <span className="text-[11px] text-gray-400">Even</span>}
+        {/* The lead, in the leader's color (the legend's): centered so both numbers balance. */}
+        <span className="mt-1">
+          {a === b ? (
+            <span className="text-[11px] leading-[18px] text-gray-400">Even</span>
+          ) : (
+            <DiffChip diff={a - b} color={SIDE_COLORS[a > b ? 0 : 1]} />
+          )}
+        </span>
       </div>
       {side(1)}
     </div>
