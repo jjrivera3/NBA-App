@@ -165,7 +165,7 @@ function YourFive({ picked, onRemove, compact }: { picked: PoolPlayer[]; onRemov
 }
 
 const STAT_COLS = ["PTS", "REB", "AST"] as const;
-const statCell = "w-11 flex-none text-right text-[14px] font-light text-gray-100";
+const statCell = "w-11 flex-none text-right text-[14px] font-medium text-white";
 
 /** Column labels over the pool (wide screens; phones show stats in the panel). */
 const PoolHeader = () => (
@@ -239,17 +239,21 @@ function DateTile({ date, on }: { date: string; on: boolean }) {
   );
 }
 
+/** The lock time without the weekday (the card already shows the night). */
+const lockClock = (n: Night) => new Date(n.lockAt!).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
 /** One night: its date, name, games and lock time. A button when there's a choice. */
 function NightCard({ n, on, onPick }: { n: Night; on: boolean; onPick?: () => void }) {
   const body = (
     <>
       <DateTile date={n.date} on={on} />
       <span className="min-w-0">
-        <span className={cn("block text-[16px] font-semibold md:text-[18px]", on ? "text-orange" : "text-white")}>{nightName(n.date)}</span>
-        <span className="block text-[13px] font-medium text-gray-100 md:text-[14px]">{longDate(n.date)}</span>
-        <span className="mt-0.5 block text-[12px] text-gray-300 md:text-[13px]">
+        <span className={cn("block truncate text-[17px] font-semibold md:text-[18px]", on ? "text-orange" : "text-white")}>{nightName(n.date)}</span>
+        {/* Phones: the calendar tile carries the date. */}
+        <span className="hidden text-[14px] font-medium text-gray-100 md:block">{longDate(n.date)}</span>
+        <span className="mt-0.5 block text-[13px] text-gray-300">
           {gamesText(upcomingGames(n).length)}
-          {n.lockAt && <> · locks {tipTime(n.lockAt)}</>}
+          {n.lockAt && <> · locks {lockClock(n)}</>}
         </span>
       </span>
     </>
@@ -283,7 +287,7 @@ function NightPicker({ nights, night, onPick, loading }: { nights: Night[]; nigh
   return (
     <div className="mt-5">
       <p className="mb-2 text-[12px] font-bold tracking-[0.06em] text-gray-400 uppercase">{choice ? "Which night?" : "Your run is for"}</p>
-      <div className={cn("grid gap-2.5 md:max-w-[640px]", choice && "sm:grid-cols-2")} role={choice ? "radiogroup" : undefined} aria-label={choice ? "Which night" : undefined}>
+      <div className={cn("grid gap-2.5 md:max-w-[640px]", choice && "md:grid-cols-2")} role={choice ? "radiogroup" : undefined} aria-label={choice ? "Which night" : undefined}>
         {(choice ? nights : [current]).map((n) => (
           <NightCard key={n.date} n={n} on={n.date === night} onPick={choice ? () => onPick(n.date) : undefined} />
         ))}
