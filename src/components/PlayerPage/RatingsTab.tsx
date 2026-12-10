@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { FaChevronDown } from "react-icons/fa";
 import { cn } from "@/lib/utils";
 import { panel } from "@/components/ui/panel";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -108,51 +110,70 @@ const BadgeBoard = ({ p2k }: { p2k: Player2K }) => {
       badges: badges.sort((a, b) => badgeRank(a.tier) - badgeRank(b.tier) || a.name.localeCompare(b.name)),
     }));
 
+  const [open, setOpen] = useState(false);
   const key = (className: string) => (
-    <ul className={cn("flex flex-wrap gap-x-4 gap-y-1", className)} aria-label="Badges by tier">
+    <span className={cn("flex flex-wrap gap-x-4 gap-y-1", className)}>
       {tiers.map((t) => (
-        <li key={t.tier} className="flex items-center gap-2 text-[13px] text-gray-300">
+        <span key={t.tier} className="flex items-center gap-2 text-[13px] text-gray-300">
           <Medal color={t.color} />
           <span>
             <span className="font-bold text-white">{t.count}</span> {tierShort(t.tier)}
           </span>
-        </li>
+        </span>
       ))}
-    </ul>
+    </span>
   );
 
   return (
-    <Card title={`Badges · ${p2k.badges.length}`} aside={key("hidden justify-end sm:flex")}>
-      {key("mb-3 sm:hidden")}
-      {/* Cards stack like bricks (columns) so a short category doesn't leave a gap; one row of five when there's room. */}
-      <div className="gap-2.5 sm:columns-2 lg:columns-3 xl:grid xl:columns-auto xl:grid-cols-5">
-        {groups.map((g) => (
-          <div key={g.category} className="mb-2.5 break-inside-avoid rounded-lg bg-[#1f2025] px-3.5 pt-3 pb-2 last:mb-0 xl:mb-0">
-            <p className="flex items-baseline justify-between text-[12px] font-bold tracking-[0.06em] text-gray-400 uppercase">
-              {g.category} <span className="font-semibold text-gray-500">{g.badges.length}</span>
-            </p>
-            <ul className="mt-1.5 grid grid-cols-2 gap-x-3 sm:block">
-              {g.badges.map((b) => (
-                <li key={b.name}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button type="button" className="flex w-full cursor-default items-center gap-2.5 rounded-md py-[7px] text-left text-[13px] font-medium hover:text-white sm:text-[14px]">
-                        <Medal color={badgeColor(b.tier)} />
-                        <span className="min-w-0 flex-1 leading-tight sm:truncate">{b.name}</span>
-                        <span className="sr-only">, {b.tier}</span>
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <span className="font-bold">{b.tier}.</span> {b.description}
-                    </TooltipContent>
-                  </Tooltip>
-                </li>
-              ))}
-            </ul>
+    // Collapsed by default: the summary (count and tiers) is what most people want; open it for the full list.
+    <section className={cn(panel, "min-w-0 px-3.5 py-3 md:px-[18px] md:py-3.5")}>
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-controls="badge-list"
+        className="flex w-full flex-wrap items-center gap-x-4 gap-y-1.5 text-left"
+      >
+        <span className="text-[16px] leading-[1.33] font-bold md:text-[18px] md:leading-[1.2]">Badges · {p2k.badges.length}</span>
+        {key("order-last basis-full sm:order-none sm:basis-auto sm:ml-auto")}
+        <span className="ml-auto flex items-center gap-1 text-[13px] font-semibold text-orange sm:ml-0">
+          {open ? "Hide" : "Show all"}
+          <FaChevronDown className={cn("size-3 transition-transform", open && "rotate-180")} />
+        </span>
+      </button>
+      {open && (
+        <div id="badge-list" className="mt-3">
+          {/* Cards stack like bricks (columns) so a short category doesn't leave a gap; one row of five when there's room. */}
+          <div className={cn("gap-2.5 sm:columns-2 lg:columns-3 xl:grid xl:columns-auto", groups.length > 5 ? "xl:grid-cols-6" : "xl:grid-cols-5")}>
+            {groups.map((g) => (
+              <div key={g.category} className="mb-2.5 break-inside-avoid rounded-lg bg-[#1f2025] px-3.5 pt-3 pb-2 last:mb-0 xl:mb-0">
+                <p className="flex items-baseline justify-between text-[12px] font-bold tracking-[0.06em] text-gray-400 uppercase">
+                  {g.category} <span className="font-semibold text-gray-500">{g.badges.length}</span>
+                </p>
+                <ul className="mt-1.5 grid grid-cols-2 gap-x-3 sm:block">
+                  {g.badges.map((b) => (
+                    <li key={b.name}>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button type="button" className="flex w-full cursor-default items-center gap-2.5 rounded-md py-[7px] text-left text-[13px] font-medium hover:text-white sm:text-[14px]">
+                            <Medal color={badgeColor(b.tier)} />
+                            <span className="min-w-0 flex-1 leading-tight sm:truncate">{b.name}</span>
+                            <span className="sr-only">, {b.tier}</span>
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <span className="font-bold">{b.tier}.</span> {b.description}
+                        </TooltipContent>
+                      </Tooltip>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
-    </Card>
+        </div>
+      )}
+    </section>
   );
 };
 
@@ -231,9 +252,9 @@ const RatingsTab = ({ name, rating, p2k, profile }: Props) => {
         <PercentileCard profile={profile} />
         {season && <SeasonCard p2k={p2k} />}
       </div>
-      {p2k && p2k.badges.length > 0 && <BadgeBoard p2k={p2k} />}
       <AttributeGroups rating={rating} profile={profile} />
       {p2k && p2k.ratingHistory.length > 1 && <RatingHistory p2k={p2k} />}
+      {p2k && p2k.badges.length > 0 && <BadgeBoard p2k={p2k} />}
     </div>
   );
 };
