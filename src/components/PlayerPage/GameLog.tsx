@@ -2,6 +2,31 @@ import { cn } from "@/lib/utils";
 import { teamLogo } from "../../utils/teamLogo";
 import { fromTank01Abv } from "../../utils/teams";
 import { GameRow } from "./playerData";
+import { SortHeader } from "@/components/ui/sort-header";
+import { sortRows, useSort } from "@/lib/sort";
+import { Select } from "@/components/ui/select";
+
+const made = (v: string) => Number(v.split("-")[0]);
+/** The sortable columns: heading and the number to sort a game by (FG and 3PT by makes). */
+const SORTS = {
+  MIN: (g: GameRow) => Number(g.mins),
+  PTS: (g: GameRow) => g.pts,
+  REB: (g: GameRow) => Number(g.reb),
+  AST: (g: GameRow) => Number(g.ast),
+  FG: (g: GameRow) => made(g.fg),
+  "3PT": (g: GameRow) => made(g.tp),
+  "+/-": (g: GameRow) => Number(g.plusMinus),
+};
+type SortKey = keyof typeof SORTS;
+/** The phone's "Sort by" choices (it has no column headings). */
+const PHONE_SORTS: [string, SortKey | null][] = [
+  ["Most recent", null],
+  ["Most points", "PTS"],
+  ["Most rebounds", "REB"],
+  ["Most assists", "AST"],
+  ["Most threes", "3PT"],
+  ["Best +/-", "+/-"],
+];
 
 const COLS = "grid grid-cols-[110px_1fr_104px_46px_46px_46px_46px_64px_64px_48px] gap-x-1.5";
 const dateFmt = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric" });
@@ -10,20 +35,27 @@ const resultColor = (r?: string) => (r === "W" ? "text-[#68d391]" : r === "L" ? 
 const ptsColor = (pts: number) => (pts >= 40 ? "text-orange" : "text-white");
 const opp = (g: GameRow) => `${g.home ? "vs" : "@"} ${fromTank01Abv(g.opponent)}`;
 
-/** Game-by-game lines: a table on desktop, compact rows on phones. */
-const GameLog = ({ rows }: { rows: GameRow[] }) => {
-  if (!rows.length) return <p className="py-3 text-gray-400">No games this season yet.</p>;
+/**
+ * Game-by-game lines: a table on desktop, compact rows on phones. Sortable by any stat
+ * (column headings on desktop; a "Sort by" menu on phones when `phoneSort` is set).
+ */
+const GameLog = ({ rows: games, phoneSort }: { rows: GameRow[]; phoneSort?: boolean }) => {
+  const { sort, toggle, set, reset } = useSort<SortKey>();
+  if (!games.length) return <p className="py-3 text-gray-400">No games this season yet.</p>;
+  const rows = sort.key ? sortRows(games, SORTS[sort.key], sort.worst) : games;
   return (
     <>
       {/* Desktop */}
       <div className="hidden md:block">
         <div className={cn(COLS, "border-b border-line px-1.5 py-2 text-[12px] font-semibold text-gray-400")}>
-          <span>DATE</span>
+          <span>
+            <SortHeader label="Date" active={!sort.key} onClick={reset} title="Most recent first" className="[&>span]:hidden" />
+          </span>
           <span>OPP</span>
           <span>RESULT</span>
-          {["MIN", "PTS", "REB", "AST", "FG", "3PT", "+/-"].map((h) => (
-            <p key={h} className="text-right">
-              {h}
+          {(Object.keys(SORTS) as SortKey[]).map((h) => (
+            <p key={h} className="text-right" aria-sort={sort.key === h ? (sort.worst ? "ascending" : "descending") : undefined}>
+              <SortHeader label={h} active={sort.key === h} worst={sort.worst} onClick={() => toggle(h)} className="-mr-3" />
             </p>
           ))}
         </div>
@@ -51,6 +83,27 @@ const GameLog = ({ rows }: { rows: GameRow[] }) => {
 
       {/* Phone */}
       <div className="md:hidden">
+        {phoneSort && (
+          <label className="mb-1.5 flex items-center justify-end gap-2 text-[12px] text-gray-400">
+            Sort by
+            <Select
+              className="h-8 w-[150px]"
+              selectClassName="text-[13px]"
+              value={PHONE_SORTS.findIndex(([, k]) => k === sort.key)}
+              onChange={(e) => {
+                const key = PHONE_SORTS[Number(e.target.value)][1];
+                if (key) set({ key, worst: false });
+                else reset();
+              }}
+            >
+              {PHONE_SORTS.map(([label], i) => (
+                <option key={label} value={i}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          </label>
+        )}
         {rows.map((g, i) => (
           <div key={g.gameID} className={cn("grid grid-cols-[28px_1fr_auto] items-center gap-2.5 py-2.5", i > 0 && "border-t border-[#303137]")}>
             <img src={teamLogo(g.opponent)} alt="" className="size-[26px]" />

@@ -149,7 +149,7 @@ const PlayerDetailPage = () => {
           {tab === "Game log" && (
             <div className={cn(panel, "px-3.5 pt-3.5 pb-2 md:px-[22px] md:pt-[18px]")}>
               <h2 className={cn(heading, "mb-2")}>Game log</h2>
-              <GameLog rows={rows} />
+              <GameLog rows={rows} phoneSort />
             </div>
           )}
           {tab === "Career" && <CareerTab stats={careerStats} />}

@@ -1,7 +1,22 @@
 import { cn } from "@/lib/utils";
 import { panel } from "@/components/ui/panel";
 import { Stat } from "../../entities/Stats";
-import { careerRows } from "./careerRows";
+import { careerRows, Season } from "./careerRows";
+import { SortHeader } from "@/components/ui/sort-header";
+import { sortRows, useSort } from "@/lib/sort";
+
+/** The sortable columns: heading and the number to sort a season by. */
+const SORTS = {
+  GP: (s: Season) => s.gp,
+  MIN: (s: Season) => Number(s.mins),
+  PTS: (s: Season) => s.pts,
+  REB: (s: Season) => Number(s.reb),
+  AST: (s: Season) => Number(s.ast),
+  "FG%": (s: Season) => Number(s.fg),
+  "3P%": (s: Season) => Number(s.tp),
+  "FT%": (s: Season) => Number(s.ft),
+};
+type SortKey = keyof typeof SORTS;
 
 const COLS = "grid grid-cols-[64px_repeat(7,1fr)] px-3.5 md:grid-cols-[90px_70px_repeat(8,1fr)] md:px-2.5";
 const cell = (v: string | number, className?: string) => <p className={cn("text-right", className)}>{v}</p>;
@@ -9,9 +24,17 @@ const cell = (v: string | number, className?: string) => <p className={cn("text-
 /** Every season's per-game line, the best one highlighted, and the career line. */
 const CareerTab = ({ stats }: { stats: Stat[] }) => {
   const { seasons, career, best } = careerRows(stats);
+  const { sort, toggle, reset } = useSort<SortKey>();
   if (!seasons.length) return <p className="text-gray-400">No career stats yet.</p>;
 
-  const head = ["GP", "MIN", "PTS", "REB", "AST", "FG%", "3P%", "FT%"];
+  const head = Object.keys(SORTS) as SortKey[];
+  // A traded season's per-team lines stay under its season (TOT) line when sorting.
+  const groups: Season[][] = [];
+  for (const s of seasons) {
+    if (s.partial && groups.length) groups[groups.length - 1].push(s);
+    else groups.push([s]);
+  }
+  const ordered = sort.key ? sortRows(groups, (g) => SORTS[sort.key!](g[0]), sort.worst).flat() : seasons;
   return (
     <div className={cn(panel, "px-0 pt-2 pb-2 md:px-[22px] md:pt-[18px]")}>
       <div className="mb-2 hidden items-baseline justify-between md:flex">
@@ -26,15 +49,17 @@ const CareerTab = ({ stats }: { stats: Stat[] }) => {
       <div className="overflow-x-auto">
         <div className="min-w-[560px] md:min-w-0">
           <div className={cn(COLS, "border-b border-line py-2.5 text-[12px] font-semibold text-gray-400")}>
-            <span>SEASON</span>
+            <span>
+              <SortHeader label="Season" active={!sort.key} onClick={reset} title="Oldest season first" className="[&>span]:hidden" />
+            </span>
             <span className="hidden md:block">TEAM</span>
             {head.map((h) => (
-              <p key={h} className={cn("text-right", h === "MIN" && "hidden md:block")}>
-                {h}
+              <p key={h} className={cn("text-right", h === "MIN" && "hidden md:block")} aria-sort={sort.key === h ? (sort.worst ? "ascending" : "descending") : undefined}>
+                <SortHeader label={h} active={sort.key === h} worst={sort.worst} onClick={() => toggle(h)} className="-mr-3" />
               </p>
             ))}
           </div>
-          {seasons.map((s) => {
+          {ordered.map((s) => {
             const top = s === best;
             return (
               <div
