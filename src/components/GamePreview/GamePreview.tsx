@@ -340,13 +340,13 @@ const GamePreview = ({ gameId, game }: { gameId: string; game: Preview }) => {
       <BackLink to={`/scoreboard/${toUrlDate(game.date)}`}>Scores · {shortDate(game.date)}</BackLink>
       <Header game={game} sides={sides} form={[l10(0), l10(1)]} />
 
-      {/* Phones: one column in this order. Desktop: leaders | odds, stats, injuries, last 5 | records, head-to-head. */}
+      {/* Phones: one column in this order. Desktop: odds | leaders, stats, injuries, last 5 | records, head-to-head. */}
       <div className="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
         <div className="min-w-0 *:h-full">
-          <LeadersCard game={game} left={m.left} right={m.right} teams={[sides[0] ?? game.away.abv, sides[1] ?? game.home.abv]} />
+          <OddsCard gameId={gameId} game={game} />
         </div>
         <div className="min-w-0 *:h-full">
-          <OddsCard gameId={gameId} game={game} />
+          <LeadersCard game={game} left={m.left} right={m.right} teams={[sides[0] ?? game.away.abv, sides[1] ?? game.home.abv]} />
         </div>
         <div className="min-w-0 lg:col-span-2">{teamStats}</div>
         {m.left && m.right && (
