@@ -134,7 +134,8 @@ const PlayerHero = ({ player, rating, archetype, wingspan, next, pending }: Prop
             {injury?.designation && (
               <span className="rounded-md bg-[rgba(229,62,62,0.22)] px-2.5 py-1 text-[12px] font-bold text-[#ffb4b4] md:text-[13px]">
                 {injury.designation}
-                {injury.description ? ` · ${injury.description}` : ""}
+                {/* Phones: the full note goes full width under the photo row. */}
+                {injury.description ? <span className="hidden md:inline"> · {injury.description}</span> : null}
               </span>
             )}
           </div>
@@ -165,8 +166,14 @@ const PlayerHero = ({ player, rating, archetype, wingspan, next, pending }: Prop
         )}
       </div>
 
-      {/* Phone: archetype, facts grid and next game under the name */}
+      {/* Phone: injury note, archetype, facts grid and next game under the name */}
       <div className="pb-4 md:hidden">
+        {injury?.designation && injury.description && (
+          <p className="mt-3 rounded-lg bg-[rgba(229,62,62,0.22)] px-3 py-2 text-[13px] leading-snug text-[#ffd0d0]">
+            {/* The status itself is the chip by the 2K rating. */}
+            {injury.description}
+          </p>
+        )}
         {archetype ? (
           <p className="mt-2.5 text-[13px] font-semibold text-orange">{archetype}</p>
         ) : (
