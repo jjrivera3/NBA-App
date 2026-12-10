@@ -32,32 +32,21 @@ const tipOff = (d: Date) => {
   return [time, zone];
 };
 
-const Pill = ({ game }: { game: HomeGame }) => {
-  const [text, tone] =
-    game.phase === "live"
-      ? [`● LIVE · ${game.detail}`, "border-live/45 bg-live/12 text-live"]
-      : game.phase === "upcoming"
-        ? ["TONIGHT", "border-orange/45 bg-orange/12 text-orange"]
-        : [game.detail.toUpperCase(), "border-line bg-line text-[#c9c9cf]"];
-  return (
-    <span
-      className={cn(
-        "line-clamp-1 self-start rounded-full border px-[9px] py-[3px] text-[11px] font-bold tracking-[0.06em]",
-        tone,
-      )}
-    >
-      {text}
-    </span>
-  );
-};
+/** The game's state for the footer: "● LIVE · Q3 5:12", "Final", or nothing before tip-off (the time says it). */
+const Status = ({ game }: { game: HomeGame }) =>
+  game.phase === "live" ? (
+    <span className="flex-none text-[12px] font-bold tracking-[0.04em] whitespace-nowrap text-live">● LIVE · {game.detail}</span>
+  ) : game.phase === "final" ? (
+    <span className="flex-none text-[12px] font-bold tracking-[0.04em] whitespace-nowrap text-gray-300 uppercase">{game.detail}</span>
+  ) : null;
 
 const TeamRow = ({ team }: { team: HomeGameTeam }) => (
-  <div className="flex min-w-0 items-center gap-3">
-    <img src={teamLogo(team.abv)} alt="" className="size-[30px] flex-none object-contain md:size-[34px]" />
-    <p className={cn("line-clamp-1 text-[16px] font-semibold", team.lost && "opacity-55")}>{team.name}</p>
-    <p className="flex-none text-[13px] whitespace-nowrap text-gray-400">{team.record}</p>
+  <div className="flex min-w-0 items-center gap-2.5">
+    <img src={teamLogo(team.abv)} alt="" className="size-[24px] flex-none object-contain md:size-[26px]" />
+    <p className={cn("line-clamp-1 text-[15px] font-semibold", team.lost && "opacity-55")}>{team.name}</p>
+    <p className="flex-none text-[12px] whitespace-nowrap text-gray-400">{team.record}</p>
     {team.score !== null && (
-      <p className={cn("ml-auto text-[20px]", team.lost ? "font-light opacity-55" : "font-medium")}>{team.score}</p>
+      <p className={cn("ml-auto text-[18px] leading-none", team.lost ? "font-light opacity-55" : "font-semibold")}>{team.score}</p>
     )}
   </div>
 );
@@ -66,41 +55,28 @@ const ScoreCard = ({ game }: { game: HomeGame }) => {
   const upcoming = game.phase === "upcoming";
   const [time, zone] = tipOff(game.start);
   return (
-    <article
-      className={cn(
-        panel,
-        CARD_W,
-        "flex flex-none snap-start flex-col gap-2.5 px-4 py-[14px] md:px-[18px]",
-        upcoming && "border-orange/35",
-      )}
-    >
-      <Pill game={game} />
+    <article className={cn(panel, CARD_W, "flex flex-none snap-start flex-col gap-2.5 px-3.5 pt-3 pb-2.5 md:px-4", upcoming && "border-orange/35")}>
       <div className="flex items-center gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
           <TeamRow team={game.away} />
           <TeamRow team={game.home} />
         </div>
         {upcoming && (
-          <div className="flex flex-none flex-col items-end justify-center self-stretch border-l border-line pl-3 text-right md:pl-3.5">
-            <p className="text-[19px] leading-[1.1] font-bold whitespace-nowrap md:text-[22px]">{time}</p>
-            <p className="mt-[3px] text-[12px] text-gray-400">{zone}</p>
-            {game.tv && <p className="mt-[2px] line-clamp-1 max-w-[110px] text-[12px] text-gray-300">{game.tv}</p>}
+          <div className="flex flex-none flex-col items-end justify-center self-stretch border-l border-line pl-3 text-right">
+            <p className="text-[17px] leading-[1.1] font-bold whitespace-nowrap md:text-[18px]">{time}</p>
+            <p className="mt-0.5 line-clamp-1 max-w-[110px] text-[11px] text-gray-400">{[zone, game.tv].filter(Boolean).join(" · ")}</p>
           </div>
         )}
       </div>
-      <div className="mt-auto min-h-[30px] border-t border-line pt-2.5 text-[13px]">
-        {upcoming ? (
-          <div className="flex items-center gap-3">
-            <p className="line-clamp-1 min-w-0 flex-1 text-gray-400">{game.odds}</p>
-            <Link to={`/boxscore/${game.id}`} className="flex-none font-semibold text-orange hover:text-orange-light">
-              Preview →
-            </Link>
-          </div>
-        ) : (
-          <Link to={`/boxscore/${game.id}`} className="font-semibold text-orange hover:text-orange-light">
-            {game.phase === "live" ? "Live box score →" : "Box score →"}
-          </Link>
-        )}
+      <div className="mt-auto flex items-center gap-3 border-t border-line pt-2 text-[12px] md:text-[13px]">
+        <Status game={game} />
+        {upcoming && <p className="line-clamp-1 min-w-0 flex-1 text-gray-400">{game.odds}</p>}
+        <Link
+          to={`/boxscore/${game.id}`}
+          className="ml-auto flex-none font-semibold whitespace-nowrap text-orange hover:text-orange-light"
+        >
+          {upcoming ? "Preview →" : game.phase === "live" ? "Live box score →" : "Box score →"}
+        </Link>
       </div>
     </article>
   );
@@ -187,7 +163,7 @@ const ScoreCards = () => {
       {isLoading ? (
         <div className="-mx-4 flex gap-3 overflow-hidden px-4 md:mx-0 md:gap-[14px] md:px-0">
           {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} className={cn(CARD_W, "h-[168px] flex-none rounded-xl")} />
+            <Skeleton key={i} className={cn(CARD_W, "h-[118px] flex-none rounded-xl")} />
           ))}
         </div>
       ) : isError ? (
