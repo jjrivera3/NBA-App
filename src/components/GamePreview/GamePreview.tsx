@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { BackLink } from "@/components/ui/back-link";
 import { Img } from "@/components/ui/img";
 import { cardTitle, panel } from "@/components/ui/panel";
-import { FormCard, MeetingsCard, TeamStatsCard } from "../Compare/TeamCompareCards";
+import { FormCard, MeetingsCard, TeamsTitle, TeamStatsCard } from "../Compare/TeamCompareCards";
 import { TeamSide } from "../Compare/TeamMatchupHeader";
 import { OddsSide } from "../../entities/GameEvent";
 import useTeamMatchup, { ourAbv } from "../../hooks/useTeamMatchup";
@@ -161,7 +161,7 @@ const OddsCard = ({ gameId, game }: { gameId: string; game: Preview }) => {
 
 /* ---------- Leaders ---------- */
 
-const LeaderCell = ({ l, side, team, lead }: { l?: PreviewLeader; side: 0 | 1; team?: TeamSide | null; lead: boolean }) => {
+const LeaderCell = ({ l, side, team }: { l?: PreviewLeader; side: 0 | 1; team?: TeamSide | null }) => {
   if (!l) return <p className="text-gray-500">—</p>;
   const right = side === 1;
   const player = team ? Object.values(team.row.Roster ?? {}).find((p) => p.espnName === l.name || p.longName === l.name) : undefined;
@@ -176,8 +176,7 @@ const LeaderCell = ({ l, side, team, lead }: { l?: PreviewLeader; side: 0 | 1; t
       <Img src={headshot(l)} fallback={playerAvatar} className="h-[33px] w-[44px] flex-none rounded-md bg-inset object-cover md:h-[44px] md:w-[60px]" />
       <div className="min-w-0">
         <p
-          className={cn("w-fit rounded-md px-1.5 text-[17px] font-bold md:text-[20px]", right && "ml-auto")}
-          style={lead ? { background: `${SIDE_COLORS[side]}2e`, color: SIDE_COLORS[side] } : undefined}
+          className="text-[17px] font-bold md:text-[20px]"
         >
           {l.display}
         </p>
@@ -193,23 +192,24 @@ const LeaderCell = ({ l, side, team, lead }: { l?: PreviewLeader; side: 0 | 1; t
   );
 };
 
-const LeadersCard = ({ game, left, right }: { game: Preview; left: TeamSide | null; right: TeamSide | null }) => {
+const LeadersCard = ({ game, left, right, teams }: { game: Preview; left: TeamSide | null; right: TeamSide | null; teams: [string, string] }) => {
   const stats = ["PTS", "REB", "AST"] as const;
   if (!game.away.leaders.length && !game.home.leaders.length) return null;
   return (
-    <Card title="Team leaders" aside="per game this season">
+    <div className={cn(panel, "min-w-0 px-3.5 py-3.5 md:px-6 md:py-[18px]")}>
+      <TeamsTitle title="Team leaders" sub="per game" teams={teams} />
       {stats.map((s) => {
         const a = game.away.leaders.find((l) => l.stat === s),
           b = game.home.leaders.find((l) => l.stat === s);
         return (
           <div key={s} className="grid grid-cols-[1fr_44px_1fr] items-center gap-2 border-t border-line py-2.5 md:grid-cols-[1fr_64px_1fr]">
-            <LeaderCell l={a} side={0} team={left} lead={!!a && (!b || a.value > b.value)} />
+            <LeaderCell l={a} side={0} team={left} />
             <p className="text-center text-[12px] font-semibold text-gray-400">{s}</p>
-            <LeaderCell l={b} side={1} team={right} lead={!!b && (!a || b.value > a.value)} />
+            <LeaderCell l={b} side={1} team={right} />
           </div>
         );
       })}
-    </Card>
+    </div>
   );
 };
 
@@ -245,23 +245,17 @@ const LastFiveCard = ({ tank, sched }: { tank: [string, string]; sched: [Schedul
   const a = lastFive(sched[0], tank[0]),
     b = lastFive(sched[1], tank[1]);
   if (!a.length && !b.length) return null;
+  const rec = (list: typeof a) => `${list.filter((g) => g.won).length}-${list.filter((g) => !g.won).length}`;
   return (
-    <Card
-      title="Last 5"
-      aside={
-        <>
-          {fromTank01Abv(tank[0])} {a.filter((g) => g.won).length}-{a.filter((g) => !g.won).length} · {fromTank01Abv(tank[1])}{" "}
-          {b.filter((g) => g.won).length}-{b.filter((g) => !g.won).length}
-        </>
-      }
-    >
+    <div className={cn(panel, "min-w-0 px-3.5 py-3.5 md:px-6 md:py-[18px]")}>
+      <TeamsTitle title="Last 5" teams={[fromTank01Abv(tank[0]), fromTank01Abv(tank[1])]} notes={[rec(a), rec(b)]} />
       {Array.from({ length: Math.max(a.length, b.length) }, (_, i) => (
         <div key={i} className="grid grid-cols-2 gap-3 border-t border-line">
           {a[i] ? <GameLine g={a[i]} /> : <span />}
           {b[i] ? <GameLine g={b[i]} right /> : <span />}
         </div>
       ))}
-    </Card>
+    </div>
   );
 };
 
@@ -282,7 +276,7 @@ const GamePreview = ({ gameId, game }: { gameId: string; game: Preview }) => {
   };
 
   const teamStats = m.left && m.right && m.stats && m.ranks && (
-    <TeamStatsCard stats={[m.stats[0], m.stats[1]]} ranks={m.ranks} games={[gamesPlayed(m.left.row), gamesPlayed(m.right.row)]} />
+    <TeamStatsCard teams={[m.left.abv, m.right.abv]} stats={[m.stats[0], m.stats[1]]} ranks={m.ranks} games={[gamesPlayed(m.left.row), gamesPlayed(m.right.row)]} />
   );
 
   return (
@@ -293,12 +287,12 @@ const GamePreview = ({ gameId, game }: { gameId: string; game: Preview }) => {
       <div className="grid grid-cols-1 items-start gap-4 md:gap-6 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-4 md:gap-6">
           <OddsCard gameId={gameId} game={game} />
-          <LeadersCard game={game} left={m.left} right={m.right} />
+          <LeadersCard game={game} left={m.left} right={m.right} teams={[sides[0] ?? game.away.abv, sides[1] ?? game.home.abv]} />
           <div className="hidden lg:block">{teamStats}</div>
         </div>
         <div className="flex min-w-0 flex-col gap-4 md:gap-6">
           <LastFiveCard tank={[m.tankA, m.tankB]} sched={[m.schedA, m.schedB]} />
-          {m.left && m.right && <FormCard left={m.left} right={m.right} form={[m.form[0], m.form[1]]} />}
+          {m.left && m.right && <FormCard left={m.left} right={m.right} form={[m.form[0], m.form[1]]} plain title="Records" />}
           {m.left && m.right && <MeetingsCard left={m.left} right={m.right} games={m.games} />}
           <div className="lg:hidden">{teamStats}</div>
         </div>

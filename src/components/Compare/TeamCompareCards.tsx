@@ -14,12 +14,37 @@ import { TeamSide } from "./TeamMatchupHeader";
 import { Legend, Readout } from "./RadarCard";
 import SideValue from "./SideValue";
 
-const Card = ({ title, aside, children }: { title: ReactNode; aside?: ReactNode; children: ReactNode }) => (
-  <div className={cn(panel, "min-w-0 px-3.5 pt-3 pb-3 md:px-6 md:pt-4")}>
-    <div className="mb-1 flex items-baseline justify-between gap-3">
-      <h2 className="text-[17px] leading-[1.33] font-bold md:text-[20px] md:leading-[1.2]">{title}</h2>
-      {aside && <p className="text-right text-[13px] text-gray-400">{aside}</p>}
+/** A team's logo and abbreviation, with an optional note ("4-1"), for a card's title row. */
+const TeamTag = ({ abv, note, right }: { abv: string; note?: ReactNode; right?: boolean }) => (
+  <div className={cn("flex min-w-0 items-center gap-2", right && "flex-row-reverse")}>
+    <img src={teamLogo(abv, 48)} alt="" className="size-6 flex-none object-contain" />
+    <span className="text-[14px] font-bold md:text-[15px]">{abv}</span>
+    {note && <span className="text-[13px] whitespace-nowrap text-gray-400">{note}</span>}
+  </div>
+);
+
+/** Title row with each team on its side, so it's clear whose column is whose. */
+export const TeamsTitle = ({ title, sub, teams, notes }: { title: ReactNode; sub?: ReactNode; teams: [string, string]; notes?: [ReactNode, ReactNode] }) => (
+  <div className="mb-1 grid grid-cols-[1fr_auto_1fr] items-center gap-3 pb-2">
+    <TeamTag abv={teams[0]} note={notes?.[0]} />
+    <div className="text-center">
+      <h2 className="text-[16px] leading-[1.2] font-bold md:text-[18px]">{title}</h2>
+      {sub && <p className="text-[12px] text-gray-400">{sub}</p>}
     </div>
+    <TeamTag abv={teams[1]} note={notes?.[1]} right />
+  </div>
+);
+
+const Card = ({ title, aside, children, teams }: { title: ReactNode; aside?: ReactNode; children: ReactNode; teams?: [string, string] }) => (
+  <div className={cn(panel, "min-w-0 px-3.5 pt-3 pb-3 md:px-6 md:pt-4")}>
+    {teams ? (
+      <TeamsTitle title={title} sub={aside} teams={teams} />
+    ) : (
+      <div className="mb-1 flex items-baseline justify-between gap-3">
+        <h2 className="text-[17px] leading-[1.33] font-bold md:text-[20px] md:leading-[1.2]">{title}</h2>
+        {aside && <p className="text-right text-[13px] text-gray-400">{aside}</p>}
+      </div>
+    )}
     {children}
   </div>
 );
@@ -91,18 +116,25 @@ export const TeamStatsCard = ({
   stats,
   ranks,
   games,
+  teams,
 }: {
+  teams?: [string, string];
   stats: [TeamStats, TeamStats];
   ranks: [Partial<Record<TeamStatKey, number | null>>, Partial<Record<TeamStatKey, number | null>>];
   games: [number, number];
 }) => (
   <Card
+    teams={teams}
     title={
-      <>
-        Team stats <span className="text-[14px] font-medium text-gray-400">per game</span>
-      </>
+      teams ? (
+        "Team stats"
+      ) : (
+        <>
+          Team stats <span className="text-[14px] font-medium text-gray-400">per game</span>
+        </>
+      )
     }
-    aside={`${games[0]} games · ${games[1]} games`}
+    aside={teams ? `per game · ${games[0]} and ${games[1]} games` : `${games[0]} games · ${games[1]} games`}
   >
     {TEAM_STAT_ROWS.map((s) => {
       const [a, b] = ranks.map((r) => r[s.key]);
@@ -171,7 +203,20 @@ const streakScore = (t: TeamSide) => {
 };
 
 /** Record, conference place, home and road, last 10, streak. */
-export const FormCard = ({ left, right, form }: { left: TeamSide; right: TeamSide; form: [Form | null, Form | null] }) => {
+export const FormCard = ({
+  left,
+  right,
+  form,
+  plain,
+  title = "Record & form",
+}: {
+  left: TeamSide;
+  right: TeamSide;
+  form: [Form | null, Form | null];
+  /** No bold for the better side; team logos in the title instead (game preview). */
+  plain?: boolean;
+  title?: string;
+}) => {
   const record = (t: TeamSide): [number, number] => [Number(t.row.wins) || 0, Number(t.row.loss) || 0];
   const rows: [string, string, string, number | null, number | null][] = [
     ["Record", rec(record(left)), rec(record(right)), share(record(left)), share(record(right))],
@@ -188,11 +233,11 @@ export const FormCard = ({ left, right, form }: { left: TeamSide; right: TeamSid
     ["Streak", streakText(left), streakText(right), streakScore(left), streakScore(right)],
   ];
   return (
-    <Card title="Record & form">
+    <Card title={title} teams={plain ? [left.abv, right.abv] : undefined}>
       {rows.map(([label, l, r, a, b], i) => {
-        const w = a === null || b === null ? 0 : leader(a, b);
+        const w = plain || a === null || b === null ? 0 : leader(a, b);
         return (
-          <div key={label} className={cn("grid grid-cols-[1fr_110px_1fr] items-center py-2.5 text-[15px]", i && "border-t border-[#2f3036]")}>
+          <div key={label} className={cn("grid grid-cols-[1fr_110px_1fr] items-center py-2.5 text-[15px]", (i || plain) && "border-t border-[#2f3036]")}>
             <p className={cn(w < 0 ? "font-bold" : "font-medium", w > 0 ? "text-gray-400" : "text-white")}>{l}</p>
             <p className="text-center text-[13px] text-gray-400">{label}</p>
             <p className={cn("text-right", w > 0 ? "font-bold" : "font-medium", w < 0 ? "text-gray-400" : "text-white")}>{r}</p>
