@@ -196,8 +196,9 @@ const LeadersCard = ({ game, left, right, teams }: { game: Preview; left: TeamSi
   const stats = ["PTS", "REB", "AST"] as const;
   if (!game.away.leaders.length && !game.home.leaders.length) return null;
   return (
-    <div className={cn(panel, "min-w-0 px-3.5 py-3.5 md:px-6 md:py-[18px]")}>
+    <div className={cn(panel, "flex min-w-0 flex-col px-3.5 py-3.5 md:px-6 md:py-[18px]")}>
       <TeamsTitle title="Team leaders" sub="per game" teams={teams} />
+      <div className="flex flex-1 flex-col justify-around">
       {stats.map((s) => {
         const a = game.away.leaders.find((l) => l.stat === s),
           b = game.home.leaders.find((l) => l.stat === s);
@@ -209,6 +210,7 @@ const LeadersCard = ({ game, left, right, teams }: { game: Preview; left: TeamSi
           </div>
         );
       })}
+      </div>
     </div>
   );
 };
@@ -259,6 +261,55 @@ const LastFiveCard = ({ tank, sched }: { tank: [string, string]; sched: [Schedul
   );
 };
 
+/* ---------- Injuries ---------- */
+
+interface Injury {
+  description?: string;
+  designation?: string;
+}
+
+const statusTone = (d: string) => (/out/i.test(d) ? "bg-[rgba(229,62,62,0.2)] text-[#ffb4b4]" : "bg-[rgba(236,201,75,0.16)] text-[#f6e05e]");
+
+const InjuryList = ({ team }: { team: TeamSide }) => {
+  const list = Object.values(team.row.Roster ?? {})
+    .map((p) => ({ p, inj: p.injury as Injury | undefined }))
+    .filter((x) => x.inj?.designation)
+    .sort((a, b) => Number(b.p.stats?.pts ?? 0) - Number(a.p.stats?.pts ?? 0)); // biggest names first
+  return (
+    <div className="min-w-0">
+      <div className="flex items-center gap-2 border-b border-line pb-2">
+        <img src={teamLogo(team.abv, 48)} alt="" className="size-6 object-contain" />
+        <span className="text-[15px] font-bold">{team.abv}</span>
+        <span className="text-[13px] text-gray-400">{list.length ? `${list.length} listed` : ""}</span>
+      </div>
+      {list.length === 0 ? (
+        <p className="py-3 text-[14px] text-gray-400">No injuries reported.</p>
+      ) : (
+        list.map(({ p, inj }) => (
+          <div key={p.playerID ?? p.espnName} className="border-b border-line py-2.5 last:border-b-0">
+            <div className="flex items-center justify-between gap-3">
+              <Link to={playerPath(p)} className="truncate text-[14px] font-semibold hover:underline md:text-[15px]">
+                {p.espnName}
+              </Link>
+              <span className={cn("flex-none rounded-md px-2 py-0.5 text-[12px] font-bold", statusTone(inj!.designation!))}>{inj!.designation}</span>
+            </div>
+            {inj?.description && <p className="mt-0.5 line-clamp-2 text-[13px] text-gray-400">{inj.description}</p>}
+          </div>
+        ))
+      )}
+    </div>
+  );
+};
+
+const InjuryCard = ({ left, right }: { left: TeamSide; right: TeamSide }) => (
+  <Card title="Injury report" aside="latest team reports">
+    <div className="mt-1 grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-8">
+      <InjuryList team={left} />
+      <InjuryList team={right} />
+    </div>
+  </Card>
+);
+
 /* ---------- Page ---------- */
 
 /** Before tip-off: who's favored, how the teams compare, and how they've been playing. */
@@ -284,18 +335,31 @@ const GamePreview = ({ gameId, game }: { gameId: string; game: Preview }) => {
       <BackLink to={`/scoreboard/${toUrlDate(game.date)}`}>Scores · {shortDate(game.date)}</BackLink>
       <Header game={game} sides={sides} form={[l10(0), l10(1)]} />
 
-      <div className="grid grid-cols-1 items-start gap-4 md:gap-6 lg:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-4 md:gap-6">
+      {/* Phones: one column in this order. Desktop: odds | last 5, leaders | records, then full-width rows. */}
+      <div className="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
+        <div className="min-w-0 *:h-full lg:col-start-1 lg:row-start-1">
           <OddsCard gameId={gameId} game={game} />
+        </div>
+        <div className="min-w-0 *:h-full lg:col-start-1 lg:row-start-2">
           <LeadersCard game={game} left={m.left} right={m.right} teams={[sides[0] ?? game.away.abv, sides[1] ?? game.home.abv]} />
-          <div className="hidden lg:block">{teamStats}</div>
         </div>
-        <div className="flex min-w-0 flex-col gap-4 md:gap-6">
+        <div className="min-w-0 *:h-full lg:col-start-2 lg:row-start-1">
           <LastFiveCard tank={[m.tankA, m.tankB]} sched={[m.schedA, m.schedB]} />
-          {m.left && m.right && <FormCard left={m.left} right={m.right} form={[m.form[0], m.form[1]]} plain title="Records" />}
-          {m.left && m.right && <MeetingsCard left={m.left} right={m.right} games={m.games} />}
-          <div className="lg:hidden">{teamStats}</div>
         </div>
+        <div className="min-w-0 *:h-full lg:col-start-2 lg:row-start-2">
+          {m.left && m.right && <FormCard left={m.left} right={m.right} form={[m.form[0], m.form[1]]} plain title="Records" />}
+        </div>
+        {m.left && m.right && (
+          <div className="min-w-0 lg:col-span-2">
+            <InjuryCard left={m.left} right={m.right} />
+          </div>
+        )}
+        <div className="min-w-0 lg:col-span-2">{teamStats}</div>
+        {m.left && m.right && m.games.some((g) => g.done) && (
+          <div className="min-w-0 lg:col-span-2">
+            <MeetingsCard left={m.left} right={m.right} games={m.games} />
+          </div>
+        )}
       </div>
     </div>
   );
