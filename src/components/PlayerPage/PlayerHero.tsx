@@ -1,4 +1,4 @@
-import { CSSProperties } from "react";
+import { CSSProperties, useLayoutEffect, useRef, useState } from "react";
 import { BackLink } from "@/components/ui/back-link";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -36,6 +36,37 @@ const ON_TEAM: [string, string] = ["rgba(255,255,255,0.08)", "rgba(255,255,255,0
 
 const nextLabel = "font-bold tracking-[0.06em] text-orange uppercase";
 const nextBox = "items-center rounded-xl border border-white/[0.08] bg-[rgba(17,18,20,0.55)]";
+
+/**
+ * The injury report's note (the status itself is the chip by the 2K rating). Notes run
+ * from a few words to a paragraph, so it shows two lines, with "More" when there's more.
+ */
+function InjuryNote({ text, className }: { text: string; className?: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [open, setOpen] = useState(false);
+  const [cut, setCut] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || open) return;
+    const check = () => setCut(el.scrollHeight > el.clientHeight + 1);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [text, open]);
+  return (
+    <div className={cn("rounded-lg bg-[rgba(229,62,62,0.22)] px-3 py-2 text-[13px] leading-snug text-[#ffd0d0]", className)}>
+      <p ref={ref} className={cn(!open && "line-clamp-2")}>
+        {text}
+      </p>
+      {(cut || open) && (
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="mt-0.5 text-[12px] font-bold text-[#ffb4b4] hover:underline">
+          {open ? "Less" : "More"}
+        </button>
+      )}
+    </div>
+  );
+}
 
 /** Team-color header: headshot, name, 2K rating, bio facts and the next game. */
 const PlayerHero = ({ player, rating, archetype, wingspan, next, pending }: Props) => {
@@ -117,11 +148,17 @@ const PlayerHero = ({ player, rating, archetype, wingspan, next, pending }: Prop
           </h1>
           <div className="flex flex-wrap items-center gap-2.5">
             {rating ? (
-              <span style={{ color: ink, background: inkBg }} className="rounded-md px-2.5 py-1 text-[13px] font-bold md:text-[14px]">
-                2K {rating}
+              // Rating first, then what it is: "2K 95" read like the number 2095.
+              <span
+                style={{ color: ink, background: inkBg }}
+                className="inline-flex items-baseline gap-1.5 rounded-md px-2.5 py-1 text-[14px] leading-[18px] font-bold md:text-[15px] md:leading-[21px]"
+                aria-label={`2K overall rating ${rating}`}
+              >
+                {rating}
+                <span className="text-[10px] font-semibold tracking-[0.06em] uppercase opacity-80 md:text-[11px]">2K OVR</span>
               </span>
             ) : (
-              pending?.rating && <Skeleton colors={ON_TEAM} className="h-[26px] w-16 rounded-md md:h-[29px]" />
+              pending?.rating && <Skeleton colors={ON_TEAM} className="h-[26px] w-[86px] rounded-md md:h-[29px]" />
             )}
             {!archetype && (pending?.rating || pending?.archetype) && (
               <Skeleton colors={ON_TEAM} className="hidden h-[29px] w-[200px] rounded-md md:block" />
@@ -134,11 +171,12 @@ const PlayerHero = ({ player, rating, archetype, wingspan, next, pending }: Prop
             {injury?.designation && (
               <span className="rounded-md bg-[rgba(229,62,62,0.22)] px-2.5 py-1 text-[12px] font-bold text-[#ffb4b4] md:text-[13px]">
                 {injury.designation}
-                {/* Phones: the full note goes full width under the photo row. */}
-                {injury.description ? <span className="hidden md:inline"> · {injury.description}</span> : null}
               </span>
             )}
           </div>
+          {injury?.designation && injury.description && (
+            <InjuryNote text={injury.description} className="mt-2.5 hidden max-w-[600px] md:block" />
+          )}
           <div className="mt-4 hidden gap-7 text-[13px] text-white/80 md:flex">
             {facts.map(([k, v]) => (
               <div key={k}>
@@ -168,12 +206,7 @@ const PlayerHero = ({ player, rating, archetype, wingspan, next, pending }: Prop
 
       {/* Phone: injury note, archetype, facts grid and next game under the name */}
       <div className="pb-4 md:hidden">
-        {injury?.designation && injury.description && (
-          <p className="mt-3 rounded-lg bg-[rgba(229,62,62,0.22)] px-3 py-2 text-[13px] leading-snug text-[#ffd0d0]">
-            {/* The status itself is the chip by the 2K rating. */}
-            {injury.description}
-          </p>
-        )}
+        {injury?.designation && injury.description && <InjuryNote text={injury.description} className="mt-3" />}
         {archetype ? (
           <p className="mt-2.5 text-[13px] font-semibold text-orange">{archetype}</p>
         ) : (
