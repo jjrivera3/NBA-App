@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { panel } from "@/components/ui/panel";
+import { cardTitle, panel } from "@/components/ui/panel";
 import Stats, { Stat } from "../../entities/Stats";
 import { pct1 } from "./playerData";
 
@@ -18,7 +18,7 @@ const ShootingCard = ({ stats, career }: { stats?: Stats; career?: Stat & { effe
   ];
   return (
     <div className={cn(panel, "px-3.5 py-3.5 md:px-5 md:py-[18px]")}>
-      <h2 className="text-[17px] leading-[1.33] font-bold md:text-[18px] md:leading-[1.2]">Shooting</h2>
+      <h2 className={cardTitle}>Shooting</h2>
       <div className={cn(cols, "my-1 text-[12px] text-gray-400")}>
         <span>Per game</span>
         <p className="text-right">This season</p>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { panel } from "@/components/ui/panel";
+import { cardTitle, panel } from "@/components/ui/panel";
 import { Stat } from "../../entities/Stats";
 import { careerRows } from "./careerRows";
 
@@ -42,9 +42,9 @@ const PpgBars = ({ stats }: { stats: Stat[] }) => {
   const careerValue = career ? valueOf(career, metric) : null;
 
   return (
-    <div className={cn(panel, "px-3.5 py-3.5 md:px-[22px] md:py-[18px]")}>
+    <div className={cn(panel, "flex flex-1 flex-col px-3.5 py-3.5 md:px-[22px] md:py-[18px]")}>
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-[17px] leading-[1.33] font-bold md:text-[20px] md:leading-[1.2]">
+        <h2 className={cardTitle}>
           {metric.title}
           <span className="hidden md:inline"> by season</span>
         </h2>
@@ -71,7 +71,7 @@ const PpgBars = ({ stats }: { stats: Stat[] }) => {
           </button>
         ))}
       </div>
-      <div className="mt-3 flex h-[130px] items-end gap-[3px] md:h-[170px] md:gap-[6px]" role="img" aria-label={`${metric.title} by season`}>
+      <div className="mt-3 flex h-[130px] items-end gap-[3px] md:h-[170px] md:gap-[6px] lg:h-auto lg:min-h-[170px] lg:flex-1" role="img" aria-label={`${metric.title} by season`}>
         {bars.map((s) => (
           <div key={s.season} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
             <p className="hidden text-[11px] text-gray-300 md:block">{s.value.toFixed(1)}</p>

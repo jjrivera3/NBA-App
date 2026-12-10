@@ -21,7 +21,7 @@ const SeasonStrip = ({ stats }: { stats?: Stats }) => {
     <div className={cn(panel, "px-3.5 py-3 md:px-[22px] md:py-4")}>
       <div className="grid grid-cols-4 items-center gap-y-2.5 md:grid-cols-[170px_repeat(7,1fr)]">
         <div className="col-span-full flex items-baseline justify-between md:col-auto md:flex-col">
-          <p className="text-[11px] font-bold tracking-[0.06em] text-orange uppercase md:text-[12px]">{seasonLabel()}</p>
+          <p className="text-[11px] font-bold tracking-[0.06em] text-gray-300 uppercase md:text-[12px]">{seasonLabel()}</p>
           <p className="text-[12px] text-gray-400 md:text-[13px]">
             {gp ? `${gp} game${gp === 1 ? "" : "s"} · ${stats?.mins} min` : "No games yet"}
           </p>

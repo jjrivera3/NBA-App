@@ -32,7 +32,6 @@ const COLS = "grid grid-cols-[110px_1fr_104px_46px_46px_46px_46px_64px_64px_48px
 const dateFmt = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric" });
 
 const resultColor = (r?: string) => (r === "W" ? "text-[#68d391]" : r === "L" ? "text-red-300" : "text-gray-400");
-const ptsColor = (pts: number) => (pts >= 40 ? "text-orange" : "text-white");
 const opp = (g: GameRow) => `${g.home ? "vs" : "@"} ${fromTank01Abv(g.opponent)}`;
 
 /**
@@ -49,7 +48,7 @@ const GameLog = ({ rows: games, phoneSort }: { rows: GameRow[]; phoneSort?: bool
       <div className="hidden md:block">
         <div className={cn(COLS, "border-b border-line px-1.5 py-2 text-[12px] font-semibold text-gray-400")}>
           <span>
-            <SortHeader label="Date" active={!sort.key} onClick={reset} title="Most recent first" className="[&>span]:hidden" />
+            <SortHeader label="Date" active={false} onClick={reset} title="Most recent first" className="[&>span]:hidden" />
           </span>
           <span>OPP</span>
           <span>RESULT</span>
@@ -71,7 +70,7 @@ const GameLog = ({ rows: games, phoneSort }: { rows: GameRow[]; phoneSort?: bool
               <span className="text-[13px] text-gray-400">{g.score ?? ""}</span>
             </p>
             <p className="text-right text-gray-300">{g.mins}</p>
-            <p className={cn("text-right font-bold", ptsColor(g.pts))}>{g.pts}</p>
+            <p className="text-right font-bold">{g.pts}</p>
             <p className="text-right">{g.reb}</p>
             <p className="text-right">{g.ast}</p>
             <p className="text-right text-gray-300">{g.fg}</p>
@@ -118,7 +117,7 @@ const GameLog = ({ rows: games, phoneSort }: { rows: GameRow[]; phoneSort?: bool
             </div>
             <div className="text-right text-[13px] text-gray-300">
               <p>
-                <span className={cn("text-[18px] font-bold", ptsColor(g.pts))}>{g.pts}</span> pts
+                <span className="text-[18px] font-bold">{g.pts}</span> pts
               </p>
               <p>
                 {g.reb} reb · {g.ast} ast

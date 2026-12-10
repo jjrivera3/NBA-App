@@ -1,20 +1,12 @@
 import { cn } from "@/lib/utils";
-import { panel } from "@/components/ui/panel";
+import { cardLink, cardTitle, panel } from "@/components/ui/panel";
 import Player2K from "../../entities/Player2K";
 import Ratings from "../../entities/Ratings";
 import { GROUP_NAMES, groupAverage } from "../../utils/compare";
 import { RatingProfile } from "../../utils/ratingProfile";
 import { ratingTier } from "../../utils/ratingTier";
 import { ordinal } from "../../utils/teams";
-import { BADGE_TIERS, GREEN, RED, ratingColor } from "./playerData";
-
-const COUNT_KEYS: [keyof Player2K["badgeCounts"], string][] = [
-  ["legendary", "Legend"],
-  ["hallOfFame", "Hall of Fame"],
-  ["gold", "Gold"],
-  ["silver", "Silver"],
-  ["bronze", "Bronze"],
-];
+import { GREEN, RED } from "./playerData";
 
 /** 2K rating summary: overall, how it moved, group scores and badge counts. */
 const RatingSnapshot = ({ rating, p2k, profile, onMore }: { rating: Ratings; p2k?: Player2K; profile: RatingProfile | null; onMore: () => void }) => {
@@ -31,14 +23,17 @@ const RatingSnapshot = ({ rating, p2k, profile, onMore }: { rating: Ratings; p2k
 
   return (
     <div className={cn(panel, "px-3.5 py-3.5 md:px-5 md:py-[18px]")}>
+      <div className="mb-3 flex items-baseline justify-between">
+        <h2 className={cardTitle}>2K rating</h2>
+        <button type="button" onClick={onMore} className={cardLink}>
+          {total ? `All ${total} badges →` : "All ratings →"}
+        </button>
+      </div>
       <div className="flex items-center gap-3.5">
         <p style={{ color: ink, background: bg }} className="rounded-[10px] px-3.5 text-[30px] leading-[1.2] font-medium md:text-[40px]">
           {overall}
         </p>
-        <div>
-          <p className="text-[12px] font-bold tracking-[0.06em] text-gray-400 uppercase">2K rating</p>
-          {note && <p className="text-[13px] text-gray-300 md:text-[14px]">{note}</p>}
-        </div>
+        {note && <p className="text-[13px] text-gray-300 md:text-[14px]">{note}</p>}
       </div>
       {GROUP_NAMES.map((g) => {
         const v = groupAverage(rating, g);
@@ -46,7 +41,7 @@ const RatingSnapshot = ({ rating, p2k, profile, onMore }: { rating: Ratings; p2k
           <div key={g} className="mt-3 grid grid-cols-[96px_1fr_28px] items-center gap-2.5 text-[13px] md:grid-cols-[104px_1fr_30px] md:text-[14px]">
             <p className="text-gray-300">{g}</p>
             <div className="h-1.5 rounded-[3px] bg-[#1f2025]">
-              <div style={{ width: `${v}%`, background: ratingColor(v) }} className="h-full rounded-[3px]" />
+              <div style={{ width: `${v}%` }} className="h-full rounded-[3px] bg-white/55" />
             </div>
             <p className="text-right font-bold">{v}</p>
           </div>
@@ -72,25 +67,6 @@ const RatingSnapshot = ({ rating, p2k, profile, onMore }: { rating: Ratings; p2k
           ))}
         </div>
       )}
-      {p2k && total > 0 && (
-        <div className="mt-4 flex flex-wrap gap-1.5">
-          {COUNT_KEYS.filter(([k]) => p2k.badgeCounts[k]).map(([k, label]) => {
-            const color = BADGE_TIERS.find(([t]) => t === label)?.[1] ?? "#c9c9cf";
-            return (
-              <p key={k} style={{ color, background: `${color}26` }} className="rounded-[5px] px-2 py-0.5 text-[12px] font-bold">
-                {p2k.badgeCounts[k]} {label}
-              </p>
-            );
-          })}
-        </div>
-      )}
-      <button
-        type="button"
-        onClick={onMore}
-        className="mt-3.5 inline-flex items-center align-baseline text-[13px] leading-[normal] font-semibold text-orange hover:underline"
-      >
-        {total ? `All ratings and ${total} badges →` : "All ratings →"}
-      </button>
     </div>
   );
 };

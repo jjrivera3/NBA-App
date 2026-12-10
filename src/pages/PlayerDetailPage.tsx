@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { panel } from "@/components/ui/panel";
+import { cardLink, cardTitle, panel } from "@/components/ui/panel";
 import { TabBar, TabPanel } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import CareerTab from "../components/PlayerPage/CareerTab";
@@ -29,7 +29,7 @@ import { getMappedPlayerName } from "../utils/playerNameMap";
 import { fromTank01Abv } from "../utils/teams";
 import usePageMeta from "../hooks/usePageMeta";
 
-const TABS = ["Overview", "2K ratings", "Game log", "Career"] as const;
+const TABS = ["Overview", "Career", "2K ratings", "Game log"] as const;
 type Tab = (typeof TABS)[number];
 
 /** /:teamAbv/:playerName — one player's season, games, career and 2K ratings. */
@@ -88,13 +88,13 @@ const PlayerDetailPage = () => {
   // Each overview card shows a same-sized placeholder until its data is in.
   const logLoading = gamesLoading || scheduleLoading;
   const ppg = careerLoading ? <PpgSkeleton /> : <PpgBars stats={careerStats} />;
-  const heading = "text-[17px] leading-[1.33] font-bold md:text-[20px] md:leading-[1.2]";
+  const heading = cardTitle;
   const lastFive = (
     <div className={cn(panel, "px-3.5 pt-3.5 pb-2 md:px-[22px] md:pt-[18px]")}>
       <div className="flex items-baseline justify-between">
         <h2 className={heading}>Last 5 games</h2>
         {!logLoading && rows.length > 5 && (
-          <button type="button" onClick={() => setTab("Game log")} className="text-[13px] leading-normal font-semibold text-orange">
+          <button type="button" onClick={() => setTab("Game log")} className={cardLink}>
             Full game log →
           </button>
         )}
@@ -127,10 +127,10 @@ const PlayerDetailPage = () => {
         />
         <TabPanel id="player" tab={tab} className="pt-3.5 pb-4 md:pt-5">
           {tab === "Overview" && (
-            <div className="grid grid-cols-1 items-start gap-3.5 md:gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="grid grid-cols-1 items-start gap-3.5 md:gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-stretch">
               <div className="flex min-w-0 flex-col gap-3.5 md:gap-6">
                 {lastFive}
-                <div className="hidden lg:block">{ppg}</div>
+                <div className="hidden lg:flex lg:flex-1 lg:flex-col">{ppg}</div>
               </div>
               <div className="flex flex-col gap-3.5 md:gap-6">
                 {rating ? (

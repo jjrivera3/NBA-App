@@ -34,7 +34,7 @@ interface Injury {
 /** Placeholder colors on the team-colored header. */
 const ON_TEAM: [string, string] = ["rgba(255,255,255,0.08)", "rgba(255,255,255,0.18)"];
 
-const nextLabel = "font-bold tracking-[0.06em] text-orange uppercase";
+const nextLabel = "font-bold tracking-[0.06em] text-white/70 uppercase";
 const nextBox = "items-center rounded-xl border border-white/[0.08] bg-[rgba(17,18,20,0.55)]";
 
 /**
@@ -164,7 +164,7 @@ const PlayerHero = ({ player, rating, archetype, wingspan, next, pending }: Prop
               <Skeleton colors={ON_TEAM} className="hidden h-[29px] w-[200px] rounded-md md:block" />
             )}
             {archetype && (
-              <span className="hidden rounded-md bg-[rgba(17,18,20,0.5)] px-2.5 py-1 text-[14px] font-semibold text-orange md:inline">
+              <span className="hidden rounded-md bg-[rgba(17,18,20,0.5)] px-2.5 py-1 text-[14px] font-semibold text-white md:inline">
                 {archetype}
               </span>
             )}

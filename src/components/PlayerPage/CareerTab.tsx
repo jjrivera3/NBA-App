@@ -50,7 +50,7 @@ const CareerTab = ({ stats }: { stats: Stat[] }) => {
         <div className="min-w-[560px] md:min-w-0">
           <div className={cn(COLS, "border-b border-line py-2.5 text-[12px] font-semibold text-gray-400")}>
             <span>
-              <SortHeader label="Season" active={!sort.key} onClick={reset} title="Oldest season first" className="[&>span]:hidden" />
+              <SortHeader label="Season" active={false} onClick={reset} title="Oldest season first" className="[&>span]:hidden" />
             </span>
             <span className="hidden md:block">TEAM</span>
             {head.map((h) => (
