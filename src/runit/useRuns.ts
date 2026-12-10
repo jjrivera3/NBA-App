@@ -18,6 +18,7 @@ export function useMyRuns() {
     queryKey: ["runs", userId],
     queryFn: async () => serverFetch<{ runs: Run[]; record: { won: number; lost: number } }>("/runs", await getToken()),
     enabled: Boolean(isSignedIn && serverApiBase),
+    staleTime: 10_000,
     refetchInterval: (query) => (query.state.data?.runs.some((r) => r.status === "live" || r.status === "open") ? 60_000 : false),
   });
   return {
@@ -36,23 +37,36 @@ export function useRun(id: string | undefined) {
     queryKey: ["run", id, userId],
     queryFn: async () => serverFetch<Run>(`/runs/${encodeURIComponent(id!)}`, await getToken()),
     enabled: Boolean(id && isLoaded && serverApiBase),
+    staleTime: 10_000, // a run changes (answered, locked, scored): don't keep a copy for long
     refetchInterval: (query) => refreshFor(query.state.data),
     retry: (count, err) => count < 2 && !(err && "status" in err && (err as { status: number }).status === 404),
   });
   return { run: q.data, loading: !isLoaded || q.isLoading, error: q.error };
 }
 
-/** Start a run (POST /api/runs), or answer one (POST /api/runs/:id/accept). Resolves to the run. */
+type LockIn = { five: RunPlayer[]; guess: number } & ({ cap: number; date?: string; message?: string } | { accept: string } | { edit: string });
+
+/**
+ * Start a run (POST /api/runs), answer one (POST /api/runs/:id/accept), or change
+ * your five before tip-off (PUT /api/runs/:id/five). Resolves to the run.
+ */
 export function useLockIn() {
-  const { getToken } = useServerAuth();
+  const { getToken, userId } = useServerAuth();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (v: { five: RunPlayer[]; guess: number } & ({ cap: number; date?: string; message?: string } | { accept: string })) => {
-      const body = { players: picks(v.five), guess: v.guess, ...("accept" in v ? {} : { cap: v.cap, date: v.date, message: v.message }) };
-      const path = "accept" in v ? `/runs/${encodeURIComponent(v.accept)}/accept` : "/runs";
-      return serverFetch<Run>(path, await getToken(), { method: "POST", body: JSON.stringify(body) });
+    mutationFn: async (v: LockIn) => {
+      const body = { players: picks(v.five), guess: v.guess, ...("cap" in v ? { cap: v.cap, date: v.date, message: v.message } : {}) };
+      const [method, path] =
+        "accept" in v ? ["POST", `/runs/${encodeURIComponent(v.accept)}/accept`]
+        : "edit" in v ? ["PUT", `/runs/${encodeURIComponent(v.edit)}/five`]
+        : ["POST", "/runs"];
+      return serverFetch<Run>(path, await getToken(), { method, body: JSON.stringify(body) });
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["runs"] }),
+    // The run page opens with the run as it is now, not a copy from before locking in.
+    onSuccess: (run) => {
+      queryClient.setQueryData(["run", run.id, userId], run);
+      return queryClient.invalidateQueries({ queryKey: ["runs"] });
+    },
   });
 }
 

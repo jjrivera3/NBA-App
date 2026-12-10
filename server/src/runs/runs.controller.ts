@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Param, Post, Query } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from "@nestjs/common";
 import type { AuthContext } from "../auth/auth.types.js";
 import { CurrentAuth } from "../auth/current-auth.decorator.js";
 import { OptionalAuth, Public } from "../auth/public.decorator.js";
@@ -71,6 +71,13 @@ export class RunsController {
   async accept(@CurrentAuth() auth: AuthContext, @Param("id") id: string, @Body() body: FiveInput) {
     const user = await this.users.findOrCreate(auth.clerkId);
     return runView(await this.runs.accept(user, id, body ?? {}), user);
+  }
+
+  /** PUT /api/runs/:id/five { players, guess }: change your five before tip-off. */
+  @Put(":id/five")
+  async editFive(@CurrentAuth() auth: AuthContext, @Param("id") id: string, @Body() body: FiveInput) {
+    const user = await this.users.findOrCreate(auth.clerkId);
+    return runView(await this.runs.editFive(user, id, body ?? {}), user);
   }
 
   /** DELETE /api/runs/:id: the challenger cancels before anyone answers. */

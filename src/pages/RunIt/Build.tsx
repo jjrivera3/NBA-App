@@ -302,13 +302,21 @@ function NightPicker({ nights, night, onPick, loading }: { nights: Night[]; nigh
 export default function RunItBuild() {
   const [params] = useSearchParams();
   const acceptId = params.get("accept") ?? undefined;
-  const { run: answering, loading: inviteLoading, error: inviteError } = useRun(acceptId);
+  const editId = acceptId ? undefined : (params.get("edit") ?? undefined);
+  const runId = acceptId ?? editId;
+  const { run: answering, loading: inviteLoading, error: inviteError } = useRun(runId);
+  const beforeLock = !!answering && answering.status === "open" && Date.parse(answering.lockAt) > Date.now();
   // A challenge you can still answer. (Your own, a full one or a locked one: see the run page.)
-  const invite = answering?.viewer === "invited" && answering.status === "open" ? answering : undefined;
-  usePageMeta(invite ? `Answer ${invite.opponent.name}'s run` : "Build your five · Run It");
+  const invite = acceptId && beforeLock && answering?.viewer === "invited" ? answering : undefined;
+  // Your five in a run, until tip-off: change it.
+  const editing = editId && beforeLock && (answering?.viewer === "challenger" || answering?.viewer === "opponent") ? answering : undefined;
+  // A run whose night and cap are already set.
+  const fixed = invite ?? editing;
+  const mode = acceptId ?? (editId ? `edit:${editId}` : null); // which draft is this page's
+  usePageMeta(invite ? `Answer ${invite.opponent.name}'s run` : editing ? "Edit your five · Run It" : "Build your five · Run It");
   const navigate = useNavigate();
   // The night: a challenge's own night, or the next night with games for a new run.
-  const slateQuery = useSlate(acceptId ? answering?.date : undefined, !acceptId || !!answering);
+  const slateQuery = useSlate(runId ? answering?.date : undefined, !runId || !!answering);
   const slate = slateQuery.data;
   // A new run: the nights it can be for (tonight and tomorrow), the first unless picked.
   const nights: Night[] = useMemo(
@@ -317,10 +325,10 @@ export default function RunItBuild() {
   );
   const [nightChoice, setNightChoice] = useState<string | null>(null);
   const chosen = nights.find((n) => n.date === nightChoice) ?? nights[0];
-  const answeringNight: Night | undefined = invite && slate ? { date: invite.date, games: slate.games, lockAt: invite.lockAt } : undefined;
-  const night = invite?.date ?? chosen?.date ?? null;
-  const lockTime = invite ? invite.lockAt : (chosen?.lockAt ?? null);
-  const { players: everyone, loading: poolLoading } = usePlayerPool(slate ? ((invite ? slate.games : chosen?.games) ?? []) : undefined);
+  const answeringNight: Night | undefined = fixed && slate ? { date: fixed.date, games: slate.games, lockAt: fixed.lockAt } : undefined;
+  const night = fixed?.date ?? chosen?.date ?? null;
+  const lockTime = fixed ? fixed.lockAt : (chosen?.lockAt ?? null);
+  const { players: everyone, loading: poolLoading } = usePlayerPool(slate ? ((fixed ? slate.games : chosen?.games) ?? []) : undefined);
   // Only players whose game that night is still to tip off can be picked, so only they're listed.
   const players = useMemo(() => everyone.filter((p) => p.game?.upcoming), [everyone]);
   const loading = poolLoading || slateQuery.isLoading;
@@ -331,7 +339,7 @@ export default function RunItBuild() {
   const [picked, setPicked] = useState<PoolPlayer[]>([]);
   const [chosenCap, setCap] = useState(DEFAULT_CAP);
   const [message, setMessage] = useState("");
-  const cap = invite?.cap ?? chosenCap; // answering a challenge: its cap
+  const cap = fixed?.cap ?? chosenCap; // answering or editing: the run's cap
   const [open, setOpen] = useState<PoolPlayer | null>(null);
   const [query, setQuery] = useState("");
   const [pos, setPos] = useState<"All" | Position>("All");
@@ -384,26 +392,33 @@ export default function RunItBuild() {
   // Keep the draft as it changes; bring it back (its night too) once the players have loaded.
   const restored = useRef(false);
   useEffect(() => {
-    if (restored.current || !everyone.length || !slate || (acceptId && !answeringNight)) return;
+    if (restored.current || !everyone.length || !slate || (runId && !answeringNight)) return;
     restored.current = true;
-    const d = readDraft();
-    if (!d || d.accept !== (acceptId ?? null)) return;
-    const its = acceptId ? (d.date === answeringNight?.date ? answeringNight : undefined) : nights.find((n) => n.date === d.date);
-    if (!its) return; // that night is gone
-    if (!acceptId) setNightChoice(its.date);
-    const plays = playsOn(its);
     const byKey = new Map(everyone.map((p) => [p.key, p]));
+    const saved = readDraft();
+    const d = saved?.accept === mode ? saved : null;
+    // Editing with no draft: start from the five you locked in.
+    if (!d && editing?.you.lineup) {
+      setPicked(editing.you.lineup.flatMap(({ player }) => (byKey.has(player.key) ? [byKey.get(player.key)!] : [])));
+      setCall(editing.you.tiebreak?.guess ?? null);
+      return;
+    }
+    if (!d) return;
+    const its = runId ? (d.date === answeringNight?.date ? answeringNight : undefined) : nights.find((n) => n.date === d.date);
+    if (!its) return; // that night is gone
+    if (!runId) setNightChoice(its.date);
+    const plays = playsOn(its);
     setPicked(d.keys.flatMap((k) => (byKey.has(k) && plays(byKey.get(k)!) ? [byKey.get(k)!] : [])));
     setCap(d.cap);
     setCall(d.call);
     setMessage(d.message ?? "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [everyone, slate, acceptId, answeringNight]);
+  }, [everyone, slate, runId, answeringNight]);
   useEffect(() => {
     if (!restored.current) return;
-    const d: Draft = { accept: acceptId ?? null, date: night, cap: chosenCap, keys: picked.map((p) => p.key), call, message };
+    const d: Draft = { accept: mode, date: night, cap: chosenCap, keys: picked.map((p) => p.key), call, message };
     sessionStorage.setItem(DRAFT, JSON.stringify(d));
-  }, [acceptId, night, chosenCap, picked, call, message]);
+  }, [mode, night, chosenCap, picked, call, message]);
 
   // Build first, sign in at lock-in: signed out opens sign-in (the five waits in
   // the draft); no username yet opens the welcome screen; then it's sent.
@@ -412,7 +427,7 @@ export default function RunItBuild() {
     if (!me.data) return;
     if (!me.data.onboarded) return openProfile();
     const five = picked;
-    lock.mutate(invite ? { five, guess, accept: invite.id } : { five, guess, cap, date: night ?? undefined, message: message.trim() || undefined }, {
+    lock.mutate(editing ? { five, guess, edit: editing.id } : invite ? { five, guess, accept: invite.id } : { five, guess, cap, date: night ?? undefined, message: message.trim() || undefined }, {
       onSuccess: (run) => {
         sessionStorage.removeItem(DRAFT);
         navigate(`/run-it/${run.id}`);
@@ -429,13 +444,13 @@ export default function RunItBuild() {
   const lockButton = (
     <div>
       <button type="button" onClick={lockIn} disabled={!canLock} className={cn(primaryBtn, "h-11 w-full")}>
-        {lock.isPending ? "Locking in…" : !auth.isSignedIn ? "Sign in to lock in" : invite ? "Lock in & Run It" : "Lock in & get challenge link"}
+        {lock.isPending ? (editing ? "Saving…" : "Locking in…") : !auth.isSignedIn ? "Sign in to lock in" : editing ? "Save your five" : invite ? "Lock in & Run It" : "Lock in & get challenge link"}
       </button>
       {lock.error && <p role="alert" className="mt-2 rounded-lg bg-[rgba(229,62,62,0.12)] px-3 py-2 text-[12px] text-[#feb2b2]">{errorText(lock.error)}</p>}
     </div>
   );
   // Trash talk for the link (starting a run only).
-  const messageField = picked.length === 5 && !invite && (
+  const messageField = picked.length === 5 && !fixed && (
     <input
       value={message}
       onChange={(e) => setMessage(e.target.value)}
@@ -446,7 +461,7 @@ export default function RunItBuild() {
     />
   );
 
-  if (acceptId && !invite && inviteLoading)
+  if (runId && !fixed && inviteLoading)
     return (
       <div className="mx-auto max-w-[1200px] space-y-4 px-4 pt-6 md:px-6">
         <Skeleton className="h-10 w-72 rounded-lg" />
@@ -454,14 +469,16 @@ export default function RunItBuild() {
       </div>
     );
   // Answering a link that can't be answered (yours, full, locked, or gone).
-  if (acceptId && !invite)
+  if (runId && !fixed)
     return (
       <div className="mx-auto max-w-[560px] px-4 pt-10 pb-16 text-center">
-        <h1 className="text-[22px] font-semibold text-white">{inviteError ? "Run not found" : "This challenge can't be answered"}</h1>
+        <h1 className="text-[22px] font-semibold text-white">{inviteError ? "Run not found" : editId ? "This five can't be changed now" : "This challenge can't be answered"}</h1>
         <p className="mt-2 text-[14px] text-gray-300">
           {inviteError
             ? "Check the link: it may have been mistyped."
-            : answering?.viewer === "challenger"
+            : editId
+              ? "Lineups lock at the first tip-off, and this run has locked (or you're not in it)."
+              : answering?.viewer === "challenger"
               ? "This is your own run. Send the link to a friend."
               : "It already has two players, or it has locked."}
         </p>
@@ -475,20 +492,24 @@ export default function RunItBuild() {
   return (
     <div className="mx-auto max-w-[1200px] px-4 pt-6 pb-28 md:px-6 md:pb-16">
       <Breadcrumb>
-        <Link to="/run-it" className="hover:text-white">Run It</Link> / {invite ? `${invite.opponent.name}'s challenge` : "New run"}
+        <Link to="/run-it" className="hover:text-white">Run It</Link> / {invite ? `${invite.opponent.name}'s challenge` : editing ? "Edit your five" : "New run"}
       </Breadcrumb>
-      <h1 className="mt-1 text-[26px] font-semibold text-white md:text-[30px]">{invite ? `Answer ${invite.opponent.name}'s challenge` : "Build your five"}</h1>
+      <h1 className="mt-1 text-[26px] font-semibold text-white md:text-[30px]">{invite ? `Answer ${invite.opponent.name}'s challenge` : editing ? "Edit your five" : "Build your five"}</h1>
       <p className="mt-1 text-[14px] text-gray-300">
-        {invite ? `${capName(cap)} cap (${cap}). ${invite.opponent.name}'s five stays hidden until tip-off.` : "G, F, C and two flex spots, all under the 2K cap. Your friend won't see your five until tip-off."}
+        {invite
+          ? `${capName(cap)} cap (${cap}). ${invite.opponent.name}'s five stays hidden until tip-off.`
+          : editing
+            ? `${capName(cap)} cap (${cap}). Swap anyone you like until lineups lock at the first tip-off. Your opponent won't see the change.`
+            : "G, F, C and two flex spots, all under the 2K cap. Your friend won't see your five until tip-off."}
       </p>
       <NightPicker
-        nights={invite ? (answeringNight ? [answeringNight] : []) : nights}
+        nights={fixed ? (answeringNight ? [answeringNight] : []) : nights}
         night={night}
-        onPick={invite ? undefined : pickNight}
+        onPick={fixed ? undefined : pickNight}
         loading={slateQuery.isLoading}
       />
 
-      {!invite && (
+      {!fixed && (
         <div className={cn(panel, "mt-5 p-4")}>
           <FormatPicker cap={cap} onCap={setCap} />
         </div>

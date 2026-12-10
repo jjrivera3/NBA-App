@@ -157,6 +157,11 @@ function OpenRun({ run }: { run: Run }) {
           )}
         </section>
         {run.you.lineup && <Lineup lineup={run.you.lineup} title="Your five" color={YOU_COLOR} cap={cap} />}
+        {run.you.lineup && Date.parse(run.lockAt) > Date.now() && (
+          <Link to={`/run-it/new?edit=${run.id}`} className={cn(ghostBtn, "h-11 w-full")}>
+            Edit your five
+          </Link>
+        )}
       </div>
       <div className="min-w-0 space-y-5">
         <HiddenFive name={started && !run.opponent.built ? "Your opponent" : opp} built={!!run.opponent.built} />

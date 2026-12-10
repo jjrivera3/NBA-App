@@ -109,7 +109,7 @@ export class RunScorer implements OnApplicationBootstrap, OnApplicationShutdown 
       const done = allFinal(games, this.boxes) || now.getTime() - run.lockAt.getTime() > GIVE_UP_MS;
       if (!done) continue;
       const [a, b] = run.entries;
-      const sideOf = (e: typeof a) => ({ lines: (e.lines as unknown as PlayerLine[]) ?? [], guess: e.guess, lockedAt: e.createdAt });
+      const sideOf = (e: typeof a) => ({ lines: (e.lines as unknown as PlayerLine[]) ?? [], guess: e.guess, lockedAt: e.lockedAt });
       const { winner, decidedBy } = settle(sideOf(a), sideOf(b));
       await this.db.run.updateMany({
         where: { id: run.id, status: "live" },

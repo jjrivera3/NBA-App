@@ -112,6 +112,20 @@ export class RunsService {
     return this.get(id);
   }
 
+  /** Change your five (and points call) before the lock. Counts as locking in again for the last tiebreaker. */
+  async editFive(user: User, id: string, body: FiveInput): Promise<RunWithEntries> {
+    const run = await this.get(id);
+    const mine = run.entries.find((e) => e.userId === user.id);
+    if (!mine) throw new ForbiddenException("You're not in this run");
+    if (run.status !== "open" || run.lockAt <= new Date()) throw new ConflictException("Lineups are locked: the first game has tipped off");
+    const { lineup, guess } = await this.checkFive(body, run.cap, await this.slate.games(run.date));
+    await this.db.runEntry.update({
+      where: { id: mine.id },
+      data: { lineup: lineup as unknown as Prisma.InputJsonValue, guess, lockedAt: new Date() },
+    });
+    return this.get(id);
+  }
+
   /** The challenger calls it off before anyone answers. */
   async cancel(user: User, id: string) {
     const run = await this.get(id);
@@ -213,7 +227,7 @@ const side = (e: (RunEntry & { user: User }) | undefined, you: boolean, reveal: 
   built: Boolean(e),
   lineup: e && (you || reveal) ? (e.lineup as unknown as LineupSpot[]) : null,
   ...(e && (you || reveal) && e.lines ? { lines: e.lines as unknown as PlayerLine[] } : {}),
-  ...(e && (you || reveal) ? { tiebreak: { guess: e.guess, lockedAt: e.createdAt.toISOString() } } : {}),
+  ...(e && (you || reveal) ? { tiebreak: { guess: e.guess, lockedAt: e.lockedAt.toISOString() } } : {}),
 });
 
 /**

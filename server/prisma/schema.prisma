@@ -90,6 +90,8 @@ model RunEntry {
   guess     Int
   /// PlayerLine[] from the box scores, updated while live.
   lines     Json?
+  /// When this five was locked in, or last changed (the last tiebreaker: earlier wins).
+  lockedAt  DateTime @default(now())
   createdAt DateTime @default(now())
 
   @@unique([runId, userId])

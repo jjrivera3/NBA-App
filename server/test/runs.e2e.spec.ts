@@ -170,6 +170,15 @@ describe.skipIf(!DB)("Run It (e2e)", () => {
     expect(JSON.stringify(c.body)).not.toContain("Curry");
 
     await request(server).delete(`/api/runs/${runId}`).set("Authorization", as("user_a")).expect(409); // answered: can't cancel
+
+    // Before tip-off, each side can change their five; nobody else can.
+    const edited = await request(server).put(`/api/runs/${runId}/five`).set("Authorization", as("user_b")).send({ players: FIVE_B, guess: 99 }).expect(200);
+    expect(edited.body.you.lineup.map((s: { player: { key: string } }) => s.player.key)).toContain("jayson-tatum");
+    expect(edited.body.you.tiebreak.guess).toBe(99);
+    await request(server).put(`/api/runs/${runId}/five`).set("Authorization", as("user_c")).send({ players: FIVE_B, guess: 99 }).expect(403);
+    await request(server).put(`/api/runs/${runId}/five`).set("Authorization", as("user_b")).send({ players: FIVE_A.slice(0, 4), guess: 99 }).expect(400);
+    // Back to the same five as JJBuckets, for the tiebreak test below.
+    await request(server).put(`/api/runs/${runId}/five`).set("Authorization", as("user_b")).send({ players: FIVE_A, guess: 100 }).expect(200);
   });
 
   it("goes live at first tip, then scores and settles from the box scores", async () => {
@@ -183,6 +192,7 @@ describe.skipIf(!DB)("Run It (e2e)", () => {
     expect(live.body.status).toBe("live");
     expect(live.body.opponent.lineup).toHaveLength(5); // revealed at lock
     expect(live.body.opponent.tiebreak.guess).toBe(110);
+    await request(server).put(`/api/runs/${id}/five`).set("Authorization", as("user_c")).send({ players: FIVE_B, guess: 95 }).expect(409); // locked
 
     scorer.setBox("401", box({ GS: [athlete("Stephen Curry", 40, 5, 8), athlete("Draymond Green", 8, 9, 7)], LAL: [athlete("LeBron James", 30, 8, 9), athlete("Austin Reaves", 12, 3, 4)] }));
     scorer.setBox("402", box({ SA: [athlete("Victor Wembanyama", 28, 14, 3), athlete("Luke Kornet", 6, 6, 1), athlete("Keldon Johnson", 10, 4, 1)], BOS: [athlete("Jayson Tatum", 25, 8, 5), athlete("Jaylen Brown", 22, 5, 3)] }));
