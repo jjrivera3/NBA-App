@@ -104,11 +104,16 @@ export const GameRowsSkeleton = () => (
   </div>
 );
 
-/** The "Points per game by season" card. */
+/** The by-season stat chart (stat buttons, then bars). */
 export const PpgSkeleton = () => (
-  <div aria-hidden="true" className={cn(panel, "h-[217px] px-3.5 py-3.5 md:h-[247px] md:px-[22px] md:py-[18px]")}>
+  <div aria-hidden="true" className={cn(panel, "h-[255px] px-3.5 py-3.5 md:h-[285px] md:px-[22px] md:py-[18px]")}>
     <S className="h-5 w-[210px]" />
-    <div className="mt-6 flex h-[120px] items-end gap-2 md:h-[150px]">
+    <div className="mt-3 flex gap-1.5">
+      {[44, 44, 44, 40, 40, 50, 50].map((w, i) => (
+        <S key={i} className="h-7 rounded-full" style={{ width: w }} />
+      ))}
+    </div>
+    <div className="mt-5 flex h-[120px] items-end gap-2 md:h-[150px]">
       {[45, 60, 70, 85, 75, 90, 80, 65].map((h, i) => (
         <S key={i} className="flex-1" style={{ height: `${h}%` }} />
       ))}

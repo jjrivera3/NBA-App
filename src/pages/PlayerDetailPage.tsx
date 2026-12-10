@@ -127,7 +127,7 @@ const PlayerDetailPage = () => {
         />
         <TabPanel id="player" tab={tab} className="pt-3.5 pb-4 md:pt-5">
           {tab === "Overview" && (
-            <div className="grid items-start gap-3.5 md:gap-6 lg:grid-cols-[1fr_360px]">
+            <div className="grid grid-cols-1 items-start gap-3.5 md:gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
               <div className="flex min-w-0 flex-col gap-3.5 md:gap-6">
                 {lastFive}
                 <div className="hidden lg:block">{ppg}</div>
