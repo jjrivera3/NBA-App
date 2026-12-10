@@ -20,6 +20,7 @@ const NAV_LINKS = [
   { label: "Scores", to: "/scoreboard" },
   { label: "Standings", to: "/standings" },
   { label: "Compare", to: "/compare-players" },
+  { label: "Run It", to: "/run-it" },
 ];
 
 const navItem = (active: boolean) =>
