@@ -9,10 +9,11 @@ import { CategoryResult, DECIDED_BY, formatCount, DEFAULT_CAP, SLOTS, capName, c
 import { OPP_COLOR, YOU_COLOR, ghostBtn, primaryBtn } from "../../runit/style";
 import { LineupSpot, PlayerLine, Run, RunSide } from "../../runit/types";
 import { useCancelRun, useRun } from "../../runit/useRuns";
+import { nightName, shortDate, tipTime } from "../../runit/useSlate";
 import { Avatar, Breadcrumb, Headshot, OvrChip, SlotTag, StatusPill } from "../../runit/ui";
 import { errorText, ServerApiError } from "../../services/server-api";
 
-const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const time = tipTime;
 
 function Lineup({ lineup, title, color, cap }: { lineup: LineupSpot[]; title: string; color: string; cap: number }) {
   return (
@@ -90,7 +91,7 @@ function CopyLink({ id }: { id: string }) {
   );
 }
 
-const RULES = ["One night: tonight's games only", "Both fives are built under the same 2K cap", "8 categories: PTS, REB, AST, STL, BLK, 3PM, FG%, TOV (fewer wins)", "Win more categories to win. Level? Total points, then the closest points call, decide it: there are no ties", "Lineups lock at the first tip-off"];
+const RULES = ["One night: that night's games only", "Both fives are built under the same 2K cap", "8 categories: PTS, REB, AST, STL, BLK, 3PM, FG%, TOV (fewer wins)", "Win more categories to win. Level? Total points, then the closest points call, decide it: there are no ties", "Lineups lock at the first tip-off"];
 
 function Rules() {
   return (
@@ -116,7 +117,9 @@ function OpenRun({ run }: { run: Run }) {
           <h1 className="mt-3 text-[24px] font-semibold text-white">{opp} wants to Run It</h1>
           {run.message && <p className="mt-2 text-[15px] text-gray-200 italic">“{run.message}”</p>}
           <p className="mt-3 text-[13px] text-gray-400">
-            {run.length} · {run.scoring} · {capName(cap)} cap {cap} · locks {time(run.lockAt)}
+            <span className="font-semibold text-gray-200">{nightName(run.date)}'s games · {shortDate(run.date)}</span>
+            <br />
+            {run.scoring} · {capName(cap)} cap {cap} · locks {time(run.lockAt)}
           </p>
           <Link to={`/run-it/new?accept=${run.id}`} className={cn(primaryBtn, "mt-5 h-11 w-full")}>Run It: build your five</Link>
         </section>
@@ -131,7 +134,8 @@ function OpenRun({ run }: { run: Run }) {
     <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
       <div className="min-w-0 space-y-5">
         <section className={cn(panel, "p-5")}>
-          <h1 className="text-[22px] font-semibold text-white">{run.opponent.built ? `You're on: you vs ${opp}` : "Your five is in"}</h1>
+          <p className="text-[12px] font-bold tracking-[0.08em] text-orange uppercase">{nightName(run.date)} · {shortDate(run.date)}</p>
+          <h1 className="mt-1 text-[22px] font-semibold text-white">{run.opponent.built ? `You're on: you vs ${opp}` : "Your five is in"}</h1>
           <p className="mt-1 text-[14px] text-gray-300">
             {run.opponent.built
               ? `Both fives are locked in. They're revealed at tip-off, ${time(run.lockAt)}.`

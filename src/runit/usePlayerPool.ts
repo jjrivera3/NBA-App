@@ -2,17 +2,17 @@ import { useMemo } from "react";
 import use2KBoard, { SORTS, SortKey } from "../hooks/use2KBoard";
 import usePlayerSearch from "../hooks/usePlayerSearch";
 import Player from "../entities/Player";
-import useHomeGames, { HomeGame } from "../hooks/useHomeGames";
-import { fromTank01Abv } from "../utils/teams";
 import { eligibleFor } from "./lineup";
 import { RunPlayer } from "./types";
+import type { SlateGame } from "./useSlate";
 
-/** Tonight's game for a team, as the picker shows it. */
+/** A team's game on the run's night, as the picker shows it. */
 export interface PoolGame {
   id: string;
   label: string; // "vs DAL · 8:30 PM", "@ PHX · 10:00 PM"
   start: Date;
-  phase: HomeGame["phase"];
+  /** Can still be picked: the game hasn't tipped off. */
+  upcoming: boolean;
 }
 
 /** Season averages per game, in Run It's categories. */
@@ -50,26 +50,25 @@ function seasonAvg(p: Player | undefined): SeasonAvg | null {
   };
 }
 
-// ESPN's scoreboard spells two more teams differently from tank01.
-const fromEspnAbv = (abv: string) => ({ UTAH: "UTA", WSH: "WAS" })[abv.toUpperCase()] ?? fromTank01Abv(abv);
-
 const time = (d: Date) => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
 /**
- * Every player with a 2K rating on a current roster, best first, with the game his
- * team plays tonight (null if none). Also the first tip-off, when lineups lock.
+ * Every player with a 2K rating on a current roster, best first, with his team's
+ * game on the run's night (null if none). `slate`: that night's games, from the
+ * server (useSlate); undefined while loading.
  */
-export default function usePlayerPool() {
+export default function usePlayerPool(slate: SlateGame[] | undefined) {
   const board = use2KBoard();
-  const { todays, isLoading: gamesLoading } = useHomeGames();
   const { players: rostered } = usePlayerSearch(); // same cached request as the board
 
   return useMemo(() => {
     const games = new Map<string, PoolGame>();
-    for (const g of todays) {
-      const away = fromEspnAbv(g.away.abv), home = fromEspnAbv(g.home.abv);
-      games.set(away, { id: g.id, label: `@ ${home} · ${time(g.start)}`, start: g.start, phase: g.phase });
-      games.set(home, { id: g.id, label: `vs ${away} · ${time(g.start)}`, start: g.start, phase: g.phase });
+    for (const g of slate ?? []) {
+      const [away, home] = g.teams;
+      const start = new Date(g.start);
+      const upcoming = g.state === "pre" && start.getTime() > Date.now();
+      games.set(away, { id: g.id, label: `@ ${home} · ${time(start)}`, start, upcoming });
+      games.set(home, { id: g.id, label: `vs ${away} · ${time(start)}`, start, upcoming });
     }
     const byEspn = new Map(rostered.map((p) => [String(p.espnID), p]));
     const players: PoolPlayer[] = board
@@ -88,7 +87,6 @@ export default function usePlayerPool() {
         ratings: SORTS.filter((x) => x.key !== "ovr").map((x) => ({ short: x.short, label: x.label, value: Math.round(p.values[x.key as SortKey]) })),
       }))
       .sort((a, b) => b.ovr - a.ovr || a.name.localeCompare(b.name));
-    const firstTip = todays.filter((g) => g.phase === "upcoming").reduce<Date | null>((d, g) => (!d || g.start < d ? g.start : d), null);
-    return { players, firstTip, loading: board.length === 0 || gamesLoading, gamesTonight: todays.length };
-  }, [board, todays, gamesLoading, rostered]);
+    return { players, loading: board.length === 0 || !slate };
+  }, [board, slate, rostered]);
 }

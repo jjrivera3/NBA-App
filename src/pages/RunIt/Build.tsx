@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { MdClose } from "react-icons/md";
+import { MdClose, MdEvent } from "react-icons/md";
 import { panel } from "@/components/ui/panel";
 import { SearchIcon } from "@/components/ui/search-icon";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,6 +12,7 @@ import PlayerSheet from "../../runit/PlayerSheet";
 import { ghostBtn, primaryBtn } from "../../runit/style";
 import { Position } from "../../runit/types";
 import usePlayerPool, { PoolPlayer } from "../../runit/usePlayerPool";
+import useSlate, { nightName, shortDate, tipTime } from "../../runit/useSlate";
 import { useLockIn, useRun } from "../../runit/useRuns";
 import { Breadcrumb, CapMeter, Headshot, OvrChip, SlotTag } from "../../runit/ui";
 import { authEnabled } from "../../auth/clerk";
@@ -32,6 +33,8 @@ type View = (typeof VIEWS)[number];
 const DRAFT = "runit:draft";
 interface Draft {
   accept: string | null;
+  /** The night it was for: a draft for a night that's gone is dropped. */
+  date: string | null;
   cap: number;
   keys: string[];
   call: number | null;
@@ -183,7 +186,7 @@ function PlayerRow({ p, picked, blocker, onToggle, onOpen }: { p: PoolPlayer; pi
           <span className="block truncate text-[12px] text-gray-400">
             {p.team} · {p.pos ?? "—"}
             <span className="lg:hidden">{p.avg && ` · ${p.avg.pts.toFixed(1)} pts`}</span>
-            <span className="hidden sm:inline"> · {p.game ? p.game.label : "No game tonight"}</span>
+            <span className="hidden sm:inline"> · {p.game ? p.game.label : "No game"}</span>
           </span>
         </span>
         {[p.avg?.pts, p.avg?.reb, p.avg?.ast].map((v, i) => (
@@ -210,6 +213,31 @@ function PlayerRow({ p, picked, blocker, onToggle, onOpen }: { p: PoolPlayer; pi
   );
 }
 
+/** Which night the run is for and when lineups lock, above everything else. */
+function NightBanner({ night, lockAt, games, loading }: { night: string | null; lockAt: string | null; games: number; loading: boolean }) {
+  if (loading) return <Skeleton className="mt-5 h-[68px] rounded-xl" />;
+  const later = night && nightName(night) !== "Tonight";
+  return (
+    <div className="mt-5 flex items-center gap-3.5 rounded-xl border border-orange/30 bg-orange/10 px-4 py-3">
+      <MdEvent aria-hidden className="size-7 flex-none text-orange" />
+      {night ? (
+        <div className="min-w-0">
+          <p className="text-[16px] font-semibold text-white">
+            {nightName(night)} <span className="font-normal text-gray-300">· {shortDate(night)}</span>
+          </p>
+          <p className="text-[13px] text-gray-200">
+            {later && "No games left to tip off tonight, so this run is for the next night with games. "}
+            {games > 0 && `${games} game${games === 1 ? "" : "s"}. `}
+            {lockAt && `Lineups lock at the first tip-off, ${tipTime(lockAt)}.`}
+          </p>
+        </div>
+      ) : (
+        <p className="text-[14px] text-gray-200">There are no NBA games in the next week, so there's nothing to build for yet.</p>
+      )}
+    </div>
+  );
+}
+
 export default function RunItBuild() {
   const [params] = useSearchParams();
   const acceptId = params.get("accept") ?? undefined;
@@ -218,7 +246,15 @@ export default function RunItBuild() {
   const invite = answering?.viewer === "invited" && answering.status === "open" ? answering : undefined;
   usePageMeta(invite ? `Answer ${invite.opponent.name}'s run` : "Build your five · Run It");
   const navigate = useNavigate();
-  const { players, firstTip, loading } = usePlayerPool();
+  // The night: a challenge's own night, or the next night with games for a new run.
+  const slateQuery = useSlate(acceptId ? answering?.date : undefined, !acceptId || !!answering);
+  const slate = slateQuery.data;
+  const night = invite?.date ?? slate?.date ?? null;
+  const lockTime = invite ? invite.lockAt : (slate?.lockAt ?? null);
+  const { players: everyone, loading: poolLoading } = usePlayerPool(slate?.games);
+  // Only players whose game that night is still to tip off can be picked, so only they're listed.
+  const players = useMemo(() => everyone.filter((p) => p.game?.upcoming), [everyone]);
+  const loading = poolLoading || slateQuery.isLoading;
   const auth = useServerAuth();
   const me = useMe();
   const lock = useLockIn();
@@ -230,26 +266,19 @@ export default function RunItBuild() {
   const [open, setOpen] = useState<PoolPlayer | null>(null);
   const [query, setQuery] = useState("");
   const [pos, setPos] = useState<"All" | Position>("All");
-  const [tonightOnly, setTonightOnly] = useState(true);
   const [view, setView] = useState<View>("Can add");
   const [shown, setShown] = useState(PAGE);
-
-  // When no game is still to tip off (an off night, or every game has started), you
-  // can look around, but locking in waits for the next slate.
-  const slateOpen = !!firstTip;
-  const playable = (p: PoolPlayer) => !slateOpen || p.game?.phase === "upcoming";
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
     return players.filter(
-      (p) => (!q || p.name.toLowerCase().includes(q) || p.team.toLowerCase() === q) && (pos === "All" || p.eligible.includes(pos)) && (!tonightOnly || !slateOpen || playable(p)),
+      (p) => (!q || p.name.toLowerCase().includes(q) || p.team.toLowerCase() === q) && (pos === "All" || p.eligible.includes(pos)),
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [players, query, pos, tonightOnly, slateOpen]);
+  }, [players, query, pos]);
 
   const toggle = (p: PoolPlayer) => setPicked((now) => (now.some((x) => x.key === p.key) ? now.filter((x) => x.key !== p.key) : [...now, p]));
   const cheapest = players.length ? players[players.length - 1].ovr : 0;
-  const blockerFor = (p: PoolPlayer) => (!playable(p) ? (p.game ? "Started" : "No game") : addBlocker(picked, p, cap, cheapest));
+  const blockerFor = (p: PoolPlayer) => addBlocker(picked, p, cap, cheapest);
   // "Can add": players you could add right now, plus the ones you've picked.
   const isPicked = (p: PoolPlayer) => picked.some((x) => x.key === p.key);
   const canAdd = matches.filter((p) => isPicked(p) || !blockerFor(p));
@@ -277,18 +306,18 @@ export default function RunItBuild() {
     if (restored.current || !players.length) return;
     restored.current = true;
     const d = readDraft();
-    if (!d || d.accept !== (acceptId ?? null)) return;
+    if (!d || d.accept !== (acceptId ?? null) || d.date !== night) return;
     const byKey = new Map(players.map((p) => [p.key, p]));
     setPicked(d.keys.flatMap((k) => (byKey.has(k) ? [byKey.get(k)!] : [])));
     setCap(d.cap);
     setCall(d.call);
     setMessage(d.message ?? "");
-  }, [players, acceptId]);
+  }, [players, acceptId, night]);
   useEffect(() => {
     if (!restored.current) return;
-    const d: Draft = { accept: acceptId ?? null, cap: chosenCap, keys: picked.map((p) => p.key), call, message };
+    const d: Draft = { accept: acceptId ?? null, date: night, cap: chosenCap, keys: picked.map((p) => p.key), call, message };
     sessionStorage.setItem(DRAFT, JSON.stringify(d));
-  }, [acceptId, chosenCap, picked, call, message]);
+  }, [acceptId, night, chosenCap, picked, call, message]);
 
   // Build first, sign in at lock-in: signed out opens sign-in (the five waits in
   // the draft); no username yet opens the welcome screen; then it's sent.
@@ -304,14 +333,11 @@ export default function RunItBuild() {
       },
     });
   };
-  const lockTime = invite ? new Date(invite.lockAt) : firstTip;
   const lockText = !authEnabled
     ? "Accounts aren't switched on here, so runs can't be saved."
     : lockTime
-      ? `Locks at first tip-off, ${lockTime.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
-      : loading
-        ? ""
-        : "No games left to tip off tonight. Come back for the next slate.";
+      ? `${night ? `${nightName(night)}'s games. ` : ""}Locks at the first tip-off, ${tipTime(lockTime)}.`
+      : "";
   const canLock = ready && authEnabled && !!lockTime && !lock.isPending && !(auth.isSignedIn && me.isLoading);
 
   const lockButton = (
@@ -369,6 +395,7 @@ export default function RunItBuild() {
       <p className="mt-1 text-[14px] text-gray-300">
         {invite ? `${capName(cap)} cap (${cap}). ${invite.opponent.name}'s five stays hidden until tip-off.` : "G, F, C and two flex spots, all under the 2K cap. Your friend won't see your five until tip-off."}
       </p>
+      <NightBanner night={night} lockAt={lockTime} games={slate?.games.filter((g) => g.state === "pre").length ?? 0} loading={slateQuery.isLoading} />
 
       {!invite && (
         <div className={cn(panel, "mt-5 p-4")}>
@@ -426,11 +453,6 @@ export default function RunItBuild() {
                   )}
                 </button>
               ))}
-              {slateOpen && (
-                <button type="button" aria-pressed={tonightOnly} onClick={() => setTonightOnly((v) => !v)} className={cn(chip(tonightOnly), "sm:ml-auto")}>
-                  Plays tonight
-                </button>
-              )}
             </div>
           </div>
           <TabPanel id="pool" tab={view}>

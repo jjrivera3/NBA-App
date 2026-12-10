@@ -64,7 +64,13 @@ describe.skipIf(!DB)("Run It (e2e)", () => {
           new Map(keys.filter((k) => RATINGS[k]).map((k) => [k, { name: RATINGS[k][0], ovr: RATINGS[k][1] }])),
       })
       .overrideProvider(SlateService)
-      .useValue({ games: async () => slate() })
+      .useValue({
+        games: async () => slate(),
+        next: async () => {
+          const upcoming = slate().filter((g) => g.state === "pre");
+          return { date: "2026-12-10", games: upcoming, lockAt: new Date(firstTip).toISOString() };
+        },
+      })
       .overrideProvider(TopicManager)
       .useValue({ isValidTopic: () => false, subscribe: () => () => {}, stats: () => ({ topics: [] }) })
       .compile();
@@ -99,6 +105,13 @@ describe.skipIf(!DB)("Run It (e2e)", () => {
     // Later edits: one field at a time.
     const team = await request(server).patch("/api/me").set("Authorization", as("user_a")).send({ favoriteTeam: null }).expect(200);
     expect(team.body).toMatchObject({ username: "JJBuckets", favoriteTeam: null });
+  });
+
+  it("tells the build page which night a new run is for, signed out", async () => {
+    const res = await request(server).get("/api/runs/slate").expect(200);
+    expect(res.body).toMatchObject({ date: "2026-12-10", lockAt: new Date(firstTip).toISOString() });
+    expect(res.body.games.map((g: { id: string }) => g.id)).toEqual(["401", "402"]);
+    await request(server).get("/api/runs/slate?date=nope").expect(400);
   });
 
   it("needs a profile before starting a run", async () => {

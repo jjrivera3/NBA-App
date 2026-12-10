@@ -2,7 +2,6 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { randomBytes } from "node:crypto";
 import { Prisma, type Run, type RunEntry, type User } from "../generated/prisma/client.js";
 import { PrismaService } from "../prisma/prisma.service.js";
-import { easternDate } from "./dates.js";
 import { RatingsService } from "./ratings.service.js";
 import { CAPS, eligibleFor, toLineup, type LineupSpot, type PlayerLine, type RunPlayer } from "./rules.js";
 import { SlateService, type SlateGame } from "./slate.service.js";
@@ -57,12 +56,12 @@ export class RunsService {
     if (!CAPS.includes(cap as (typeof CAPS)[number])) throw new BadRequestException("Pick a cap: 400, 430 or 460");
     const message = typeof body.message === "string" ? body.message.trim().slice(0, MAX_MESSAGE) || null : null;
 
-    const date = easternDate();
-    const games = await this.slate.games(date);
-    const upcoming = games.filter((g) => g.state === "pre");
-    if (!upcoming.length) throw new ConflictException("No games left to tip off tonight. Come back for the next slate.");
-    const lockAt = new Date(Math.min(...upcoming.map((g) => Date.parse(g.start))));
-    const { lineup, guess } = await this.checkFive(body, cap, games);
+    // The next night with games to come: tonight, or the next day with games.
+    const slate = await this.slate.next();
+    if (!slate) throw new ConflictException("There are no NBA games in the next week. Come back when the schedule picks up.");
+    const { date } = slate;
+    const lockAt = new Date(slate.lockAt);
+    const { lineup, guess } = await this.checkFive(body, cap, await this.slate.games(date));
 
     const open = await this.db.run.count({ where: { creatorId: user.id, status: "open" } });
     if (open >= MAX_OPEN_RUNS) throw new ConflictException(`You have ${open} open runs. Wait for one to start or cancel one.`);

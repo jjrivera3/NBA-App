@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { fetchScoreboard } from "../live/rapidapi.js";
+import { easternDate } from "./dates.js";
 import { fromEspnAbv } from "./teams.js";
 
 export interface SlateGame {
@@ -21,7 +22,23 @@ interface Scoreboard {
   }[];
 }
 
-const FRESH_MS = 60_000;
+const FRESH_MS = 60_000; // today: games start and finish
+const FUTURE_FRESH_MS = 15 * 60_000; // a later night only changes if a game moves
+const LOOK_AHEAD_DAYS = 7; // the All-Star break is the longest gap in a season
+
+/** The night a new run is for: its date, its games and when lineups lock. */
+export interface Slate {
+  date: string; // YYYY-MM-DD, Eastern
+  lockAt: string; // ISO: the first tip-off still to come
+  games: SlateGame[]; // the night's games still to tip off
+}
+
+/** YYYY-MM-DD plus `days`. */
+export const addDays = (date: string, days: number) => {
+  const d = new Date(`${date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
 
 /** A night's games from the scoreboard, cached for a minute (one upstream call per night per minute at most). */
 @Injectable()
@@ -31,11 +48,24 @@ export class SlateService {
   /** `date` is YYYY-MM-DD (Eastern). */
   games(date: string): Promise<SlateGame[]> {
     const hit = this.cache.get(date);
-    if (hit && Date.now() - hit.at < FRESH_MS) return hit.games;
+    if (hit && Date.now() - hit.at < (date > easternDate() ? FUTURE_FRESH_MS : FRESH_MS)) return hit.games;
     const games = fetchScoreboard(date.replace(/-/g, "")).then((raw) => parse(raw as Scoreboard));
     games.catch(() => this.cache.delete(date)); // don't keep a failure
     this.cache.set(date, { at: Date.now(), games });
     return games;
+  }
+
+  /**
+   * The next night with games still to tip off: tonight if any game hasn't
+   * started, else the next day with games. Null when there's none in a week.
+   */
+  async next(from = easternDate()): Promise<Slate | null> {
+    for (let i = 0; i <= LOOK_AHEAD_DAYS; i++) {
+      const date = addDays(from, i);
+      const upcoming = (await this.games(date)).filter((g) => g.state === "pre" && Date.parse(g.start) > Date.now());
+      if (upcoming.length) return { date, games: upcoming, lockAt: new Date(Math.min(...upcoming.map((g) => Date.parse(g.start)))).toISOString() };
+    }
+    return null;
   }
 }
 

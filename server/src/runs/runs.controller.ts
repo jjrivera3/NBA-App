@@ -1,8 +1,9 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Param, Post, Query } from "@nestjs/common";
 import type { AuthContext } from "../auth/auth.types.js";
 import { CurrentAuth } from "../auth/current-auth.decorator.js";
-import { OptionalAuth } from "../auth/public.decorator.js";
+import { OptionalAuth, Public } from "../auth/public.decorator.js";
 import { UsersService } from "../users/users.service.js";
+import { SlateService } from "./slate.service.js";
 import { RunsService, runView, type CreateInput, type FiveInput } from "./runs.service.js";
 
 @Controller("runs")
@@ -10,7 +11,24 @@ export class RunsController {
   constructor(
     private readonly runs: RunsService,
     private readonly users: UsersService,
+    private readonly slates: SlateService,
   ) {}
+
+  /**
+   * GET /api/runs/slate: the night a new run is for (tonight, or the next day
+   * with games), its games and the lock time. ?date=YYYY-MM-DD: that night's
+   * games, for answering a challenge. Public: the build page shows it signed out.
+   */
+  @Get("slate")
+  @Public()
+  async slate(@Query("date") date?: string) {
+    if (date !== undefined) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Math.abs(Date.parse(date) - Date.now()) > 30 * 86_400_000) throw new BadRequestException("Bad date");
+      const games = await this.slates.games(date);
+      return { date, games };
+    }
+    return (await this.slates.next()) ?? { date: null, games: [], lockAt: null };
+  }
 
   /** GET /api/runs: your runs, and your record. */
   @Get()

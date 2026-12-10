@@ -104,7 +104,7 @@ export default function PlayerSheet({
                 <Headshot p={p} className="h-[58px] w-20 rounded-lg" />
                 <div className="min-w-0">
                   <SheetTitle className="truncate text-[19px] leading-tight">{p.name}</SheetTitle>
-                  <SheetDescription className="mt-0.5 text-[13px]">{p.team} · {p.pos ?? "—"} · {p.game ? p.game.label : "No game tonight"}</SheetDescription>
+                  <SheetDescription className="mt-0.5 text-[13px]">{p.team} · {p.pos ?? "—"} · {p.game ? p.game.label : "No game"}</SheetDescription>
                 </div>
                 <OvrChip ovr={p.ovr} className="ml-auto text-[15px] leading-7" />
               </div>
