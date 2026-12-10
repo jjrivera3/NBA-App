@@ -101,7 +101,12 @@ const OddsCard = ({ gameId, game }: { gameId: string; game: Preview }) => {
   const { data: odds, isLoading } = useOdds(gameId, game.date);
   const chance = winChance(odds);
   if (isLoading) return <div className={cn(panel, "h-[300px]")} />;
-  if (!odds) return null;
+  if (!odds)
+    return (
+      <Card title="Odds">
+        <p className="py-6 text-center text-[14px] text-gray-400">Betting lines aren't posted for this game yet.</p>
+      </Card>
+    );
   const ml = odds.moneyline,
     sp = odds.pointSpread,
     tot = odds.total;
@@ -335,26 +340,26 @@ const GamePreview = ({ gameId, game }: { gameId: string; game: Preview }) => {
       <BackLink to={`/scoreboard/${toUrlDate(game.date)}`}>Scores · {shortDate(game.date)}</BackLink>
       <Header game={game} sides={sides} form={[l10(0), l10(1)]} />
 
-      {/* Phones: one column in this order. Desktop: odds | last 5, leaders | records, then full-width rows. */}
+      {/* Phones: one column in this order. Desktop: leaders | odds, stats, injuries, last 5 | records, head-to-head. */}
       <div className="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
-        <div className="min-w-0 *:h-full lg:col-start-1 lg:row-start-1">
-          <OddsCard gameId={gameId} game={game} />
-        </div>
-        <div className="min-w-0 *:h-full lg:col-start-1 lg:row-start-2">
+        <div className="min-w-0 *:h-full">
           <LeadersCard game={game} left={m.left} right={m.right} teams={[sides[0] ?? game.away.abv, sides[1] ?? game.home.abv]} />
         </div>
-        <div className="min-w-0 *:h-full lg:col-start-2 lg:row-start-1">
-          <LastFiveCard tank={[m.tankA, m.tankB]} sched={[m.schedA, m.schedB]} />
+        <div className="min-w-0 *:h-full">
+          <OddsCard gameId={gameId} game={game} />
         </div>
-        <div className="min-w-0 *:h-full lg:col-start-2 lg:row-start-2">
-          {m.left && m.right && <FormCard left={m.left} right={m.right} form={[m.form[0], m.form[1]]} plain title="Records" />}
-        </div>
+        <div className="min-w-0 lg:col-span-2">{teamStats}</div>
         {m.left && m.right && (
           <div className="min-w-0 lg:col-span-2">
             <InjuryCard left={m.left} right={m.right} />
           </div>
         )}
-        <div className="min-w-0 lg:col-span-2">{teamStats}</div>
+        <div className="min-w-0 *:h-full">
+          <LastFiveCard tank={[m.tankA, m.tankB]} sched={[m.schedA, m.schedB]} />
+        </div>
+        <div className="min-w-0 *:h-full">
+          {m.left && m.right && <FormCard left={m.left} right={m.right} form={[m.form[0], m.form[1]]} plain title="Records" />}
+        </div>
         {m.left && m.right && m.games.some((g) => g.done) && (
           <div className="min-w-0 lg:col-span-2">
             <MeetingsCard left={m.left} right={m.right} games={m.games} />

@@ -97,7 +97,7 @@ export const useOdds = (gameId: string, date?: Date) =>
     staleTime: 5 * 60 * 1000,
     queryFn: async (): Promise<GameOdds | null> => {
       const [year, month, day] = etDay(date!);
-      const board = await new APIClient("/nbascoreboard").getAll<GameData>({ params: { year, month, day } });
+      const board = await new APIClient("/nbascoreboard").getAll<GameData>({ params: { year, month, day, limit: "0" } }) // limit 0: every game, not the first few;
       const e = board.events?.find((x) => x.id === gameId);
       return e?.competitions?.[0]?.odds?.[0] ?? e?.odds?.[0] ?? null;
     },
