@@ -1,5 +1,6 @@
 import { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { SIDE_COLORS } from "../../utils/compare";
 import DiffChip from "./DiffChip";
 
 /**
@@ -9,7 +10,7 @@ import DiffChip from "./DiffChip";
 const SideValue = ({ children, diff, decimals, right }: { children: ReactNode; diff: number | null; decimals?: number; right?: boolean }) => (
   <div className={cn("flex flex-col gap-1 md:items-center md:gap-2", right ? "items-end md:flex-row-reverse" : "items-start md:flex-row")}>
     {children}
-    {diff !== null && <DiffChip diff={diff} decimals={decimals} />}
+    {diff !== null && <DiffChip diff={diff} decimals={decimals} color={SIDE_COLORS[right ? 1 : 0]} />}
   </div>
 );
 

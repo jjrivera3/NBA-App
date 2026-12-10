@@ -48,7 +48,7 @@ const SeasonAverages = ({ left, right }: { left: Player; right: Player }) => (
         />
       );
     })}
-    <p className="mt-2 text-[12px] text-gray-500">The green chip is how far ahead the leader is. For turnovers, fewer is better.</p>
+    <p className="mt-2 text-[12px] text-gray-500">The chip is how far ahead the leader is. For turnovers, fewer is better.</p>
   </div>
 );
 

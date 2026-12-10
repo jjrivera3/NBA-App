@@ -1,10 +1,8 @@
-import { GREEN } from "../StatStrip";
-
-/** "+6.4": how far ahead the leader is. */
-const DiffChip = ({ diff, decimals = 0 }: { diff: number; decimals?: number }) => (
+/** "+6.4": how far ahead the leader is, in the leader's side color (as their bar). */
+const DiffChip = ({ diff, decimals = 0, color }: { diff: number; decimals?: number; color: string }) => (
   <span
-    className="inline-block flex-none rounded-full bg-[rgba(104,211,145,0.14)] px-1.5 text-[11px] leading-[18px] font-bold whitespace-nowrap md:px-2"
-    style={{ color: GREEN }}
+    className="inline-block flex-none rounded-full px-1.5 text-[11px] leading-[18px] font-bold whitespace-nowrap md:px-2"
+    style={{ color, background: `${color}24` }}
   >
     +{Math.abs(diff).toFixed(decimals)}
   </span>
