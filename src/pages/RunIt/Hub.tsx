@@ -3,7 +3,7 @@ import { panel } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import usePageMeta from "../../hooks/usePageMeta";
-import { scoreRun } from "../../runit/lineup";
+import { formatCount, scoreRun } from "../../runit/lineup";
 import { Run } from "../../runit/types";
 import { useMyRuns } from "../../runit/useRuns";
 import { Avatar, PreviewNote, StatusPill } from "../../runit/ui";
@@ -25,9 +25,9 @@ function describe(run: Run) {
   const { youWon, oppWon, leader } = scoreRun(run);
   const score = (
     <span className="text-[15px] font-light">
-      <span style={{ color: YOU_COLOR }} className={cn(leader === "you" && "font-medium")}>{youWon}</span>
+      <span style={{ color: YOU_COLOR }} className={cn(leader === "you" && "font-medium")}>{formatCount(youWon)}</span>
       <span className="text-gray-500"> – </span>
-      <span style={{ color: OPP_COLOR }} className={cn(leader === "opp" && "font-medium")}>{oppWon}</span>
+      <span style={{ color: OPP_COLOR }} className={cn(leader === "opp" && "font-medium")}>{formatCount(oppWon)}</span>
     </span>
   );
   if (run.status === "live")
@@ -89,8 +89,8 @@ export default function RunItHub() {
         </div>
       </section>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
-        <section className={panel} aria-labelledby="your-runs">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
+        <section className={cn(panel, "min-w-0")} aria-labelledby="your-runs">
           <h2 id="your-runs" className="border-b border-line px-4 py-3.5 text-[16px] font-semibold text-white md:px-5">Your runs</h2>
           {loading && !runs.length ? (
             <div className="space-y-3 p-5">{[0, 1, 2].map((i) => <Skeleton key={i} light className="h-12 rounded-lg" />)}</div>

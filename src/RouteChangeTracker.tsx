@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useLocation, Outlet } from "react-router-dom";
+import { useLocation, Outlet, ScrollRestoration } from "react-router-dom";
 
 declare global {
   interface Window {
@@ -22,7 +22,14 @@ const RouteChangeTracker = () => {
     logPageView(location.pathname);
   }, [location.pathname]);
 
-  return <Outlet />; // Render nested routes
+  return (
+    <>
+      <Outlet />
+      {/* New pages open at the top; Back and Forward return to where you were. Changing
+          the scoreboard's date keeps your place, since it's the same page. */}
+      <ScrollRestoration getKey={(loc) => (loc.pathname.startsWith("/scoreboard") ? "/scoreboard" : loc.key)} />
+    </>
+  );
 };
 
 export default RouteChangeTracker;

@@ -5,7 +5,7 @@ import { panel } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import usePageMeta from "../../hooks/usePageMeta";
-import { CategoryResult, DECIDED_BY, DEFAULT_CAP, SLOTS, capName, capUsed, formatStat, scoreRun } from "../../runit/lineup";
+import { CategoryResult, DECIDED_BY, formatCount, DEFAULT_CAP, SLOTS, capName, capUsed, formatStat, scoreRun } from "../../runit/lineup";
 import { OPP_COLOR, YOU_COLOR, ghostBtn, primaryBtn } from "../../runit/style";
 import { LineupSpot, PlayerLine, Run, RunSide } from "../../runit/types";
 import { useRun } from "../../runit/useRuns";
@@ -201,29 +201,51 @@ function PlayedRun({ run }: { run: Run }) {
   const headline = live
     ? leader === "you" ? "You're up" : leader === "opp" ? `${opp} is up` : "All square"
     : leader === "you" ? "You won the run" : `${opp} won the run`;
-  const side = (name: string, n: number, color: string, win: boolean, you: boolean) => (
-    <div className={cn("flex flex-1 items-center gap-3", !you && "flex-row-reverse text-right")}>
-      <Avatar name={name} color={color} className="hidden size-12 text-[20px] sm:grid" />
-      <div>
-        <p className="text-[13px] font-semibold text-gray-200">{name}</p>
-        <p className={cn("text-[48px] leading-none md:text-[60px]", win ? "font-medium" : "font-light text-gray-300")} style={win ? { color } : undefined}>{n}</p>
-      </div>
+  const cap = run.cap ?? DEFAULT_CAP;
+  const count = formatCount;
+  const side = (name: string, color: string, you: boolean) => (
+    <div className={cn("flex min-w-0 items-center gap-2.5", you ? "justify-end" : "flex-row-reverse justify-end")}>
+      <span className={cn("truncate text-[14px] font-semibold md:text-[16px]", you ? "text-right" : "text-left")} style={{ color }}>{name}</span>
+      <Avatar name={name} color={color} className="hidden size-10 text-[17px] sm:grid" />
     </div>
   );
+  const metaChip = "rounded-full bg-raised-2 px-2.5 py-1 text-[12px] text-gray-300";
+
   return (
     <div className="space-y-5">
-      <section className={cn(panel, "p-5 md:p-6")}>
-        <div className="flex items-center justify-center gap-2">
+      <section className={cn(panel, "px-4 pt-5 pb-5 md:px-8 md:pt-6")}>
+        <div className="flex justify-center">
           {live ? <StatusPill kind="live">Live · {run.you.lines?.[0]?.status}</StatusPill> : <StatusPill kind={leader === "you" ? "win" : "loss"}>Final</StatusPill>}
         </div>
-        <div className="mt-4 flex items-center gap-4">
-          {side("You", youWon, YOU_COLOR, leader === "you", true)}
-          <div className="text-center">
-            <p className="text-[12px] font-bold tracking-[0.06em] text-gray-400 uppercase">Categories</p>
-            <p className="mt-1 text-[15px] font-semibold whitespace-nowrap text-white">{headline}</p>
+
+        {/* You  6 – 2  Mike */}
+        <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 md:gap-6">
+          {side("You", YOU_COLOR, true)}
+          <div className="flex items-center gap-3 text-[52px] leading-none md:gap-5 md:text-[68px]" aria-label={`Categories: you ${count(youWon)}, ${opp} ${count(oppWon)}`}>
+            <span className={leader === "you" ? "font-medium" : "font-light text-gray-300"} style={leader === "you" ? { color: YOU_COLOR } : undefined}>{count(youWon)}</span>
+            <span className="text-[28px] font-light text-gray-500 md:text-[36px]">–</span>
+            <span className={leader === "opp" ? "font-medium" : "font-light text-gray-300"} style={leader === "opp" ? { color: OPP_COLOR } : undefined}>{count(oppWon)}</span>
           </div>
-          {side(opp, oppWon, OPP_COLOR, leader === "opp", false)}
+          {side(opp, OPP_COLOR, false)}
         </div>
+        <p className="mt-2 text-center text-[15px] font-semibold text-white">{headline}</p>
+
+        {/* Who leads each category, at a glance. */}
+        <ol className="mx-auto mt-5 grid max-w-[640px] grid-cols-4 gap-1.5 sm:grid-cols-8" aria-label="Category leaders">
+          {results.map((r) => (
+            <li
+              key={r.label}
+              title={`${r.label}: you ${formatStat(r.you, r.pct)}, ${opp} ${formatStat(r.opp, r.pct)}`}
+              className={cn(
+                "rounded-md py-1.5 text-center text-[11px] font-bold tracking-[0.05em]",
+                r.winner === "you" ? "bg-orange/15 text-orange" : r.winner === "opp" ? "bg-[#63b3ed]/15 text-[#63b3ed]" : "bg-raised-2 text-gray-400",
+              )}
+            >
+              {r.label}
+            </li>
+          ))}
+        </ol>
+
         {!live && decidedBy && decidedBy !== "categories" && (
           <p className="mt-4 text-center text-[13px] text-gray-200">
             {DECIDED_BY[decidedBy].replace("Won", leader === "you" ? "You won" : `${opp} won`)}
@@ -231,9 +253,12 @@ function PlayedRun({ run }: { run: Run }) {
               ` (you called ${run.you.tiebreak?.guess} and scored ${youPts}; ${opp} called ${run.opponent.tiebreak?.guess} and scored ${oppPts})`}
           </p>
         )}
-        <p className="mt-4 text-center text-[12px] text-gray-400">
-          {capName(run.cap ?? DEFAULT_CAP)} cap {run.cap ?? DEFAULT_CAP}{run.record && ` · head to head before this run: ${run.record}`}
-        </p>
+
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          <span className={metaChip}>{run.length} · {run.scoring}</span>
+          <span className={metaChip}>{capName(cap)} cap {cap}</span>
+          {run.record && <span className={metaChip}>You're {run.record} vs {opp}</span>}
+        </div>
         {!live && (
           <div className="mt-5 flex justify-center gap-3">
             <Link to="/run-it/new" className={primaryBtn}>Run It Back</Link>

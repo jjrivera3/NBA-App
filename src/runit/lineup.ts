@@ -155,5 +155,8 @@ export function scoreRun(run: Run) {
   return { results, youWon, oppWon, leader, decidedBy, youPts: a.pts, oppPts: b.pts };
 }
 
+/** Categories won; a split category makes a half: 5.5 → "5½". */
+export const formatCount = (n: number) => (n % 1 ? `${Math.floor(n)}½` : String(n));
+
 /** "53.1", "66" */
 export const formatStat = (v: number, pct?: boolean) => (pct ? v.toFixed(1) : String(Math.round(v)));
