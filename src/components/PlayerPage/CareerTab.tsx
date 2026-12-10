@@ -55,7 +55,7 @@ const CareerTab = ({ stats }: { stats: Stat[] }) => {
             <span className="hidden md:block">TEAM</span>
             {head.map((h) => (
               <p key={h} className={cn("text-right", h === "MIN" && "hidden md:block")} aria-sort={sort.key === h ? (sort.worst ? "ascending" : "descending") : undefined}>
-                <SortHeader label={h} active={sort.key === h} worst={sort.worst} onClick={() => toggle(h)} className="-mr-3" />
+                <SortHeader label={h} active={sort.key === h} worst={sort.worst} onClick={() => toggle(h)} arrowFirst />
               </p>
             ))}
           </div>
@@ -75,7 +75,7 @@ const CareerTab = ({ stats }: { stats: Stat[] }) => {
                 <p className="hidden text-gray-400 md:block">{s.team}</p>
                 {cell(s.gp)}
                 {cell(s.mins, "hidden md:block")}
-                {cell(s.pts.toFixed(1), cn("font-bold", top && "text-orange"))}
+                {cell(s.pts.toFixed(1), "font-bold")}
                 {cell(s.reb)}
                 {cell(s.ast)}
                 {cell(s.fg)}

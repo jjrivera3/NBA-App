@@ -8,6 +8,7 @@ export function SortHeader({
   onClick,
   title,
   className,
+  arrowFirst,
 }: {
   label: string;
   active: boolean;
@@ -15,7 +16,14 @@ export function SortHeader({
   onClick: () => void;
   title?: string;
   className?: string;
+  /** Arrow before the label: for right-aligned (number) columns, so it stays inside the column. */
+  arrowFirst?: boolean;
 }) {
+  const arrow = (
+    <span aria-hidden className={cn("w-2.5 text-[9px]", active ? "text-orange" : "hidden")}>
+      {worst ? "▲" : "▼"}
+    </span>
+  );
   return (
     <button
       type="button"
@@ -28,10 +36,9 @@ export function SortHeader({
         className,
       )}
     >
+      {arrowFirst && arrow}
       {label}
-      <span aria-hidden className={cn("w-2.5 text-[9px]", active ? "text-orange" : "opacity-0")}>
-        {worst ? "▲" : "▼"}
-      </span>
+      {!arrowFirst && arrow}
     </button>
   );
 }

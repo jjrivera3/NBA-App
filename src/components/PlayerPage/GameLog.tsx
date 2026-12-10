@@ -55,7 +55,7 @@ const GameLog = ({ rows: games, phoneSort }: { rows: GameRow[]; phoneSort?: bool
           <span>RESULT</span>
           {(Object.keys(SORTS) as SortKey[]).map((h) => (
             <p key={h} className="text-right" aria-sort={sort.key === h ? (sort.worst ? "ascending" : "descending") : undefined}>
-              <SortHeader label={h} active={sort.key === h} worst={sort.worst} onClick={() => toggle(h)} className="-mr-3" />
+              <SortHeader label={h} active={sort.key === h} worst={sort.worst} onClick={() => toggle(h)} arrowFirst />
             </p>
           ))}
         </div>
