@@ -47,6 +47,9 @@ export function nightName(date: string) {
   return `${new Date(`${date}T12:00:00`).toLocaleDateString([], { weekday: "long" })} night`;
 }
 
+/** "Thursday, December 11" */
+export const longDate = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+
 /** "Thu, Dec 11" */
 export const shortDate = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
 

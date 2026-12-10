@@ -13,7 +13,7 @@ import PlayerSheet from "../../runit/PlayerSheet";
 import { ghostBtn, primaryBtn } from "../../runit/style";
 import { Position } from "../../runit/types";
 import usePlayerPool, { PoolPlayer } from "../../runit/usePlayerPool";
-import useSlate, { nightName, shortDate, tipTime } from "../../runit/useSlate";
+import useSlate, { longDate, nightName, shortDate, tipTime } from "../../runit/useSlate";
 import { useLockIn, useRun } from "../../runit/useRuns";
 import { Breadcrumb, CapMeter, Headshot, OvrChip, SlotTag } from "../../runit/ui";
 import { authEnabled } from "../../auth/clerk";
@@ -219,59 +219,77 @@ type Night = Required<Pick<Slate, "date" | "games">> & { date: string; lockAt?: 
 const gamesText = (n: number) => `${n} game${n === 1 ? "" : "s"}`;
 const upcomingGames = (night: Pick<Slate, "games">) => night.games.filter((g) => g.state === "pre" && Date.parse(g.start) > Date.now());
 
+/** A calendar page: THU / 10 / DEC. */
+function DateTile({ date, on }: { date: string; on: boolean }) {
+  const d = new Date(`${date}T12:00:00`);
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "flex w-[58px] flex-none flex-col items-center overflow-hidden rounded-lg border text-center md:w-16",
+        on ? "border-orange bg-page" : "border-line-strong bg-page",
+      )}
+    >
+      <span className={cn("w-full py-0.5 text-[11px] font-bold tracking-[0.08em] uppercase", on ? "bg-orange text-header" : "bg-raised-2 text-gray-200")}>
+        {d.toLocaleDateString([], { weekday: "short" })}
+      </span>
+      <span className="pt-1 text-[26px] leading-none font-semibold text-white md:text-[30px]">{d.getDate()}</span>
+      <span className="pb-1.5 text-[11px] font-semibold tracking-[0.08em] text-gray-300 uppercase">{d.toLocaleDateString([], { month: "short" })}</span>
+    </span>
+  );
+}
+
+/** One night: its date, name, games and lock time. A button when there's a choice. */
+function NightCard({ n, on, onPick }: { n: Night; on: boolean; onPick?: () => void }) {
+  const body = (
+    <>
+      <DateTile date={n.date} on={on} />
+      <span className="min-w-0">
+        <span className={cn("block text-[16px] font-semibold md:text-[18px]", on ? "text-orange" : "text-white")}>{nightName(n.date)}</span>
+        <span className="block text-[13px] font-medium text-gray-100 md:text-[14px]">{longDate(n.date)}</span>
+        <span className="mt-0.5 block text-[12px] text-gray-300 md:text-[13px]">
+          {gamesText(upcomingGames(n).length)}
+          {n.lockAt && <> · locks {tipTime(n.lockAt)}</>}
+        </span>
+      </span>
+    </>
+  );
+  const box = cn("flex items-center gap-3 rounded-xl border p-3 text-left transition-colors md:gap-4 md:p-3.5", on ? "border-orange bg-orange/10" : "border-line-strong bg-card");
+  return onPick ? (
+    <button type="button" role="radio" aria-checked={on} aria-label={`${nightName(n.date)}, ${longDate(n.date)}`} onClick={onPick} className={cn(box, !on && "hover:bg-raised")}>
+      {body}
+    </button>
+  ) : (
+    <div className={box}>{body}</div>
+  );
+}
+
 /**
  * Which night the run is for and when lineups lock, above everything else. Starting
  * a run with games tonight and tomorrow: pick one (not further out: injuries and
  * rest days are announced the day of the game).
  */
-function NightPicker({ nights, night, lockAt, onPick, loading }: { nights: Night[]; night: string | null; lockAt: string | null; onPick?: (date: string) => void; loading: boolean }) {
-  if (loading) return <Skeleton className="mt-5 h-[68px] rounded-xl" />;
-  if (onPick && nights.length > 1)
+function NightPicker({ nights, night, onPick, loading }: { nights: Night[]; night: string | null; onPick?: (date: string) => void; loading: boolean }) {
+  if (loading) return <Skeleton className="mt-5 h-[92px] rounded-xl md:max-w-[640px]" />;
+  const current = nights.find((n) => n.date === night);
+  if (!current)
     return (
-      <div className="mt-5">
-        <p className="mb-2 text-[12px] font-bold tracking-[0.06em] text-gray-400 uppercase">Which night?</p>
-        <div className="grid grid-cols-2 gap-2.5 md:max-w-[560px]" role="radiogroup" aria-label="Which night">
-          {nights.map((n) => {
-            const on = n.date === night;
-            return (
-              <button
-                key={n.date}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                onClick={() => onPick(n.date)}
-                className={cn(
-                  "rounded-xl border px-3.5 py-3 text-left transition-colors md:px-4",
-                  on ? "border-orange bg-orange/10" : "border-line-strong bg-card hover:bg-raised",
-                )}
-              >
-                <span className={cn("block text-[15px] font-semibold md:text-[16px]", on ? "text-orange" : "text-white")}>{nightName(n.date)}</span>
-                <span className="block text-[12px] text-gray-300 md:text-[13px]">{shortDate(n.date)} · {gamesText(upcomingGames(n).length)}</span>
-                {n.lockAt && <span className="mt-0.5 block text-[12px] text-gray-400">Locks {tipTime(n.lockAt)}</span>}
-              </button>
-            );
-          })}
-        </div>
+      <div className="mt-5 flex items-center gap-3.5 rounded-xl border border-orange/30 bg-orange/10 px-4 py-3">
+        <MdEvent aria-hidden className="size-7 flex-none text-orange" />
+        <p className="text-[14px] text-gray-200">There are no NBA games in the next week, so there's nothing to build for yet.</p>
       </div>
     );
-  const current = nights.find((n) => n.date === night);
-  const later = night && nightName(night) !== "Tonight";
+  const choice = onPick && nights.length > 1;
   return (
-    <div className="mt-5 flex items-center gap-3.5 rounded-xl border border-orange/30 bg-orange/10 px-4 py-3">
-      <MdEvent aria-hidden className="size-7 flex-none text-orange" />
-      {night ? (
-        <div className="min-w-0">
-          <p className="text-[16px] font-semibold text-white">
-            {nightName(night)} <span className="font-normal text-gray-300">· {shortDate(night)}</span>
-          </p>
-          <p className="text-[13px] text-gray-200">
-            {later && onPick && "No games left to tip off tonight, so this run is for the next night with games. "}
-            {current && `${gamesText(upcomingGames(current).length)}. `}
-            {lockAt && `Lineups lock at the first tip-off, ${tipTime(lockAt)}.`}
-          </p>
-        </div>
-      ) : (
-        <p className="text-[14px] text-gray-200">There are no NBA games in the next week, so there's nothing to build for yet.</p>
+    <div className="mt-5">
+      <p className="mb-2 text-[12px] font-bold tracking-[0.06em] text-gray-400 uppercase">{choice ? "Which night?" : "Your run is for"}</p>
+      <div className={cn("grid gap-2.5 md:max-w-[640px]", choice && "sm:grid-cols-2")} role={choice ? "radiogroup" : undefined} aria-label={choice ? "Which night" : undefined}>
+        {(choice ? nights : [current]).map((n) => (
+          <NightCard key={n.date} n={n} on={n.date === night} onPick={choice ? () => onPick(n.date) : undefined} />
+        ))}
+      </div>
+      {!choice && onPick && nightName(current.date) !== "Tonight" && (
+        <p className="mt-2 text-[13px] text-gray-300">No games left to tip off tonight, so this run is for the next night with games.</p>
       )}
     </div>
   );
@@ -462,7 +480,6 @@ export default function RunItBuild() {
       <NightPicker
         nights={invite ? (answeringNight ? [answeringNight] : []) : nights}
         night={night}
-        lockAt={lockTime}
         onPick={invite ? undefined : pickNight}
         loading={slateQuery.isLoading}
       />
@@ -572,7 +589,10 @@ export default function RunItBuild() {
 
         <aside className="hidden md:block">
           <div className={cn(panel, "sticky top-20 space-y-4 p-4")}>
-            <h2 className="text-[16px] font-semibold text-white">Your five</h2>
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="text-[16px] font-semibold text-white">Your five</h2>
+              {night && <span className="text-[13px] font-semibold text-orange">{nightName(night)} · {shortDate(night)}</span>}
+            </div>
             <YourFive picked={picked} onRemove={toggle} />
             <CapMeter used={used} count={picked.length} cap={cap} nextMax={nextMax} />
             {stuckNote}
