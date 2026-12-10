@@ -87,7 +87,7 @@ const TeamHeading = ({ teamCity, teamName, wins, loss, firstColor, teamAbv }: Pr
               aria-current={active ? "page" : undefined}
               className={cn(
                 "border-b-[3px] pb-3 text-[14px] hover:text-white md:text-[15px]",
-                active ? "border-orange font-semibold text-white" : "border-transparent font-medium text-gray-300",
+                active ? "border-orange font-semibold text-white" : "border-transparent font-medium text-white/90 hover:text-white",
               )}
             >
               {tab.label}
