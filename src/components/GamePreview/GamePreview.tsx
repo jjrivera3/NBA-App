@@ -197,16 +197,40 @@ const LeaderCell = ({ l, side, team }: { l?: PreviewLeader; side: 0 | 1; team?: 
   );
 };
 
+/** A team's per-game leaders from its roster, among players in at least a quarter of its games. */
+const rosterLeaders = (team: TeamSide): PreviewLeader[] => {
+  const teamGames = gamesPlayed(team.row);
+  const players = Object.values(team.row.Roster ?? {}).filter((p) => Number(p.stats?.gamesPlayed) >= Math.max(1, teamGames / 4));
+  return (
+    [
+      ["PTS", "pts"],
+      ["REB", "reb"],
+      ["AST", "ast"],
+    ] as const
+  ).flatMap(([stat, key]) => {
+    const top = players.reduce<(typeof players)[number] | null>((b, p) => (!b || Number(p.stats[key]) > Number(b.stats[key]) ? p : b), null);
+    if (!top) return [];
+    const value = Number(top.stats[key]);
+    const parts = top.espnName.split(" ");
+    return [{ stat, value, display: value.toFixed(1), name: top.espnName, short: parts.length > 1 ? `${parts[0][0]}. ${parts.slice(1).join(" ")}` : top.espnName, espnID: top.espnID }];
+  });
+};
+
 const LeadersCard = ({ game, left, right, teams }: { game: Preview; left: TeamSide | null; right: TeamSide | null; teams: [string, string] }) => {
   const stats = ["PTS", "REB", "AST"] as const;
-  if (!game.away.leaders.length && !game.home.leaders.length) return null;
+  // Our roster stats first: ESPN's leaders skip anyone short of its games-played
+  // minimum (Curry at 11 of 22 games), which the team pages don't.
+  const board = (team: TeamSide | null, espn: PreviewLeader[]) => (team ? rosterLeaders(team) : espn);
+  const away = board(left, game.away.leaders),
+    home = board(right, game.home.leaders);
+  if (!away.length && !home.length) return null;
   return (
     <div className={cn(panel, "flex min-w-0 flex-col px-3.5 py-3.5 md:px-6 md:py-[18px]")}>
       <TeamsTitle title="Team leaders" sub="per game" teams={teams} />
       <div className="flex flex-1 flex-col justify-around">
       {stats.map((s) => {
-        const a = game.away.leaders.find((l) => l.stat === s),
-          b = game.home.leaders.find((l) => l.stat === s);
+        const a = away.find((l) => l.stat === s),
+          b = home.find((l) => l.stat === s);
         return (
           <div key={s} className="grid grid-cols-[1fr_44px_1fr] items-center gap-2 border-t border-line py-2.5 md:grid-cols-[1fr_64px_1fr]">
             <LeaderCell l={a} side={0} team={left} />
