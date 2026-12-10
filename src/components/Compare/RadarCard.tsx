@@ -58,7 +58,7 @@ export const Readout = ({ group, names, values: [a, b] }: { group: string; names
     return (
       <div className={cn("flex min-w-0 flex-col", i === 0 ? "items-end" : "items-start")}>
         <span className="max-w-full truncate text-[12px] text-gray-400">{names[i]}</span>
-        <span className="text-[20px] leading-6 font-bold" style={{ color: mine >= theirs ? SIDE_COLORS[i] : `${SIDE_COLORS[i]}99` }}>
+        <span className="text-[20px] leading-6 font-bold" style={{ color: mine >= theirs ? SIDE_COLORS[i] : `${SIDE_COLORS[i]}b3` }}>
           {mine}
         </span>
       </div>
