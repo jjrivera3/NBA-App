@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import CareerTab from "../components/PlayerPage/CareerTab";
 import GameLog from "../components/PlayerPage/GameLog";
 import PlayerHero from "../components/PlayerPage/PlayerHero";
+import { GameRowsSkeleton, PpgSkeleton, RatingCardSkeleton } from "../components/skeletons/PlayerSkeleton";
 import PpgBars from "../components/PlayerPage/PpgBars";
 import RatingSnapshot from "../components/PlayerPage/RatingSnapshot";
 import RatingsTab from "../components/PlayerPage/RatingsTab";
@@ -21,6 +22,7 @@ import usePlayer2k from "../hooks/usePlayer2k";
 import usePlayerGameLog from "../hooks/usePlayerGameLog";
 import usePlayerStats from "../hooks/usePlayerStats";
 import useRatingProfile from "../hooks/useRatingProfile";
+import { useRatingsLoading } from "../hooks/useRatings";
 import useTeamScheduleScores from "../hooks/useTeamScheduleScores";
 import useTeamSummary from "../hooks/useTeamSummary";
 import { getMappedPlayerName } from "../utils/playerNameMap";
@@ -46,9 +48,10 @@ const PlayerDetailPage = () => {
   const rating = findRating(player?.espnName);
   const { data: p2k, isLoading: p2kLoading } = usePlayer2k(rating?.slug);
   const profile = useRatingProfile(rating, player?.pos);
-  const { data: career } = usePlayerStats(player?.bRefID || "");
-  const { data: games = [] } = usePlayerGameLog(player?.playerID);
-  const { data: schedule } = useTeamScheduleScores(player?.team ?? "");
+  const ratingsLoading = useRatingsLoading();
+  const { data: career, isLoading: careerLoading } = usePlayerStats(player?.bRefID || "");
+  const { data: games = [], isLoading: gamesLoading } = usePlayerGameLog(player?.playerID);
+  const { data: schedule, isLoading: scheduleLoading } = useTeamScheduleScores(player?.team ?? "");
   const { upcoming, loading: upcomingLoading } = useTeamSummary(player ? fromTank01Abv(player.team).toLowerCase() : "");
 
   useEffect(() => {
@@ -82,21 +85,22 @@ const PlayerDetailPage = () => {
       </div>
     );
 
+  // Each overview card shows a same-sized placeholder until its data is in.
+  const logLoading = gamesLoading || scheduleLoading;
+  const ppg = careerLoading ? <PpgSkeleton /> : <PpgBars stats={careerStats} />;
   const heading = "text-[17px] leading-[1.33] font-bold md:text-[20px] md:leading-[1.2]";
   const lastFive = (
     <div className={cn(panel, "px-3.5 pt-3.5 pb-2 md:px-[22px] md:pt-[18px]")}>
       <div className="flex items-baseline justify-between">
         <h2 className={heading}>Last 5 games</h2>
-        {rows.length > 5 && (
+        {!logLoading && rows.length > 5 && (
           <button type="button" onClick={() => setTab("Game log")} className="text-[13px] leading-normal font-semibold text-orange">
             Full game log →
           </button>
         )}
       </div>
-      {note && <p className="mt-1 text-[13px] text-gray-400">{note}</p>}
-      <div className="mt-2">
-        <GameLog rows={rows.slice(0, 5)} />
-      </div>
+      {!logLoading && note && <p className="mt-1 text-[13px] text-gray-400">{note}</p>}
+      <div className="mt-2">{logLoading ? <GameRowsSkeleton /> : <GameLog rows={rows.slice(0, 5)} />}</div>
     </div>
   );
 
@@ -108,7 +112,7 @@ const PlayerDetailPage = () => {
         archetype={p2k?.archetype}
         wingspan={p2k?.wingspan}
         next={upcoming[0]}
-        pending={{ archetype: p2kLoading, next: upcomingLoading }}
+        pending={{ rating: ratingsLoading, archetype: p2kLoading, next: upcomingLoading }}
       />
       <SeasonStrip stats={player.stats} />
 
@@ -126,15 +130,15 @@ const PlayerDetailPage = () => {
             <div className="grid items-start gap-3.5 md:gap-6 lg:grid-cols-[1fr_360px]">
               <div className="flex min-w-0 flex-col gap-3.5 md:gap-6">
                 {lastFive}
-                <div className="hidden lg:block">
-                  <PpgBars stats={careerStats} />
-                </div>
+                <div className="hidden lg:block">{ppg}</div>
               </div>
               <div className="flex flex-col gap-3.5 md:gap-6">
-                {rating && <RatingSnapshot rating={rating} p2k={p2k} profile={profile} onMore={() => setTab("2K ratings")} />}
-                <div className="lg:hidden">
-                  <PpgBars stats={careerStats} />
-                </div>
+                {rating ? (
+                  <RatingSnapshot rating={rating} p2k={p2k} profile={profile} onMore={() => setTab("2K ratings")} />
+                ) : (
+                  ratingsLoading && <RatingCardSkeleton />
+                )}
+                <div className="lg:hidden">{ppg}</div>
                 <ShootingCard stats={player.stats} career={careerLine} />
               </div>
             </div>

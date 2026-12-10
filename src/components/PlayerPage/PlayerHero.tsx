@@ -19,7 +19,7 @@ interface Props {
   wingspan?: string | null;
   next?: UpcomingGame;
   /** Still loading: their space is kept on phones so the page doesn't jump when they arrive. */
-  pending?: { archetype?: boolean; next?: boolean };
+  pending?: { rating?: boolean; archetype?: boolean; next?: boolean };
 }
 
 const dateFmt = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric" });
@@ -56,6 +56,26 @@ const PlayerHero = ({ player, rating, archetype, wingspan, next, pending }: Prop
     ["Experience", formatExp(player.exp)],
     ["College", player.college && player.college !== "No College" ? player.college : ""],
   ].filter(([, v]) => v);
+
+  // The next game as a row: under the facts on phones and tablets (beside the name only on desktops,
+  // where there's room), or its placeholder while the schedule loads.
+  const nextRow = (className: string) =>
+    next && nextTeam ? (
+      <div className={cn(nextBox, "flex gap-3 px-3.5 py-2.5", className)}>
+        <div className="flex-1">
+          <p className={cn(nextLabel, "text-[11px]")}>Next game</p>
+          <p className="text-[14px] font-semibold">
+            {next.home ? "vs" : "@"} {nickname(nextTeam.name)}{" "}
+            <span className="text-[12px] font-normal text-gray-300">
+              · {dateFmt.format(next.start)}, {timeFmt.format(next.start)}
+            </span>
+          </p>
+        </div>
+        <img src={teamLogo(next.opponent)} alt="" className="size-9" />
+      </div>
+    ) : (
+      pending?.next && <Skeleton colors={ON_TEAM} className={cn("h-[58px] rounded-xl", className)} />
+    );
 
   return (
     <section
@@ -100,7 +120,12 @@ const PlayerHero = ({ player, rating, archetype, wingspan, next, pending }: Prop
               <span style={{ color: ink, background: inkBg }} className="rounded-md px-2.5 py-1 text-[13px] font-bold md:text-[14px]">
                 2K {rating}
               </span>
-            ) : null}
+            ) : (
+              pending?.rating && <Skeleton colors={ON_TEAM} className="h-[26px] w-16 rounded-md md:h-[29px]" />
+            )}
+            {!archetype && (pending?.rating || pending?.archetype) && (
+              <Skeleton colors={ON_TEAM} className="hidden h-[29px] w-[200px] rounded-md md:block" />
+            )}
             {archetype && (
               <span className="hidden rounded-md bg-[rgba(17,18,20,0.5)] px-2.5 py-1 text-[14px] font-semibold text-orange md:inline">
                 {archetype}
@@ -121,9 +146,11 @@ const PlayerHero = ({ player, rating, archetype, wingspan, next, pending }: Prop
               </div>
             ))}
           </div>
+          {nextRow("mt-4 hidden max-w-[400px] md:flex lg:hidden")}
         </div>
+        {!next && pending?.next && <Skeleton colors={ON_TEAM} className="hidden h-[84px] w-[236px] flex-none self-center rounded-xl lg:block" />}
         {next && nextTeam && (
-          <div className={cn(nextBox, "hidden flex-none gap-3.5 self-center px-4 py-3 md:flex")}>
+          <div className={cn(nextBox, "hidden flex-none gap-3.5 self-center px-4 py-3 lg:flex")}>
             <div>
               <p className={cn(nextLabel, "text-[12px]")}>Next game</p>
               <p className="text-[15px] font-semibold">
@@ -143,7 +170,7 @@ const PlayerHero = ({ player, rating, archetype, wingspan, next, pending }: Prop
         {archetype ? (
           <p className="mt-2.5 text-[13px] font-semibold text-orange">{archetype}</p>
         ) : (
-          pending?.archetype && <Skeleton colors={ON_TEAM} className="mt-3 mb-0.5 h-[15px] w-40" />
+          (pending?.rating || pending?.archetype) && <Skeleton colors={ON_TEAM} className="mt-3 mb-0.5 h-[15px] w-40" />
         )}
         <div className="mt-3 grid grid-cols-3 gap-x-2 gap-y-2.5 text-[12px] text-white/80">
           {facts.map(([k, v]) => (
@@ -153,21 +180,7 @@ const PlayerHero = ({ player, rating, archetype, wingspan, next, pending }: Prop
             </div>
           ))}
         </div>
-        {next && nextTeam && (
-          <div className={cn(nextBox, "mt-3.5 flex gap-3 px-3.5 py-2.5")}>
-            <div className="flex-1">
-              <p className={cn(nextLabel, "text-[11px]")}>Next game</p>
-              <p className="text-[14px] font-semibold">
-                {next.home ? "vs" : "@"} {nickname(nextTeam.name)}{" "}
-                <span className="text-[12px] font-normal text-gray-300">
-                  · {dateFmt.format(next.start)}, {timeFmt.format(next.start)}
-                </span>
-              </p>
-            </div>
-            <img src={teamLogo(next.opponent)} alt="" className="size-9" />
-          </div>
-        )}
-        {!next && pending?.next && <Skeleton colors={ON_TEAM} className="mt-3.5 h-[58px] rounded-xl" />}
+        {nextRow("mt-3.5")}
       </div>
     </section>
   );

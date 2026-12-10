@@ -28,7 +28,7 @@ const SeasonStrip = ({ stats }: { stats?: Stats }) => {
         </div>
         {items.map(([k, v]) => (
           <div key={k} className="text-center md:border-l md:border-line">
-            <p className="text-[21px] leading-[1.15] font-light md:text-[28px]">{gp ? v || "—" : "—"}</p>
+            <p className="text-[21px] leading-[1.15] font-semibold md:text-[28px]">{gp ? v || "—" : "—"}</p>
             <p className="text-[11px] font-semibold text-gray-400 md:text-[12px]">{k}</p>
           </div>
         ))}

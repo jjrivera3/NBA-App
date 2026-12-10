@@ -1,8 +1,11 @@
+import type React from "react";
 import { cn } from "@/lib/utils";
 import { panel } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const S = ({ className }: { className: string }) => <Skeleton light className={cn("rounded-[2px]", className)} />;
+const S = ({ className, style }: { className: string; style?: React.CSSProperties }) => (
+  <Skeleton light style={style} className={cn("rounded-[2px]", className)} />
+);
 
 /** The player page's shape (hero, season strip, tabs, overview) while it loads. */
 const PlayerSkeleton = () => (
@@ -84,3 +87,50 @@ const PlayerSkeleton = () => (
 );
 
 export default PlayerSkeleton;
+
+// Placeholders for the overview cards whose data arrives after the page shows,
+// sized like the finished cards so nothing below them moves when they fill in.
+
+/** Rows of the "Last 5 games" table (heading excluded). */
+export const GameRowsSkeleton = () => (
+  <div aria-hidden="true" className="h-[328px] md:h-[256px]">
+    {[0, 1, 2, 3, 4, 5].map((i) => (
+      <div key={i} className={cn("flex items-center gap-4 py-[15px] md:py-3", i > 0 && "border-t border-[#303137]")}>
+        <S className="h-[13px] w-[70px]" />
+        <S className="h-[13px] w-[60px]" />
+        <S className="ml-auto h-[13px] max-w-[300px] flex-1" />
+      </div>
+    ))}
+  </div>
+);
+
+/** The "Points per game by season" card. */
+export const PpgSkeleton = () => (
+  <div aria-hidden="true" className={cn(panel, "h-[217px] px-3.5 py-3.5 md:h-[247px] md:px-[22px] md:py-[18px]")}>
+    <S className="h-5 w-[210px]" />
+    <div className="mt-6 flex h-[120px] items-end gap-2 md:h-[150px]">
+      {[45, 60, 70, 85, 75, 90, 80, 65].map((h, i) => (
+        <S key={i} className="flex-1" style={{ height: `${h}%` }} />
+      ))}
+    </div>
+  </div>
+);
+
+/** The 2K rating card. */
+export const RatingCardSkeleton = () => (
+  <div aria-hidden="true" className={cn(panel, "h-[403px] px-3.5 py-3.5 md:h-[430px] md:px-5 md:py-[18px]")}>
+    <div className="mb-4 flex items-center gap-3.5">
+      <S className="size-14 rounded-[10px]" />
+      <div className="flex-1">
+        <S className="mb-2 h-[11px] w-[70px]" />
+        <S className="h-[13px] w-[150px]" />
+      </div>
+    </div>
+    {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+      <div key={i} className="mt-[22px] flex items-center gap-2.5">
+        <S className="h-3 w-[80px]" />
+        <S className="h-2 flex-1" />
+      </div>
+    ))}
+  </div>
+);
