@@ -8,6 +8,8 @@ interface TabBarProps<T extends string> {
   disabled?: (tab: T) => boolean;
   label: string;
   className?: string;
+  /** What a tab shows, when it's more than its name (a count, an icon). */
+  renderTab?: (tab: T) => ReactNode;
 }
 
 /** Ids that tie each tab to its panel. */
@@ -20,7 +22,7 @@ const tabIds = (base: string, tab: string) => {
  * The site's orange-underline tab bar (WAI-ARIA tabs: arrow keys, Home and End
  * move between tabs). Render the panels with <TabPanel>, passing the same `id`.
  */
-export function TabBar<T extends string>({ tabs, value, onChange, disabled, label, className, id }: TabBarProps<T> & { id: string }) {
+export function TabBar<T extends string>({ tabs, value, onChange, disabled, label, className, id, renderTab }: TabBarProps<T> & { id: string }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const enabled = tabs.filter((t) => !disabled?.(t));
   const onKey = (e: KeyboardEvent) => {
@@ -63,7 +65,7 @@ export function TabBar<T extends string>({ tabs, value, onChange, disabled, labe
               on ? "border-orange font-semibold text-white" : "border-transparent font-medium text-gray-300 enabled:hover:text-white",
             )}
           >
-            {t}
+            {renderTab ? renderTab(t) : t}
           </button>
         );
       })}

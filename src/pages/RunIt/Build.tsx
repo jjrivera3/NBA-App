@@ -4,6 +4,7 @@ import { MdClose } from "react-icons/md";
 import { panel } from "@/components/ui/panel";
 import { SearchIcon } from "@/components/ui/search-icon";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TabBar, TabPanel } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import usePageMeta from "../../hooks/usePageMeta";
 import { CAPS, DEFAULT_CAP, SLOTS, addBlocker, assignSlots, capName, capUsed } from "../../runit/lineup";
@@ -18,6 +19,8 @@ const LENGTHS = ["1 night", "3 days", "5 days"];
 const SCORING = ["Categories", "One category", "Fantasy points"];
 const POSITIONS: ("All" | Position)[] = ["All", "G", "F", "C"];
 const PAGE = 40;
+const VIEWS = ["Can add", "All players"] as const;
+type View = (typeof VIEWS)[number];
 
 const chip = (on: boolean) =>
   cn(
@@ -199,7 +202,7 @@ export default function RunItBuild() {
   const [query, setQuery] = useState("");
   const [pos, setPos] = useState<"All" | Position>("All");
   const [tonightOnly, setTonightOnly] = useState(true);
-  const [fitsOnly, setFitsOnly] = useState(true);
+  const [view, setView] = useState<View>("Can add");
   const [shown, setShown] = useState(PAGE);
 
   // When no game is still to tip off (an off night, or every game has started), the
@@ -218,10 +221,11 @@ export default function RunItBuild() {
   const toggle = (p: PoolPlayer) => setPicked((now) => (now.some((x) => x.key === p.key) ? now.filter((x) => x.key !== p.key) : [...now, p]));
   const cheapest = players.length ? players[players.length - 1].ovr : 0;
   const blockerFor = (p: PoolPlayer) => (!playable(p) ? (p.game ? "Started" : "No game") : addBlocker(picked, p, cap, cheapest));
-  // "Fits your five": only players you could add right now, plus the ones you've picked.
+  // "Can add": players you could add right now, plus the ones you've picked.
   const isPicked = (p: PoolPlayer) => picked.some((x) => x.key === p.key);
-  const list = fitsOnly ? matches.filter((p) => isPicked(p) || !blockerFor(p)) : matches;
-  const hidden = matches.length - list.length;
+  const canAdd = matches.filter((p) => isPicked(p) || !blockerFor(p));
+  const list = view === "Can add" ? canAdd : matches;
+  const hidden = matches.length - canAdd.length;
   const used = capUsed(picked);
   const ready = picked.length === 5 && used <= cap;
   // Can the open spots still be filled? (Only after switching to a lower cap.)
@@ -282,7 +286,21 @@ export default function RunItBuild() {
 
       <div className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-[1fr_340px] lg:grid-cols-[1fr_380px]">
         <section className={cn(panel, "min-w-0")} aria-label="Players">
-          <div className="sticky top-16 z-10 space-y-3 rounded-t-xl border-b border-line bg-card p-3 md:p-4">
+          <div className="sticky top-16 z-10 space-y-3 rounded-t-xl border-b border-line bg-card px-3 pb-3 md:px-4 md:pb-4">
+            <TabBar
+              id="pool"
+              label="Players"
+              tabs={VIEWS}
+              value={view}
+              onChange={(v) => (setView(v), setShown(PAGE))}
+              className="-mx-3 px-3 md:-mx-4 md:px-4"
+              renderTab={(t) => (
+                <>
+                  {t}
+                  <span className="ml-1.5 font-light text-gray-400">{loading && !players.length ? "" : t === "Can add" ? canAdd.length : matches.length}</span>
+                </>
+              )}
+            />
             <label className="flex h-10 items-center gap-2.5 rounded-lg border border-line-strong bg-page px-3 focus-within:border-[#63b3ed]">
               <SearchIcon />
               <input
@@ -304,58 +322,49 @@ export default function RunItBuild() {
                   )}
                 </button>
               ))}
-              <div className="flex gap-2 sm:ml-auto">
-                <button
-                  type="button"
-                  aria-pressed={fitsOnly}
-                  onClick={() => (setFitsOnly((v) => !v), setShown(PAGE))}
-                  title="Only players you can add right now: an open spot for their position and room under the cap"
-                  className={chip(fitsOnly)}
-                >
-                  Fits your five
+              {slateOpen && (
+                <button type="button" aria-pressed={tonightOnly} onClick={() => setTonightOnly((v) => !v)} className={cn(chip(tonightOnly), "sm:ml-auto")}>
+                  Plays tonight
                 </button>
-                {slateOpen && (
-                  <button type="button" aria-pressed={tonightOnly} onClick={() => setTonightOnly((v) => !v)} className={chip(tonightOnly)}>
-                    Plays tonight
-                  </button>
-                )}
-              </div>
+              )}
             </div>
           </div>
-          {loading && !players.length ? (
-            <div className="space-y-2 p-4">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} light className="h-11 rounded-lg" />)}</div>
-          ) : list.length ? (
-            <>
-              <PoolHeader />
-              <ul>
-                {list.slice(0, shown).map((p) => (
-                  <PlayerRow key={p.key} p={p} picked={isPicked(p)} blocker={blockerFor(p)} onToggle={() => toggle(p)} onOpen={() => setOpen(p)} />
-                ))}
-              </ul>
-              {list.length > shown && (
-                <button type="button" onClick={() => setShown((n) => n + PAGE)} className="w-full border-t border-line py-3 text-[13px] font-semibold text-orange hover:bg-raised">
-                  Show more ({list.length - shown})
-                </button>
-              )}
-              {fitsOnly && hidden > 0 && (
-                <p className="border-t border-line px-4 py-3 text-center text-[12px] text-gray-400">
-                  {picked.length === 5 ? "Your five is full: remove a player to see who fits." : `${hidden} players don't fit your five right now.`}{" "}
-                  <button type="button" onClick={() => setFitsOnly(false)} className="font-semibold text-orange hover:underline">Show everyone</button>
-                </p>
-              )}
-            </>
-          ) : (
-            <p className="px-4 py-8 text-[14px] text-gray-300">
-              {fitsOnly && matches.length ? (
-                <>
-                  Nobody here fits your five. Remove a player or{" "}
-                  <button type="button" onClick={() => setFitsOnly(false)} className="font-semibold text-orange hover:underline">show everyone</button>.
-                </>
-              ) : (
-                "No players match."
-              )}
-            </p>
-          )}
+          <TabPanel id="pool" tab={view}>
+            {loading && !players.length ? (
+              <div className="space-y-2 p-4">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} light className="h-11 rounded-lg" />)}</div>
+            ) : list.length ? (
+              <>
+                <PoolHeader />
+                <ul>
+                  {list.slice(0, shown).map((p) => (
+                    <PlayerRow key={p.key} p={p} picked={isPicked(p)} blocker={blockerFor(p)} onToggle={() => toggle(p)} onOpen={() => setOpen(p)} />
+                  ))}
+                </ul>
+                {list.length > shown && (
+                  <button type="button" onClick={() => setShown((n) => n + PAGE)} className="w-full border-t border-line py-3 text-[13px] font-semibold text-orange hover:bg-raised">
+                    Show more ({list.length - shown})
+                  </button>
+                )}
+                {view === "Can add" && hidden > 0 && list.length <= shown && (
+                  <p className="border-t border-line px-4 py-3 text-center text-[12px] text-gray-400">
+                    {picked.length === 5 ? "Your five is full: remove a player to add someone else." : `${hidden} more can't be added right now (cap or position).`}{" "}
+                    <button type="button" onClick={() => setView("All players")} className="font-semibold text-orange hover:underline">See all players</button>
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="px-4 py-8 text-[14px] text-gray-300">
+                {view === "Can add" && matches.length ? (
+                  <>
+                    Nobody here can be added. Remove a player, or see{" "}
+                    <button type="button" onClick={() => setView("All players")} className="font-semibold text-orange hover:underline">all players</button>.
+                  </>
+                ) : (
+                  "No players match."
+                )}
+              </p>
+            )}
+          </TabPanel>
         </section>
 
         <aside className="hidden md:block">
