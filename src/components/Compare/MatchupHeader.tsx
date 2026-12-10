@@ -79,8 +79,9 @@ const Side = ({ player, side, players, onPick }: SideProps) => {
         style={{ background: `linear-gradient(${right ? 260 : 100}deg, ${color}66 0%, #26272c 85%)` }}
       >
         <Img
-          src={headshot(player)}
+          src={headshot(player, "full")}
           fallback={playerAvatar}
+          loading="eager"
           className="flex-none object-cover object-top md:h-[94px] md:w-[130px] xl:h-[145px] xl:w-[200px]"
         />
         <div className="min-w-0 flex-1 pb-5">

@@ -44,12 +44,12 @@ const PlayerDetailPage = () => {
   }, [info, teamAbv]);
 
   const rating = findRating(player?.espnName);
-  const { data: p2k } = usePlayer2k(rating?.slug);
+  const { data: p2k, isLoading: p2kLoading } = usePlayer2k(rating?.slug);
   const profile = useRatingProfile(rating, player?.pos);
   const { data: career } = usePlayerStats(player?.bRefID || "");
   const { data: games = [] } = usePlayerGameLog(player?.playerID);
   const { data: schedule } = useTeamScheduleScores(player?.team ?? "");
-  const { upcoming } = useTeamSummary(player ? fromTank01Abv(player.team).toLowerCase() : "");
+  const { upcoming, loading: upcomingLoading } = useTeamSummary(player ? fromTank01Abv(player.team).toLowerCase() : "");
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -108,6 +108,7 @@ const PlayerDetailPage = () => {
         archetype={p2k?.archetype}
         wingspan={p2k?.wingspan}
         next={upcoming[0]}
+        pending={{ archetype: p2kLoading, next: upcomingLoading }}
       />
       <SeasonStrip stats={player.stats} />
 

@@ -29,6 +29,13 @@ interface Res {
 }
 
 export default async function handler(req: Req, res: Res) {
+  // The site only reads; anything else would just spend the key's quota.
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    res.setHeader("allow", "GET, HEAD");
+    res.status(405).json({ error: "Method not allowed" });
+    return;
+  }
+
   const host = req.headers["x-rapidapi-host"];
 
   if (typeof host !== "string" || !ALLOWED_HOSTS.has(host)) {

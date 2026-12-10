@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import Player from "../entities/Player";
 import TeamStore from "../entities/TeamStore";
 import { normalizeName } from "../utils/normalizeName";
+import { headshot } from "../utils/players";
 import { teamPath } from "../utils/teams";
 import useTeamInfo from "./useTeamInfo";
 
@@ -17,7 +18,7 @@ const usePlayerSearch = () => {
     return (teamsData.body as TeamStore[]).flatMap((team) =>
       Object.values(team.Roster).map((player) => ({
         ...player,
-        espnHeadshot: `https://a.espncdn.com/i/headshots/nba/players/full/${player.espnID}.png`,
+        espnHeadshot: headshot(player),
       }))
     );
   }, [teamsData]);

@@ -1,5 +1,6 @@
 import { CSSProperties } from "react";
 import { BackLink } from "@/components/ui/back-link";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import Player from "../../entities/Player";
 import { UpcomingGame } from "../../hooks/useTeamSummary";
@@ -17,6 +18,8 @@ interface Props {
   archetype?: string | null;
   wingspan?: string | null;
   next?: UpcomingGame;
+  /** Still loading: their space is kept on phones so the page doesn't jump when they arrive. */
+  pending?: { archetype?: boolean; next?: boolean };
 }
 
 const dateFmt = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric" });
@@ -28,11 +31,14 @@ interface Injury {
   injReturnDate?: string;
 }
 
+/** Placeholder colors on the team-colored header. */
+const ON_TEAM: [string, string] = ["rgba(255,255,255,0.08)", "rgba(255,255,255,0.18)"];
+
 const nextLabel = "font-bold tracking-[0.06em] text-orange uppercase";
 const nextBox = "items-center rounded-xl border border-white/[0.08] bg-[rgba(17,18,20,0.55)]";
 
 /** Team-color header: headshot, name, 2K rating, bio facts and the next game. */
-const PlayerHero = ({ player, rating, archetype, wingspan, next }: Props) => {
+const PlayerHero = ({ player, rating, archetype, wingspan, next, pending }: Props) => {
   const abv = fromTank01Abv(player.team);
   const team = teamsByAbv.get(abv);
   const color = forWhiteText(team?.info.colors[0] ?? "#2a2b31");
@@ -65,8 +71,9 @@ const PlayerHero = ({ player, rating, archetype, wingspan, next }: Props) => {
       </BackLink>
       <div className="mt-2 flex flex-wrap items-end gap-3 md:mt-1.5 md:flex-nowrap md:gap-7">
         <img
-          src={headshot(player)}
+          src={headshot(player, "full")}
           alt={player.espnName}
+          fetchPriority="high"
           className="h-[95px] w-[130px] flex-none object-cover object-top md:h-[219px] md:w-[300px]"
         />
         <div className="min-w-0 flex-1 pb-1 md:pb-6">
@@ -133,7 +140,11 @@ const PlayerHero = ({ player, rating, archetype, wingspan, next }: Props) => {
 
       {/* Phone: archetype, facts grid and next game under the name */}
       <div className="pb-4 md:hidden">
-        {archetype && <p className="mt-2.5 text-[13px] font-semibold text-orange">{archetype}</p>}
+        {archetype ? (
+          <p className="mt-2.5 text-[13px] font-semibold text-orange">{archetype}</p>
+        ) : (
+          pending?.archetype && <Skeleton colors={ON_TEAM} className="mt-3 mb-0.5 h-[15px] w-40" />
+        )}
         <div className="mt-3 grid grid-cols-3 gap-x-2 gap-y-2.5 text-[12px] text-white/80">
           {facts.map(([k, v]) => (
             <div key={k} className="min-w-0">
@@ -156,6 +167,7 @@ const PlayerHero = ({ player, rating, archetype, wingspan, next }: Props) => {
             <img src={teamLogo(next.opponent)} alt="" className="size-9" />
           </div>
         )}
+        {!next && pending?.next && <Skeleton colors={ON_TEAM} className="mt-3.5 h-[58px] rounded-xl" />}
       </div>
     </section>
   );

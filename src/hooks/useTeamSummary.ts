@@ -66,6 +66,8 @@ const useTeamSummary = (teamSlug: string) => {
     conference: me?.conferenceAbv as "East" | "West" | undefined,
     lastFive: lastFive.length === 5 ? `${lastFive.filter((r) => r === "W").length}-${lastFive.filter((r) => r === "L").length}` : null,
     upcoming,
+    /** True until the schedule (and so `upcoming`) has loaded. */
+    loading: !!tankAbv && !schedule,
   };
 };
 

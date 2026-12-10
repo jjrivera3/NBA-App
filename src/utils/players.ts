@@ -11,8 +11,17 @@ interface PlayerLike {
 export const playerPath = (p: PlayerLike) =>
   `${teamPath(p.team)}/${(p.espnName || "").toLowerCase().replace(/\s+/g, "-")}`;
 
-export const headshot = (p: { espnID?: string }) =>
-  p.espnID ? `https://a.espncdn.com/i/headshots/nba/players/full/${p.espnID}.png` : playerAvatar;
+/**
+ * A player's ESPN headshot. The originals are 350x254 and ~200 kB, so lists get
+ * ESPN's resized copy (160x116, ~20 kB, sharp up to 80px wide); only the big
+ * headers (player page, compare) ask for "full".
+ */
+export const headshot = (p: { espnID?: string }, size: "sm" | "full" = "sm") =>
+  !p.espnID
+    ? playerAvatar
+    : size === "full"
+      ? `https://a.espncdn.com/i/headshots/nba/players/full/${p.espnID}.png`
+      : `https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${p.espnID}.png&w=160&h=116`;
 
 export { playerAvatar };
 
