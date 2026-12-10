@@ -3,9 +3,9 @@ import Player from "../../entities/Player";
 import Ratings from "../../entities/Ratings";
 import { GROUP_NAMES, SIDE_COLORS, groupAverage } from "../../utils/compare";
 import RatingRadar from "../RatingRadar";
-import { GREEN } from "../StatStrip";
 import { panel } from "../ui/panel";
 import { cardHeading } from "./buttons";
+import DiffChip from "./DiffChip";
 
 const lastName = (p: Player) => p.espnName.split(" ").slice(1).join(" ") || p.espnName;
 
@@ -48,22 +48,36 @@ export const Legend = ({ names, className }: { names: string[]; className?: stri
   </div>
 );
 
-/** "Shooting · Curry 88 · Doncic 84 (+4 Curry)" under the radar. */
-export const Readout = ({ group, names, values: [a, b] }: { group: string; names: [string, string]; values: [number, number] }) => (
-  <>
-    <strong className="text-orange">{group}</strong>{" "}
-    ·{" "}
-    <span className={a >= b ? "font-bold" : "font-normal"} style={{ color: SIDE_COLORS[0] }}>
-      {names[0]} {a}
-    </span>{" "}
-    ·{" "}
-    <span className={b >= a ? "font-bold" : "font-normal"} style={{ color: SIDE_COLORS[1] }}>
-      {names[1]} {b}
-    </span>{" "}
-    <strong className="whitespace-nowrap" style={{ color: GREEN }}>
-      {a === b ? "(even)" : `(+${Math.abs(a - b)} ${a > b ? names[0] : names[1]})`}
-    </strong>
-  </>
-);
+/**
+ * Under the radar: the category, then each side's rating in its color, the leader's
+ * with a "+4" chip (the trailer's dimmed). Same chip and colors as the rows below.
+ */
+export const Readout = ({ group, names, values: [a, b] }: { group: string; names: [string, string]; values: [number, number] }) => {
+  const side = (i: 0 | 1) => {
+    const [mine, theirs] = i === 0 ? [a, b] : [b, a];
+    const ahead = mine > theirs;
+    return (
+      <div className={cn("flex min-w-0 flex-col", i === 0 ? "items-end" : "items-start")}>
+        <span className="max-w-full truncate text-[12px] text-gray-400">{names[i]}</span>
+        <span className={cn("flex items-center gap-1.5", i === 1 && "flex-row-reverse")}>
+          <span className="text-[20px] leading-6 font-bold" style={{ color: ahead || mine === theirs ? SIDE_COLORS[i] : `${SIDE_COLORS[i]}99` }}>
+            {mine}
+          </span>
+          {ahead && <DiffChip diff={mine - theirs} color={SIDE_COLORS[i]} />}
+        </span>
+      </div>
+    );
+  };
+  return (
+    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 md:gap-5">
+      {side(0)}
+      <div className="flex flex-col items-center">
+        <span className="text-[12px] font-bold tracking-[0.06em] text-orange uppercase">{group}</span>
+        {a === b && <span className="text-[11px] text-gray-400">Even</span>}
+      </div>
+      {side(1)}
+    </div>
+  );
+};
 
 export default RadarCard;

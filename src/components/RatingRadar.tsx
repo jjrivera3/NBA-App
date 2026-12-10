@@ -116,9 +116,9 @@ const RatingRadar = ({ axes, series, readout, min = 25, showValues = false }: Pr
         <button type="button" aria-label="Previous category" className={arrow} onClick={() => step(-1)}>
           <FaChevronLeft />
         </button>
-        <p className="flex-1 text-center" aria-live="polite">
+        <div className="min-w-0 flex-1 text-center" aria-live="polite">
           {readout(active)}
-        </p>
+        </div>
         <button type="button" aria-label="Next category" className={arrow} onClick={() => step(1)}>
           <FaChevronRight />
         </button>
