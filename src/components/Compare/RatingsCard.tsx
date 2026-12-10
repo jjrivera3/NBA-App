@@ -36,7 +36,7 @@ const RatingsCard = ({ left, right }: { left: Player; right: Player }) => {
       <div className="flex flex-col items-stretch justify-between gap-0 md:flex-row md:items-end md:gap-4 md:border-b md:border-line">
         <h2 className={cn(cardHeading, "mb-3 hidden md:block")}>2K ratings</h2>
         {/* Underline tabs on desktop, chips on phones */}
-        <nav aria-label="Rating group" className="flex items-center gap-1.5 overflow-x-auto pb-2.5 md:gap-6 md:pb-0">
+        <nav aria-label="Rating group" className="flex items-center gap-1.5 overflow-x-auto overflow-y-hidden pb-2.5 md:gap-6 md:pb-0">
           {TABS.map((t) => {
             const on = t === tab;
             return (
