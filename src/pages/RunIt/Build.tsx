@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { MdClose } from "react-icons/md";
 import { panel } from "@/components/ui/panel";
@@ -9,11 +9,16 @@ import { cn } from "@/lib/utils";
 import usePageMeta from "../../hooks/usePageMeta";
 import { CAPS, DEFAULT_CAP, SLOTS, addBlocker, assignSlots, capName, capUsed } from "../../runit/lineup";
 import PlayerSheet from "../../runit/PlayerSheet";
-import { primaryBtn } from "../../runit/style";
+import { ghostBtn, primaryBtn } from "../../runit/style";
 import { Position } from "../../runit/types";
 import usePlayerPool, { PoolPlayer } from "../../runit/usePlayerPool";
-import { acceptRun, createRun, useRun } from "../../runit/useRuns";
-import { Breadcrumb, CapMeter, Headshot, OvrChip, PreviewNote, SlotTag } from "../../runit/ui";
+import { useLockIn, useRun } from "../../runit/useRuns";
+import { Breadcrumb, CapMeter, Headshot, OvrChip, SlotTag } from "../../runit/ui";
+import { authEnabled } from "../../auth/clerk";
+import { openProfile } from "../../auth/profileStore";
+import { useMe } from "../../auth/useMe";
+import { useServerAuth } from "../../auth/useServerAuth";
+import { errorText } from "../../services/server-api";
 
 const LENGTHS = ["1 night", "3 days", "5 days"];
 const SCORING = ["Categories", "One category", "Fantasy points"];
@@ -21,6 +26,24 @@ const POSITIONS: ("All" | Position)[] = ["All", "G", "F", "C"];
 const PAGE = 40;
 const VIEWS = ["Can add", "All players"] as const;
 type View = (typeof VIEWS)[number];
+
+// The five you're building, kept for this tab so signing in (which can leave the
+// page for Google and come back) or a refresh doesn't lose it.
+const DRAFT = "runit:draft";
+interface Draft {
+  accept: string | null;
+  cap: number;
+  keys: string[];
+  call: number | null;
+  message: string;
+}
+const readDraft = (): Draft | null => {
+  try {
+    return JSON.parse(sessionStorage.getItem(DRAFT) ?? "null") as Draft | null;
+  } catch {
+    return null;
+  }
+};
 
 const chip = (on: boolean) =>
   cn(
@@ -190,13 +213,19 @@ function PlayerRow({ p, picked, blocker, onToggle, onOpen }: { p: PoolPlayer; pi
 export default function RunItBuild() {
   const [params] = useSearchParams();
   const acceptId = params.get("accept") ?? undefined;
-  const { run: invite } = useRun(acceptId);
+  const { run: answering, loading: inviteLoading, error: inviteError } = useRun(acceptId);
+  // A challenge you can still answer. (Your own, a full one or a locked one: see the run page.)
+  const invite = answering?.viewer === "invited" && answering.status === "open" ? answering : undefined;
   usePageMeta(invite ? `Answer ${invite.opponent.name}'s run` : "Build your five · Run It");
   const navigate = useNavigate();
   const { players, firstTip, loading } = usePlayerPool();
+  const auth = useServerAuth();
+  const me = useMe();
+  const lock = useLockIn();
 
   const [picked, setPicked] = useState<PoolPlayer[]>([]);
   const [chosenCap, setCap] = useState(DEFAULT_CAP);
+  const [message, setMessage] = useState("");
   const cap = invite?.cap ?? chosenCap; // answering a challenge: its cap
   const [open, setOpen] = useState<PoolPlayer | null>(null);
   const [query, setQuery] = useState("");
@@ -205,8 +234,8 @@ export default function RunItBuild() {
   const [view, setView] = useState<View>("Can add");
   const [shown, setShown] = useState(PAGE);
 
-  // When no game is still to tip off (an off night, or every game has started), the
-  // preview lets you pick anyone; the real thing waits for the next slate.
+  // When no game is still to tip off (an off night, or every game has started), you
+  // can look around, but locking in waits for the next slate.
   const slateOpen = !!firstTip;
   const playable = (p: PoolPlayer) => !slateOpen || p.game?.phase === "upcoming";
 
@@ -242,23 +271,97 @@ export default function RunItBuild() {
   const guess = call ?? projected;
   const pointsCall = picked.length === 5 && <PointsCall value={guess} projected={projected} onChange={setCall} />;
 
+  // Keep the draft as it changes; bring it back once the players have loaded.
+  const restored = useRef(false);
+  useEffect(() => {
+    if (restored.current || !players.length) return;
+    restored.current = true;
+    const d = readDraft();
+    if (!d || d.accept !== (acceptId ?? null)) return;
+    const byKey = new Map(players.map((p) => [p.key, p]));
+    setPicked(d.keys.flatMap((k) => (byKey.has(k) ? [byKey.get(k)!] : [])));
+    setCap(d.cap);
+    setCall(d.call);
+    setMessage(d.message ?? "");
+  }, [players, acceptId]);
+  useEffect(() => {
+    if (!restored.current) return;
+    const d: Draft = { accept: acceptId ?? null, cap: chosenCap, keys: picked.map((p) => p.key), call, message };
+    sessionStorage.setItem(DRAFT, JSON.stringify(d));
+  }, [acceptId, chosenCap, picked, call, message]);
+
+  // Build first, sign in at lock-in: signed out opens sign-in (the five waits in
+  // the draft); no username yet opens the welcome screen; then it's sent.
   const lockIn = () => {
-    const id = invite ? acceptRun(invite, picked, guess) : createRun(picked, firstTip, cap, guess);
-    navigate(`/run-it/${id}`);
+    if (!auth.isSignedIn) return auth.openSignIn();
+    if (!me.data) return;
+    if (!me.data.onboarded) return openProfile();
+    const five = picked;
+    lock.mutate(invite ? { five, guess, accept: invite.id } : { five, guess, cap, message: message.trim() || undefined }, {
+      onSuccess: (run) => {
+        sessionStorage.removeItem(DRAFT);
+        navigate(`/run-it/${run.id}`);
+      },
+    });
   };
-  const lockText = firstTip
-    ? `Locks at first tip-off, ${firstTip.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
-    : "No games left to tip off tonight (preview: pick anyone)";
+  const lockTime = invite ? new Date(invite.lockAt) : firstTip;
+  const lockText = !authEnabled
+    ? "Accounts aren't switched on here, so runs can't be saved."
+    : lockTime
+      ? `Locks at first tip-off, ${lockTime.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
+      : loading
+        ? ""
+        : "No games left to tip off tonight. Come back for the next slate.";
+  const canLock = ready && authEnabled && !!lockTime && !lock.isPending && !(auth.isSignedIn && me.isLoading);
 
   const lockButton = (
-    <button type="button" onClick={lockIn} disabled={!ready} className={cn(primaryBtn, "h-11 w-full")}>
-      {invite ? "Lock in & Run It" : "Lock in & get challenge link"}
-    </button>
+    <div>
+      <button type="button" onClick={lockIn} disabled={!canLock} className={cn(primaryBtn, "h-11 w-full")}>
+        {lock.isPending ? "Locking in…" : !auth.isSignedIn ? "Sign in to lock in" : invite ? "Lock in & Run It" : "Lock in & get challenge link"}
+      </button>
+      {lock.error && <p role="alert" className="mt-2 rounded-lg bg-[rgba(229,62,62,0.12)] px-3 py-2 text-[12px] text-[#feb2b2]">{errorText(lock.error)}</p>}
+    </div>
   );
+  // Trash talk for the link (starting a run only).
+  const messageField = picked.length === 5 && !invite && (
+    <input
+      value={message}
+      onChange={(e) => setMessage(e.target.value)}
+      maxLength={140}
+      placeholder="Add a message (optional)"
+      aria-label="Message for your opponent"
+      className="h-10 w-full rounded-lg border border-line-strong bg-page px-3 text-[14px] text-white outline-none focus:border-[#63b3ed]"
+    />
+  );
+
+  if (acceptId && !invite && inviteLoading)
+    return (
+      <div className="mx-auto max-w-[1200px] space-y-4 px-4 pt-6 md:px-6">
+        <Skeleton className="h-10 w-72 rounded-lg" />
+        <Skeleton className="h-96 rounded-xl" />
+      </div>
+    );
+  // Answering a link that can't be answered (yours, full, locked, or gone).
+  if (acceptId && !invite)
+    return (
+      <div className="mx-auto max-w-[560px] px-4 pt-10 pb-16 text-center">
+        <h1 className="text-[22px] font-semibold text-white">{inviteError ? "Run not found" : "This challenge can't be answered"}</h1>
+        <p className="mt-2 text-[14px] text-gray-300">
+          {inviteError
+            ? "Check the link: it may have been mistyped."
+            : answering?.viewer === "challenger"
+              ? "This is your own run. Send the link to a friend."
+              : "It already has two players, or it has locked."}
+        </p>
+        <div className="mt-5 flex justify-center gap-3">
+          {answering && <Link to={`/run-it/${answering.id}`} className={primaryBtn}>See the run</Link>}
+          <Link to="/run-it/new" className={answering ? ghostBtn : primaryBtn}>Start your own</Link>
+        </div>
+      </div>
+    );
 
   return (
     <div className="mx-auto max-w-[1200px] px-4 pt-6 pb-28 md:px-6 md:pb-16">
-      <PreviewNote />
       <Breadcrumb>
         <Link to="/run-it" className="hover:text-white">Run It</Link> / {invite ? `${invite.opponent.name}'s challenge` : "New run"}
       </Breadcrumb>
@@ -281,6 +384,7 @@ export default function RunItBuild() {
         </div>
         {stuckNote && <div className="mt-2">{stuckNote}</div>}
         {pointsCall && <div className="mt-3">{pointsCall}</div>}
+        {messageField && <div className="mt-3">{messageField}</div>}
         <p className="mt-2 text-[11px] text-gray-400">{lockText}</p>
       </div>
 
@@ -374,6 +478,7 @@ export default function RunItBuild() {
             <CapMeter used={used} count={picked.length} cap={cap} nextMax={nextMax} />
             {stuckNote}
             {pointsCall}
+            {messageField}
             <p className="text-[12px] text-gray-400">{lockText}</p>
             {lockButton}
           </div>

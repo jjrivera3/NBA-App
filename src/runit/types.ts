@@ -1,9 +1,10 @@
-// Run It: the shapes shared by the pages and (later) the server's API.
-// Version 1 is 1 night, category scoring, a 430 2K cap and G/F/C/FLEX/FLEX slots.
+// Run It: the shapes the pages use, as the server's /api/runs sends them
+// (server/src/runs/runs.service.ts runView). Version 1 is 1 night, category
+// scoring, a 400/430/460 2K cap and G/F/C/FLEX/FLEX slots.
 
 export type Position = "G" | "F" | "C";
 export type SlotKey = Position | "FLEX";
-export type RunStatus = "open" | "locked" | "live" | "final";
+export type RunStatus = "open" | "live" | "final" | "expired" | "canceled";
 export type RunLength = "1 night" | "3 days" | "5 days";
 export type RunScoring = "Categories" | "One category" | "Fantasy points";
 
@@ -51,7 +52,11 @@ export interface Tiebreak {
 }
 
 export interface RunSide {
-  name: string; // "You", "Mike"
+  name: string; // "You", or their username
+  imageUrl?: string | null;
+  favoriteTeam?: string | null;
+  /** Their five is in (it may still be hidden). */
+  built?: boolean;
   lineup: LineupSpot[] | null; // null: not built yet, or hidden until lock
   lines?: PlayerLine[];
   tiebreak?: Tiebreak;
@@ -70,9 +75,18 @@ export interface Run {
   lockAt: string; // ISO
   /** Did the signed-in user start this run (true) or get challenged (false)? */
   youStarted: boolean;
+  /**
+   * Who's looking: one of the two players, someone with the link to an open run
+   * ("invited", signed in or not), or anyone else ("spectator": names only).
+   */
+  viewer?: "challenger" | "opponent" | "invited" | "spectator";
+  /** For a spectator: the two usernames. */
+  players?: (string | null)[];
   you: RunSide;
   opponent: RunSide;
   message?: string;
-  /** Head-to-head record before this run, from your side ("7–3"). */
+  /** Head-to-head record from your side ("7–3"), finished runs. */
   record?: string;
+  /** A finished run's winner and what settled it, from the server. */
+  result?: { leader: "you" | "opp"; decidedBy: string | null };
 }

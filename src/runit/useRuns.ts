@@ -1,78 +1,67 @@
-import { useMemo, useSyncExternalStore } from "react";
-import { RunPlayer, Run } from "./types";
-import { sampleRuns } from "./sample";
-import usePlayerPool from "./usePlayerPool";
-import { toLineup } from "./lineup";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerAuth } from "../auth/useServerAuth";
+import { serverApiBase, serverFetch } from "../services/server-api";
+import { Run, RunPlayer } from "./types";
 
-// The data layer the pages use. For the preview, runs you create are kept in this
-// browser (localStorage) next to the sample runs; the server's /api/runs replaces both.
+// Run It's data: the server's /api/runs (server/src/runs). Fives go up as
+// player keys; the server looks up names and overalls itself.
 
-const KEY = "runit:runs";
-const listeners = new Set<() => void>();
-let cache: Run[] | null = null;
+const picks = (five: RunPlayer[]) => five.map((p) => ({ key: p.key, team: p.team, pos: p.pos, espnID: p.espnID }));
 
-const read = (): Run[] => {
-  if (cache) return cache;
-  try {
-    cache = JSON.parse(localStorage.getItem(KEY) ?? "[]") as Run[];
-  } catch {
-    cache = [];
-  }
-  return cache;
-};
-const write = (runs: Run[]) => {
-  cache = runs;
-  localStorage.setItem(KEY, JSON.stringify(runs));
-  listeners.forEach((l) => l());
-};
-const subscribe = (l: () => void) => {
-  listeners.add(l);
-  return () => listeners.delete(l);
-};
+/** How often to check back: live runs every 30s, open ones every minute (to see an answer or the lock). */
+const refreshFor = (run: Run | undefined) => (run?.status === "live" ? 30_000 : run?.status === "open" ? 60_000 : false);
 
-/** Runs you started in this browser, newest first. */
-const useLocalRuns = () => useSyncExternalStore(subscribe, read, () => [] as Run[]);
-
-/** All your runs: yours from this browser, then the samples. */
+/** Your runs and record. Empty while signed out. */
 export function useMyRuns() {
-  const { players, loading } = usePlayerPool();
-  const local = useLocalRuns();
-  const samples = useMemo(() => sampleRuns(players), [players]);
-  return { runs: [...local, ...samples], loading };
+  const { isLoaded, isSignedIn, userId, getToken } = useServerAuth();
+  const q = useQuery({
+    queryKey: ["runs", userId],
+    queryFn: async () => serverFetch<{ runs: Run[]; record: { won: number; lost: number } }>("/runs", await getToken()),
+    enabled: Boolean(isSignedIn && serverApiBase),
+    refetchInterval: (query) => (query.state.data?.runs.some((r) => r.status === "live" || r.status === "open") ? 60_000 : false),
+  });
+  return {
+    runs: q.data?.runs ?? [],
+    record: q.data?.record,
+    loading: !isLoaded || q.isLoading,
+    error: q.error,
+    signedIn: isSignedIn,
+  };
 }
 
+/** One run, as the signed-in user (or a guest with the link) sees it. */
 export function useRun(id: string | undefined) {
-  const { runs, loading } = useMyRuns();
-  return { run: runs.find((r) => r.id === id), loading };
+  const { isLoaded, userId, getToken } = useServerAuth();
+  const q = useQuery({
+    queryKey: ["run", id, userId],
+    queryFn: async () => serverFetch<Run>(`/runs/${encodeURIComponent(id!)}`, await getToken()),
+    enabled: Boolean(id && isLoaded && serverApiBase),
+    refetchInterval: (query) => refreshFor(query.state.data),
+    retry: (count, err) => count < 2 && !(err && "status" in err && (err as { status: number }).status === 404),
+  });
+  return { run: q.data, loading: !isLoaded || q.isLoading, error: q.error };
 }
 
-/** Start a run with your five (POST /api/runs later). Returns its id. */
-export function createRun(five: RunPlayer[], lockAt: Date | null, cap: number, guess: number): string {
-  const id = Math.random().toString(36).slice(2, 10);
-  const now = new Date();
-  const run: Run = {
-    id,
-    status: "open",
-    length: "1 night",
-    scoring: "Categories",
-    cap,
-    date: now.toISOString().slice(0, 10),
-    lockAt: (lockAt ?? now).toISOString(),
-    youStarted: true,
-    you: { name: "You", lineup: toLineup(five), tiebreak: { guess, lockedAt: now.toISOString() } },
-    opponent: { name: "Your opponent", lineup: null },
-  };
-  write([run, ...read()]);
-  return id;
+/** Start a run (POST /api/runs), or answer one (POST /api/runs/:id/accept). Resolves to the run. */
+export function useLockIn() {
+  const { getToken } = useServerAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { five: RunPlayer[]; guess: number } & ({ cap: number; message?: string } | { accept: string })) => {
+      const body = { players: picks(v.five), guess: v.guess, ...("accept" in v ? {} : { cap: v.cap, message: v.message }) };
+      const path = "accept" in v ? `/runs/${encodeURIComponent(v.accept)}/accept` : "/runs";
+      return serverFetch<Run>(path, await getToken(), { method: "POST", body: JSON.stringify(body) });
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["runs"] }),
+  });
 }
 
-/** Answer a challenge with your five (POST /api/runs/:id/accept later). */
-export function acceptRun(invite: Run, five: RunPlayer[], guess: number): string {
-  const run: Run = {
-    ...invite,
-    id: `${invite.id}-accepted`,
-    you: { name: "You", lineup: toLineup(five), tiebreak: { guess, lockedAt: new Date().toISOString() } },
-  };
-  write([run, ...read().filter((r) => r.id !== run.id)]);
-  return run.id;
+/** The challenger calls off a run nobody has answered (DELETE /api/runs/:id). */
+export function useCancelRun() {
+  const { getToken } = useServerAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => serverFetch<void>(`/runs/${encodeURIComponent(id)}`, await getToken(), { method: "DELETE" }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["runs"] }).then(() => queryClient.invalidateQueries({ queryKey: ["run"] })),
+  });
 }

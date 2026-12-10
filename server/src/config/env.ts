@@ -12,6 +12,8 @@ export interface Env {
   CLERK_SECRET_KEY?: string;
   CLERK_JWT_KEY?: string;
   RAPIDAPI_KEY?: string;
+  /** The 2K ratings Run It checks caps against: the site's own /api/ratings. */
+  RATINGS_URL: string;
   /** Site origins allowed to call the API and open the live socket. */
   ALLOWED_ORIGINS: string[];
 }
@@ -36,6 +38,7 @@ export function validateEnv(raw: Record<string, unknown>): Env {
     CLERK_SECRET_KEY: str("CLERK_SECRET_KEY"),
     CLERK_JWT_KEY: str("CLERK_JWT_KEY")?.replace(/\\n/g, "\n"),
     RAPIDAPI_KEY: str("RAPIDAPI_KEY"),
+    RATINGS_URL: str("RATINGS_URL") ?? "https://www.heatcheckhub.com/api/ratings",
     ALLOWED_ORIGINS,
   };
 }

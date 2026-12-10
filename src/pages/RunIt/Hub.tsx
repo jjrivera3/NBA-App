@@ -6,7 +6,9 @@ import usePageMeta from "../../hooks/usePageMeta";
 import { formatCount, scoreRun } from "../../runit/lineup";
 import { Run } from "../../runit/types";
 import { useMyRuns } from "../../runit/useRuns";
-import { Avatar, PreviewNote, StatusPill } from "../../runit/ui";
+import { Avatar, StatusPill } from "../../runit/ui";
+import { useServerAuth } from "../../auth/useServerAuth";
+import { errorText } from "../../services/server-api";
 import { OPP_COLOR, YOU_COLOR, ghostBtn, primaryBtn } from "../../runit/style";
 
 const STEPS = [
@@ -20,8 +22,15 @@ function describe(run: Run) {
   const opp = run.opponent.name;
   if (run.status === "open" && !run.youStarted)
     return { pill: <StatusPill kind="move">Your move</StatusPill>, detail: `${opp} challenged you${run.message ? `: “${run.message}”` : ""}`, cta: "Build your five", primary: true };
-  if (run.status === "open" || run.status === "locked")
-    return { pill: <StatusPill kind="wait">Waiting</StatusPill>, detail: run.opponent.lineup ? "Both fives are in. Locks at tip-off." : `${opp} hasn't built a five yet`, cta: "Share link", primary: false };
+  if (run.status === "open")
+    return {
+      pill: <StatusPill kind="wait">Waiting</StatusPill>,
+      detail: run.opponent.built ? `${opp} is in. Locks at tip-off.` : "Nobody has answered yet. Send the link.",
+      cta: run.opponent.built ? "View" : "Share link",
+      primary: false,
+    };
+  if (run.status === "expired" || run.status === "canceled")
+    return { pill: <StatusPill kind="wait">{run.status === "expired" ? "Expired" : "Canceled"}</StatusPill>, detail: "Nobody answered before tip-off", cta: "View", primary: false };
   const { youWon, oppWon, leader } = scoreRun(run);
   const score = (
     <span className="text-[15px] font-light">
@@ -44,7 +53,7 @@ function RunRow({ run }: { run: Run }) {
   const d = describe(run);
   return (
     <li className="flex items-center gap-3 border-t border-line px-4 py-3.5 first:border-t-0 md:px-5">
-      <Avatar name={run.opponent.name} color={OPP_COLOR} />
+      <Avatar name={run.opponent.name} src={run.opponent.imageUrl} color={OPP_COLOR} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
           <span className="text-[15px] font-semibold text-white">vs {run.opponent.name}</span>
@@ -62,22 +71,21 @@ function RunRow({ run }: { run: Run }) {
   );
 }
 
-const ORDER: Record<string, number> = { move: 0, live: 1, wait: 2, final: 3 };
-const rank = (r: Run) => ORDER[r.status === "open" && !r.youStarted ? "move" : r.status === "live" ? "live" : r.status === "final" ? "final" : "wait"];
+const ORDER: Record<string, number> = { move: 0, live: 1, wait: 2, final: 3, gone: 4 };
+const rank = (r: Run) =>
+  ORDER[r.status === "open" && !r.youStarted ? "move" : r.status === "live" ? "live" : r.status === "final" ? "final" : r.status === "open" ? "wait" : "gone"];
 
 export default function RunItHub() {
   usePageMeta("Run It", "Build a five under the 2K cap and run it against a friend's five, scored live from tonight's NBA games.");
-  const { runs, loading } = useMyRuns();
+  const { runs, record, loading, error, signedIn } = useMyRuns();
+  const { openSignIn } = useServerAuth();
+  // Sort is stable: within a group, newest first as the server sends them.
   const sorted = [...runs].sort((a, b) => rank(a) - rank(b));
-
-  // Head-to-head records from the runs that are done.
-  const finals = runs.filter((r) => r.status === "final");
-  const won = finals.filter((r) => scoreRun(r).leader === "you").length;
+  const won = record?.won ?? 0;
+  const played = won + (record?.lost ?? 0);
 
   return (
     <div className="mx-auto max-w-[1100px] px-4 pt-6 pb-16 md:px-6">
-      <PreviewNote />
-
       <section className={cn(panel, "relative overflow-hidden px-5 py-8 md:px-10 md:py-12")}>
         <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-orange/10 blur-3xl" />
         <p className="text-[12px] font-bold tracking-[0.12em] text-orange uppercase">Run It</p>
@@ -92,7 +100,14 @@ export default function RunItHub() {
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
         <section className={cn(panel, "min-w-0")} aria-labelledby="your-runs">
           <h2 id="your-runs" className="border-b border-line px-4 py-3.5 text-[16px] font-semibold text-white md:px-5">Your runs</h2>
-          {loading && !runs.length ? (
+          {!signedIn && !loading ? (
+            <div className="px-5 py-8">
+              <p className="text-[14px] text-gray-300">Sign in to see your runs. You can build a five first: you'll sign in when you lock it in.</p>
+              <button type="button" onClick={() => openSignIn()} className={cn(ghostBtn, "mt-4")}>Sign in</button>
+            </div>
+          ) : error ? (
+            <p className="px-5 py-8 text-[14px] text-gray-300">Couldn't load your runs. {errorText(error)}</p>
+          ) : loading && !runs.length ? (
             <div className="space-y-3 p-5">{[0, 1, 2].map((i) => <Skeleton key={i} light className="h-12 rounded-lg" />)}</div>
           ) : sorted.length ? (
             <ul>{sorted.map((r) => <RunRow key={r.id} run={r} />)}</ul>
@@ -107,9 +122,11 @@ export default function RunItHub() {
             <p className="mt-2 text-[34px] leading-none font-light text-white">
               <span className="font-medium text-orange">{won}</span>
               <span className="text-gray-500">–</span>
-              {finals.length - won}
+              {played - won}
             </p>
-            <p className="mt-2 text-[13px] text-gray-400">{finals.length ? `${finals.length} finished run${finals.length === 1 ? "" : "s"}` : "No finished runs yet"}</p>
+            <p className="mt-2 text-[13px] text-gray-400">
+              {!signedIn ? "Sign in to keep your record" : played ? `${played} finished run${played === 1 ? "" : "s"}` : "No finished runs yet"}
+            </p>
           </section>
           <section id="how" className={cn(panel, "scroll-mt-24 p-5")}>
             <h2 className="text-[13px] font-bold tracking-[0.06em] text-gray-400 uppercase">How it works</h2>

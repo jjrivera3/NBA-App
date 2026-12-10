@@ -5,6 +5,7 @@ import { validateEnv } from "./config/env.js";
 import { HealthModule } from "./health/health.module.js";
 import { LiveModule } from "./live/live.module.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
+import { RunsModule } from "./runs/runs.module.js";
 import { UsersModule } from "./users/users.module.js";
 
 @Module({
@@ -15,6 +16,7 @@ import { UsersModule } from "./users/users.module.js";
     LiveModule,
     HealthModule,
     UsersModule,
+    RunsModule,
   ],
 })
 export class AppModule {}

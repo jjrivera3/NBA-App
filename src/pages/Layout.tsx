@@ -1,6 +1,11 @@
+import { lazy, Suspense } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
+import { authEnabled } from "../auth/clerk";
 import Footer from "../components/Footer";
 import NavBar from "../components/Navbar";
+
+// The welcome screen / profile settings, loaded only with accounts on.
+const ProfileDialog = lazy(() => import("../auth/ProfileDialog"));
 
 const Layout = () => {
   const navigate = useNavigate();
@@ -18,6 +23,11 @@ const Layout = () => {
         <Outlet />
       </main>
       <Footer />
+      {authEnabled && (
+        <Suspense fallback={null}>
+          <ProfileDialog />
+        </Suspense>
+      )}
     </div>
   );
 };

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { MdContentCopy, MdLock } from "react-icons/md";
+import { MdContentCopy, MdIosShare, MdLock } from "react-icons/md";
 import { panel } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -8,8 +8,9 @@ import usePageMeta from "../../hooks/usePageMeta";
 import { CategoryResult, DECIDED_BY, formatCount, DEFAULT_CAP, SLOTS, capName, capUsed, formatStat, scoreRun } from "../../runit/lineup";
 import { OPP_COLOR, YOU_COLOR, ghostBtn, primaryBtn } from "../../runit/style";
 import { LineupSpot, PlayerLine, Run, RunSide } from "../../runit/types";
-import { useRun } from "../../runit/useRuns";
-import { Avatar, Breadcrumb, Headshot, OvrChip, PreviewNote, SlotTag, StatusPill } from "../../runit/ui";
+import { useCancelRun, useRun } from "../../runit/useRuns";
+import { Avatar, Breadcrumb, Headshot, OvrChip, SlotTag, StatusPill } from "../../runit/ui";
+import { errorText, ServerApiError } from "../../services/server-api";
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
@@ -61,6 +62,19 @@ function HiddenFive({ name, built }: { name: string; built: boolean }) {
 function CopyLink({ id }: { id: string }) {
   const [copied, setCopied] = useState(false);
   const url = `${window.location.origin}/run-it/${id}`;
+  // Phones: the share sheet (Messages, WhatsApp...). Elsewhere: copy.
+  const canShare = typeof navigator !== "undefined" && "share" in navigator && window.matchMedia("(pointer: coarse)").matches;
+  if (canShare)
+    return (
+      <button
+        type="button"
+        className={cn(primaryBtn, "h-11 w-full")}
+        onClick={() => navigator.share({ title: "Run It", text: "I built my five. Think you can beat it tonight?", url }).catch(() => {})}
+      >
+        <MdIosShare className="mr-1.5 size-4" />
+        Send the challenge
+      </button>
+    );
   return (
     <div className="flex gap-2">
       <input readOnly value={url} size={1} aria-label="Challenge link" onFocus={(e) => e.target.select()} className="h-10 min-w-0 flex-1 rounded-lg border border-line-strong bg-page px-3 text-[13px] text-gray-200 outline-none" />
@@ -89,18 +103,20 @@ function Rules() {
   );
 }
 
-/** Before tip-off: you started it (share the link) or someone challenged you. */
+/** Before tip-off: someone sent you the link, or you're in and waiting for the lock. */
 function OpenRun({ run }: { run: Run }) {
   const opp = run.opponent.name;
-  if (!run.youStarted)
+  const cap = run.cap ?? DEFAULT_CAP;
+  const cancel = useCancelRun();
+  if (run.viewer === "invited")
     return (
       <div className="mx-auto max-w-[560px]">
         <section className={cn(panel, "p-6 text-center")}>
-          <Avatar name={opp} color={OPP_COLOR} className="mx-auto size-14 text-[22px]" />
+          <Avatar name={opp} src={run.opponent.imageUrl} color={OPP_COLOR} className="mx-auto size-14 text-[22px]" />
           <h1 className="mt-3 text-[24px] font-semibold text-white">{opp} wants to Run It</h1>
           {run.message && <p className="mt-2 text-[15px] text-gray-200 italic">“{run.message}”</p>}
           <p className="mt-3 text-[13px] text-gray-400">
-            {run.length} · {run.scoring} · {capName(run.cap ?? DEFAULT_CAP)} cap {run.cap ?? DEFAULT_CAP} · locks {time(run.lockAt)}{run.record && ` · you're ${run.record} vs ${opp}`}
+            {run.length} · {run.scoring} · {capName(cap)} cap {cap} · locks {time(run.lockAt)}
           </p>
           <Link to={`/run-it/new?accept=${run.id}`} className={cn(primaryBtn, "mt-5 h-11 w-full")}>Run It: build your five</Link>
         </section>
@@ -110,21 +126,64 @@ function OpenRun({ run }: { run: Run }) {
         </div>
       </div>
     );
+  const started = run.viewer === "challenger";
   return (
     <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
       <div className="min-w-0 space-y-5">
         <section className={cn(panel, "p-5")}>
-          <h1 className="text-[22px] font-semibold text-white">Your five is in</h1>
-          <p className="mt-1 text-[14px] text-gray-300">Send this link to a friend. {capName(run.cap ?? DEFAULT_CAP)} cap ({run.cap ?? DEFAULT_CAP}). Lineups lock at {time(run.lockAt)}.</p>
-          <div className="mt-4"><CopyLink id={run.id} /></div>
+          <h1 className="text-[22px] font-semibold text-white">{run.opponent.built ? `You're on: you vs ${opp}` : "Your five is in"}</h1>
+          <p className="mt-1 text-[14px] text-gray-300">
+            {run.opponent.built
+              ? `Both fives are locked in. They're revealed at tip-off, ${time(run.lockAt)}.`
+              : `Send this link to a friend. ${capName(cap)} cap (${cap}). If nobody answers by tip-off (${time(run.lockAt)}), the run expires.`}
+          </p>
+          {started && !run.opponent.built && (
+            <>
+              <div className="mt-4"><CopyLink id={run.id} /></div>
+              <button
+                type="button"
+                disabled={cancel.isPending}
+                onClick={() => window.confirm("Cancel this run? The link will stop working.") && cancel.mutate(run.id)}
+                className="mt-3 text-[13px] text-gray-400 underline-offset-2 hover:text-white hover:underline"
+              >
+                Cancel this run
+              </button>
+              {cancel.error && <p role="alert" className="mt-2 text-[13px] text-[#feb2b2]">{errorText(cancel.error)}</p>}
+            </>
+          )}
         </section>
-        {run.you.lineup && <Lineup lineup={run.you.lineup} title="Your five" color={YOU_COLOR} cap={run.cap ?? DEFAULT_CAP} />}
+        {run.you.lineup && <Lineup lineup={run.you.lineup} title="Your five" color={YOU_COLOR} cap={cap} />}
       </div>
       <div className="min-w-0 space-y-5">
-        <HiddenFive name={opp} built={!!run.opponent.lineup} />
+        <HiddenFive name={started && !run.opponent.built ? "Your opponent" : opp} built={!!run.opponent.built} />
         <Rules />
       </div>
     </div>
+  );
+}
+
+/** Nobody answered before tip-off, or the challenger called it off. */
+function GoneRun({ run }: { run: Run }) {
+  return (
+    <section className={cn(panel, "mx-auto max-w-[560px] p-8 text-center")}>
+      <h1 className="text-[22px] font-semibold text-white">{run.status === "canceled" ? "This run was canceled" : "This run expired"}</h1>
+      <p className="mt-2 text-[14px] text-gray-300">
+        {run.status === "canceled" ? "The challenge was called off before anyone answered." : "Nobody answered before tip-off."} Start a new one and send the link.
+      </p>
+      <Link to="/run-it/new" className={cn(primaryBtn, "mt-5")}>Start a run</Link>
+    </section>
+  );
+}
+
+/** Someone with the link, but not in the run (it already has two players). */
+function FullRun({ run }: { run: Run }) {
+  const [a, b] = run.players ?? [];
+  return (
+    <section className={cn(panel, "mx-auto max-w-[560px] p-8 text-center")}>
+      <h1 className="text-[22px] font-semibold text-white">{a && b ? `${a} vs ${b}` : "This run is full"}</h1>
+      <p className="mt-2 text-[14px] text-gray-300">Someone already answered this challenge. Start your own and send the link to a friend.</p>
+      <Link to="/run-it/new" className={cn(primaryBtn, "mt-5")}>Start a run</Link>
+    </section>
   );
 }
 
@@ -203,10 +262,10 @@ function PlayedRun({ run }: { run: Run }) {
     : leader === "you" ? "You won the run" : `${opp} won the run`;
   const cap = run.cap ?? DEFAULT_CAP;
   const count = formatCount;
-  const side = (name: string, color: string, you: boolean) => (
+  const side = (name: string, color: string, you: boolean, src?: string | null) => (
     <div className={cn("flex min-w-0 items-center gap-2.5", you ? "justify-end" : "flex-row-reverse justify-end")}>
       <span className={cn("truncate text-[14px] font-semibold md:text-[16px]", you ? "text-right" : "text-left")} style={{ color }}>{name}</span>
-      <Avatar name={name} color={color} className="hidden size-10 text-[17px] sm:grid" />
+      <Avatar name={name} src={src} color={color} className="hidden size-10 text-[17px] sm:grid" />
     </div>
   );
   const metaChip = "rounded-full bg-raised-2 px-2.5 py-1 text-[12px] text-gray-300";
@@ -220,13 +279,13 @@ function PlayedRun({ run }: { run: Run }) {
 
         {/* You  6 – 2  Mike */}
         <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 md:gap-6">
-          {side("You", YOU_COLOR, true)}
+          {side("You", YOU_COLOR, true, run.you.imageUrl)}
           <div className="flex items-center gap-3 text-[52px] leading-none md:gap-5 md:text-[68px]" aria-label={`Categories: you ${count(youWon)}, ${opp} ${count(oppWon)}`}>
             <span className={leader === "you" ? "font-medium" : "font-light text-gray-300"} style={leader === "you" ? { color: YOU_COLOR } : undefined}>{count(youWon)}</span>
             <span className="text-[28px] font-light text-gray-500 md:text-[36px]">–</span>
             <span className={leader === "opp" ? "font-medium" : "font-light text-gray-300"} style={leader === "opp" ? { color: OPP_COLOR } : undefined}>{count(oppWon)}</span>
           </div>
-          {side(opp, OPP_COLOR, false)}
+          {side(opp, OPP_COLOR, false, run.opponent.imageUrl)}
         </div>
         <p className="mt-2 text-center text-[15px] font-semibold text-white">{headline}</p>
 
@@ -285,25 +344,28 @@ function PlayedRun({ run }: { run: Run }) {
 
 export default function RunPage() {
   const { runId } = useParams();
-  const { run, loading } = useRun(runId);
-  usePageMeta(run ? `Run vs ${run.opponent.name}` : "Run It");
+  const { run, loading, error } = useRun(runId);
+  usePageMeta(run && run.viewer !== "invited" && run.viewer !== "spectator" ? `Run vs ${run.opponent.name}` : "Run It");
+  const notFound = error instanceof ServerApiError && error.status === 404;
 
   return (
     <div className="mx-auto max-w-[1100px] px-4 pt-6 pb-16 md:px-6">
-      <PreviewNote />
       <Breadcrumb>
         <Link to="/run-it" className="hover:text-white">Run It</Link>
-        {run && ` / vs ${run.opponent.name}`}
+        {run && run.viewer !== "spectator" && run.viewer !== "invited" && ` / vs ${run.opponent.name}`}
       </Breadcrumb>
       <div className="mt-4">
         {run ? (
-          run.status === "open" || run.status === "locked" ? <OpenRun run={run} /> : <PlayedRun run={run} />
+          run.status === "expired" || run.status === "canceled" ? <GoneRun run={run} />
+          : run.viewer === "spectator" ? <FullRun run={run} />
+          : run.status === "open" ? <OpenRun run={run} />
+          : <PlayedRun run={run} />
         ) : loading ? (
           <div className="space-y-5"><Skeleton className="h-48 rounded-xl" /><Skeleton className="h-72 rounded-xl" /></div>
         ) : (
           <section className={cn(panel, "p-8 text-center")}>
-            <h1 className="text-[20px] font-semibold text-white">Run not found</h1>
-            <p className="mt-2 text-[14px] text-gray-300">This preview only knows runs started in this browser.</p>
+            <h1 className="text-[20px] font-semibold text-white">{notFound || !error ? "Run not found" : "Couldn't load this run"}</h1>
+            <p className="mt-2 text-[14px] text-gray-300">{notFound || !error ? "Check the link: it may have been mistyped." : errorText(error)}</p>
             <Link to="/run-it" className={cn(primaryBtn, "mt-5")}>Back to Run It</Link>
           </section>
         )}

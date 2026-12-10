@@ -4,7 +4,7 @@ import { Reflector } from "@nestjs/core";
 import { verifyToken } from "@clerk/backend";
 import { accountsEnabled, type Env } from "../config/env.js";
 import type { AuthedRequest } from "./auth.types.js";
-import { IS_PUBLIC } from "./public.decorator.js";
+import { AUTH_OPTIONAL, IS_PUBLIC } from "./public.decorator.js";
 
 /**
  * Global guard: every route needs a valid Clerk session token
@@ -33,11 +33,15 @@ export class ClerkAuthGuard implements CanActivate {
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, [ctx.getHandler(), ctx.getClass()]);
     if (isPublic) return true;
     if (!this.enabled) throw new ServiceUnavailableException("Accounts aren't set up yet");
+    const optional = this.reflector.getAllAndOverride<boolean>(AUTH_OPTIONAL, [ctx.getHandler(), ctx.getClass()]);
 
     const req = ctx.switchToHttp().getRequest<AuthedRequest>();
     const header = req.headers.authorization ?? "";
     const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
-    if (!token) throw new UnauthorizedException("Sign in required");
+    if (!token) {
+      if (optional) return true;
+      throw new UnauthorizedException("Sign in required");
+    }
 
     const origins = this.config.get("ALLOWED_ORIGINS", { infer: true });
     try {
@@ -51,6 +55,7 @@ export class ClerkAuthGuard implements CanActivate {
       return true;
     } catch (err) {
       this.logger.debug(`Rejected token: ${err instanceof Error ? err.message : String(err)}`);
+      if (optional) return true; // treated as signed out
       throw new UnauthorizedException("Invalid or expired session");
     }
   }

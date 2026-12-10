@@ -1,5 +1,5 @@
-// REST calls to our own server (server/, on Railway): GET /api/me and, later,
-// anything tied to a signed-in user.
+// REST calls to our own server (server/, on Railway): the account (/api/me)
+// and Run It (/api/runs).
 //
 // Base URL: VITE_API_URL, else taken from VITE_LIVE_URL (the same server:
 // wss://host/live -> https://host/api). In dev, the server on localhost:8787.
@@ -39,14 +39,29 @@ export async function serverFetch<T>(path: string, token: string | null, init: R
   if (token) headers.set("authorization", `Bearer ${token}`);
   if (init.body) headers.set("content-type", "application/json");
   const res = await fetch(serverApiBase + path, { ...init, headers });
-  if (!res.ok) throw new ServerApiError(res.status, `${init.method ?? "GET"} ${path}: ${res.status}`);
-  return (await res.json()) as T;
+  if (!res.ok) {
+    // The server explains refusals in `message` ("That username is taken").
+    const body = (await res.json().catch(() => null)) as { message?: unknown } | null;
+    const message = typeof body?.message === "string" ? body.message : `${init.method ?? "GET"} ${path}: ${res.status}`;
+    throw new ServerApiError(res.status, message);
+  }
+  return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
 export interface Me {
   id: string;
+  /** Shown to other people. Chosen on the welcome screen. */
   username: string | null;
+  /** From Google: private. */
   displayName: string | null;
   imageUrl: string | null;
+  /** Our abbreviation ("GSW"), or null. */
+  favoriteTeam: string | null;
+  /** Finished the welcome screen (username, 13 or older). */
+  onboarded: boolean;
   createdAt: string;
 }
+
+/** A refusal's message for people, or a general one when the server couldn't be reached. */
+export const errorText = (err: unknown) =>
+  err instanceof ServerApiError && err.status > 0 && err.status < 500 ? err.message : "Something went wrong. Try again in a moment.";

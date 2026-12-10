@@ -124,7 +124,8 @@ export const DECIDED_BY: Record<DecidedBy, string> = {
  * Each category's totals and who leads it, categories won (a tied category counts ½),
  * and the leader. A final run always has a winner: level on categories goes to total
  * points, then to the closer points prediction, then to whoever locked in first. While
- * live, only categories and points count, so it can be level ("tie") for now.
+ * live, only categories and points count, so it can be level ("tie") for now. A
+ * settled run takes the server's result (server/src/runs/rules.ts settle).
  */
 export function scoreRun(run: Run) {
   const you = run.you.lines ?? [], opp = run.opponent.lines ?? [];
@@ -140,7 +141,8 @@ export function scoreRun(run: Run) {
   const oppWon = results.reduce((n, r) => n + won(r.winner, "opp"), 0);
   let leader: "you" | "opp" | "tie" = "tie";
   let decidedBy: DecidedBy | null = null;
-  if (youWon !== oppWon) [leader, decidedBy] = [youWon > oppWon ? "you" : "opp", "categories"];
+  if (run.status === "final" && run.result) [leader, decidedBy] = [run.result.leader, (run.result.decidedBy as DecidedBy | null) ?? null]; // the server settled it
+  else if (youWon !== oppWon) [leader, decidedBy] = [youWon > oppWon ? "you" : "opp", "categories"];
   else if (a.pts !== b.pts) [leader, decidedBy] = [a.pts > b.pts ? "you" : "opp", "points"];
   else if (run.status === "final") {
     const ty = run.you.tiebreak, to = run.opponent.tiebreak;

@@ -32,11 +32,15 @@ export const SlotTag = ({ slot, className }: { slot: SlotKey; className?: string
   </span>
 );
 
-export const Avatar = ({ name, color, className }: { name: string; color: string; className?: string }) => (
-  <span aria-hidden="true" style={{ background: color }} className={cn("grid size-10 flex-none place-items-center rounded-full text-[16px] font-bold text-header", className)}>
-    {name.charAt(0).toUpperCase()}
-  </span>
-);
+/** Their profile photo, or their initial on their side's color. */
+export const Avatar = ({ name, color, src, className }: { name: string; color: string; src?: string | null; className?: string }) =>
+  src ? (
+    <img src={src} alt="" referrerPolicy="no-referrer" style={{ boxShadow: `0 0 0 2px ${color}` }} className={cn("size-10 flex-none rounded-full object-cover", className)} />
+  ) : (
+    <span aria-hidden="true" style={{ background: color }} className={cn("grid size-10 flex-none place-items-center rounded-full text-[16px] font-bold text-header", className)}>
+      {name.charAt(0).toUpperCase()}
+    </span>
+  );
 
 /** `nextMax`: the most the next pick can cost and still leave room to fill the rest. */
 export function CapMeter({ used, count, cap, nextMax, compact }: { used: number; count: number; cap: number; nextMax?: number; compact?: boolean }) {
@@ -63,13 +67,6 @@ export function CapMeter({ used, count, cap, nextMax, compact }: { used: number;
     </div>
   );
 }
-
-/** The "this is a preview" notice on every Run It page until launch. */
-export const PreviewNote = () => (
-  <p className="mb-4 rounded-lg border border-orange/30 bg-orange/10 px-3.5 py-2 text-[13px] text-gray-200">
-    <strong className="font-semibold text-orange">Preview.</strong> Run It isn't live yet: runs here are sample data, and runs you start are saved only in this browser.
-  </p>
-);
 
 export const Breadcrumb = ({ children }: { children: ReactNode }) => <p className="text-[13px] text-gray-400">{children}</p>;
 

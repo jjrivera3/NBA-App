@@ -105,6 +105,8 @@ The Vite dev server proxies `/live` to it automatically.
 
 - **Postgres through Prisma.** The schema is `server/prisma/schema.prisma`; migrations are in `server/prisma/migrations/`. Change the schema, then run `npm run db:migrate` to create a migration. `npm run db:studio` opens a table browser. Production applies migrations on start (`prisma migrate deploy`).
 - **Clerk sign-in.** Every route needs a Clerk session token (`Authorization: Bearer <token>`) unless it is marked `@Public()`. `GET /api/me` returns the signed-in user, creating their row on first visit.
+- **Accounts.** `PATCH /api/me` saves the welcome screen (username, unique ignoring case; optional favorite team; "13 or older") and later profile edits.
+- **Run It** (`server/src/runs/`). `POST /api/runs` starts a run, `POST /api/runs/:id/accept` answers one, `GET /api/runs` lists yours with your record, `GET /api/runs/:id` works with or without sign-in (the challenge link), and `DELETE /api/runs/:id` cancels one nobody answered. The server checks each five itself: overalls from the site's `/api/ratings` (`RATINGS_URL`), the cap, positions, and that every player's game hasn't started. Fives stay hidden until the first tip-off. Every 30 seconds `RunScorer` locks runs at tip-off (or expires unanswered ones), rebuilds each five's stat lines from the live box-score topics, and settles the winner when every game is final. The rules are in `server/src/runs/rules.ts`, mirrored for the pages in `src/runit/lineup.ts`.
 - **Live updates** over a WebSocket at `/live`. Clients subscribe to topics such as `scoreboard:20261208` or `boxscore:<gameId>`. The server polls RapidAPI **once per topic**, however many people are watching, and pushes each change to every subscriber:
   - every 15s while a game is live, every 60s close to tip-off, every 10min otherwise
   - topics nobody is watching are not polled
@@ -120,7 +122,7 @@ On the frontend, `src/services/live-socket.ts` keeps one shared socket, and `use
 | `npm test` | Unit tests; the API tests also run when `TEST_DATABASE_URL` points at a database whose name ends in `_test` (its data is wiped) |
 | `npm run db:migrate` | Create and apply a migration after a schema change |
 
-Environment variables (see `server/.env.example`): `DATABASE_URL`, `CLERK_SECRET_KEY` (and optionally `CLERK_JWT_KEY` to verify tokens without a network call), `RAPIDAPI_KEY`, `ALLOWED_ORIGINS`, `PORT`. Only `ALLOWED_ORIGINS` is required in production. Without `DATABASE_URL` and a Clerk key the server runs live updates only: `/health` reports `database: "not configured"` and account routes answer 503 until both are set.
+Environment variables (see `server/.env.example`): `DATABASE_URL`, `CLERK_SECRET_KEY` (and optionally `CLERK_JWT_KEY` to verify tokens without a network call), `RAPIDAPI_KEY`, `ALLOWED_ORIGINS`, `PORT`, `RATINGS_URL` (defaults to the live site's). Only `ALLOWED_ORIGINS` is required in production. Without `DATABASE_URL` and a Clerk key the server runs live updates only: `/health` reports `database: "not configured"` and account routes answer 503 until both are set.
 
 **Deploying:** Vercel functions can't hold WebSockets or database connections well, so `server/` runs on Railway (one service plus a Railway Postgres database, in one project). It's configured in the Railway dashboard (Railway's config-as-code files are deprecated):
 

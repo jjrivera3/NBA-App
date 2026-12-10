@@ -1,9 +1,31 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { createClerkClient } from "@clerk/backend";
 import type { Env } from "../config/env.js";
 import type { User } from "../generated/prisma/client.js";
+import { Prisma } from "../generated/prisma/client.js";
 import { PrismaService } from "../prisma/prisma.service.js";
+import { isTeam } from "../runs/teams.js";
+
+export const USERNAME_RULE = /^[A-Za-z0-9_]{3,20}$/;
+const RESERVED = new Set(["you", "admin", "administrator", "heatcheck", "heatcheckhub", "support", "official", "nba", "moderator", "system", "null", "undefined"]);
+
+export interface ProfileUpdate {
+  username?: unknown;
+  favoriteTeam?: unknown;
+  ageConfirmed?: unknown;
+}
+
+/** What /api/me returns. The full name stays private (not sent to anyone else). */
+export const meView = (u: User) => ({
+  id: u.id,
+  username: u.username,
+  displayName: u.displayName,
+  imageUrl: u.imageUrl,
+  favoriteTeam: u.favoriteTeam,
+  onboarded: Boolean(u.onboardedAt && u.username),
+  createdAt: u.createdAt,
+});
 
 @Injectable()
 export class UsersService {
@@ -15,8 +37,9 @@ export class UsersService {
   ) {}
 
   /**
-   * Our row for a Clerk user, created on their first request. The profile
-   * (name, avatar) is copied from Clerk then; it is refreshable later.
+   * Our row for a Clerk user, created on their first request. The name
+   * and avatar are copied from Clerk then. The username is chosen on the
+   * welcome screen (updateProfile).
    */
   async findOrCreate(clerkId: string): Promise<User> {
     const existing = await this.db.user.findUnique({ where: { clerkId } });
@@ -30,13 +53,43 @@ export class UsersService {
     });
   }
 
+  /**
+   * The welcome screen and profile settings. The first time it needs a username
+   * and "I'm 13 or older"; after that each field can change on its own.
+   * Usernames are unique ignoring case.
+   */
+  async updateProfile(user: User, body: ProfileUpdate): Promise<User> {
+    const data: Prisma.UserUpdateInput = {};
+    if (body.username !== undefined) {
+      const name = typeof body.username === "string" ? body.username.trim() : "";
+      if (!USERNAME_RULE.test(name)) throw new BadRequestException("Usernames are 3 to 20 letters, numbers or underscores");
+      if (RESERVED.has(name.toLowerCase())) throw new BadRequestException("That username is reserved");
+      data.username = name;
+      data.usernameKey = name.toLowerCase();
+    }
+    if (body.favoriteTeam !== undefined) {
+      if (body.favoriteTeam !== null && !isTeam(body.favoriteTeam)) throw new BadRequestException("Unknown team");
+      data.favoriteTeam = body.favoriteTeam;
+    }
+    if (!user.onboardedAt) {
+      if (!data.username && !user.username) throw new BadRequestException("Choose a username");
+      if (body.ageConfirmed !== true) throw new BadRequestException("You need to be 13 or older to use Heat Check Hub accounts");
+      data.onboardedAt = new Date();
+    }
+    try {
+      return await this.db.user.update({ where: { id: user.id }, data });
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") throw new ConflictException("That username is taken");
+      throw err;
+    }
+  }
+
   private async clerkProfile(clerkId: string) {
     const secretKey = this.config.get("CLERK_SECRET_KEY", { infer: true });
     if (!secretKey) return {};
     try {
       const u = await createClerkClient({ secretKey }).users.getUser(clerkId);
       return {
-        username: u.username,
         displayName: [u.firstName, u.lastName].filter(Boolean).join(" ") || null,
         imageUrl: u.imageUrl,
       };

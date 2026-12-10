@@ -158,7 +158,14 @@ export async function metaFor(pathname: string): Promise<PageMeta> {
 
   // Run It is in preview: served, but kept out of search (no canonical = noindex).
   if (first === "run-it" && parts.length <= 2) {
-    return { ...page("Run It", "Build a five under the 2K cap and run it against a friend's five, scored live from tonight's NBA games.", canonical), canonical: null };
+    // A challenge link (/run-it/<id>) previews as an invitation in Messages, WhatsApp...
+    const challenge = parts.length === 2 && second !== "new";
+    return {
+      ...(challenge
+        ? page("You've been challenged on Run It", "Your friend built a five under the 2K cap. Build yours and see who wins tonight, scored live from the NBA games.", canonical)
+        : page("Run It", "Build a five under the 2K cap and run it against a friend's five, scored live from tonight's NBA games.", canonical)),
+      canonical: null,
+    };
   }
 
   if (first === "boxscore" && parts.length === 2) {

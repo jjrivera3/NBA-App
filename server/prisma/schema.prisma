@@ -13,15 +13,87 @@ datasource db {
 }
 
 /// A signed-in person. Clerk owns sign-in; this row is what our data hangs off
-/// (5v5 rosters, challenges, ...). Created on first authenticated request.
+/// (Run It runs, ...). Created on first authenticated request.
 model User {
-  id          String   @id @default(cuid())
-  clerkId     String   @unique
-  username    String?
-  displayName String?
-  imageUrl    String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id           String    @id @default(cuid())
+  clerkId      String    @unique
+  /// Shown to other people (Run It opponents). Chosen on the welcome screen.
+  username     String?
+  /// username lowercased: names are unique ignoring case.
+  usernameKey  String?   @unique
+  /// From Clerk (Google): full name, kept private.
+  displayName  String?
+  imageUrl     String?
+  /// Our team abbreviation ("GSW"), or null for none.
+  favoriteTeam String?
+  /// When they finished the welcome screen (username + "I'm 13 or older").
+  onboardedAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  runsStarted Run[]      @relation("RunCreator")
+  entries     RunEntry[]
 
   @@map("users")
+}
+
+enum RunStatus {
+  open // waiting for an opponent; lineups hidden
+  live // locked at first tip-off, both fives in
+  final // every game done, winner settled
+  expired // nobody answered before tip-off
+  canceled // the challenger called it off before anyone answered
+
+  @@map("run_status")
+}
+
+/// A Run It challenge: one night, category scoring, both fives under one 2K cap.
+model Run {
+  /// Short random id, used in the challenge link (/run-it/<id>).
+  id          String    @id
+  creatorId   String
+  creator     User      @relation("RunCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  status      RunStatus @default(open)
+  cap         Int
+  /// The night it's played: YYYY-MM-DD, US Eastern.
+  date        String
+  /// The slate's first tip-off: lineups lock and hide no more.
+  lockAt      DateTime
+  message     String?
+  /// Games the fives play in, set at lock: [{ id, teams: ["GSW", "LAL"] }].
+  games       Json?
+  winnerId    String?
+  /// What settled it: categories, points, guess or first (lineup.ts DecidedBy).
+  decidedBy   String?
+  settledAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  entries RunEntry[]
+
+  @@index([status, lockAt])
+  @@map("runs")
+}
+
+/// One side of a run: a user's five and their tiebreak call.
+model RunEntry {
+  id        String   @id @default(cuid())
+  runId     String
+  run       Run      @relation(fields: [runId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "challenger" or "opponent".
+  role      String
+  /// LineupSpot[]: [{ slot, player: { key, name, team, espnID, pos, eligible, ovr } }]
+  lineup    Json
+  /// Their call on their five's total points (the tiebreaker).
+  guess     Int
+  /// PlayerLine[] from the box scores, updated while live.
+  lines     Json?
+  createdAt DateTime @default(now())
+
+  @@unique([runId, userId])
+  @@unique([runId, role])
+  @@index([userId])
+  @@map("run_entries")
 }

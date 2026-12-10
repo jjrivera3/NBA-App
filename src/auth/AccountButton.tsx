@@ -1,5 +1,7 @@
 import { ClerkLoading, Show, SignInButton, UserButton } from "@clerk/react";
+import { MdPersonOutline } from "react-icons/md";
 import { cn } from "@/lib/utils";
+import { openProfile } from "./profileStore";
 import { useMe } from "./useMe";
 
 /**
@@ -32,5 +34,11 @@ export default function AccountButton({ className }: { className?: string }) {
 
 function SignedInAccount() {
   useMe(); // creates the user's row on our server the first time they sign in
-  return <UserButton appearance={{ elements: { avatarBox: "size-8" } }} />;
+  return (
+    <UserButton appearance={{ elements: { avatarBox: "size-8" } }}>
+      <UserButton.MenuItems>
+        <UserButton.Action label="Username & team" labelIcon={<MdPersonOutline className="size-4" />} onClick={openProfile} />
+      </UserButton.MenuItems>
+    </UserButton>
+  );
 }
