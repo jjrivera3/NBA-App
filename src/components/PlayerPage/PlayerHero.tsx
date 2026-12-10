@@ -207,12 +207,21 @@ const PlayerHero = ({ player, rating, archetype, wingspan, next, pending }: Prop
       {/* Phone: injury note, archetype, facts grid and next game under the name */}
       <div className="pb-4 md:hidden">
         {injury?.designation && injury.description && <InjuryNote text={injury.description} className="mt-3" />}
-        {archetype ? (
-          <p className="mt-2.5 text-[13px] font-semibold text-orange">{archetype}</p>
-        ) : (
-          (pending?.rating || pending?.archetype) && <Skeleton colors={ON_TEAM} className="mt-3 mb-0.5 h-[15px] w-40" />
-        )}
         <div className="mt-3 grid grid-cols-3 gap-x-2 gap-y-2.5 text-[12px] text-white/80">
+          {/* The 2K archetype leads the facts, full width (a chip by the rating on wider screens). */}
+          {archetype ? (
+            <div className="col-span-3 min-w-0">
+              2K archetype
+              <p className="line-clamp-1 text-[15px] font-bold text-white">{archetype}</p>
+            </div>
+          ) : (
+            (pending?.rating || pending?.archetype) && (
+              <div className="col-span-3">
+                2K archetype
+                <Skeleton colors={ON_TEAM} className="mt-[3px] mb-[2px] h-[17px] w-48" />
+              </div>
+            )
+          )}
           {facts.map(([k, v]) => (
             <div key={k} className="min-w-0">
               {k}
