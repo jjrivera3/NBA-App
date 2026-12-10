@@ -90,7 +90,12 @@ const ScoreCard = ({ game }: { game: HomeGame }) => {
       </div>
       <div className="mt-auto min-h-[30px] border-t border-line pt-2.5 text-[13px]">
         {upcoming ? (
-          <p className="line-clamp-1 text-gray-400">{game.odds}</p>
+          <div className="flex items-center gap-3">
+            <p className="line-clamp-1 min-w-0 flex-1 text-gray-400">{game.odds}</p>
+            <Link to={`/boxscore/${game.id}`} className="flex-none font-semibold text-orange hover:text-orange-light">
+              Preview →
+            </Link>
+          </div>
         ) : (
           <Link to={`/boxscore/${game.id}`} className="font-semibold text-orange hover:text-orange-light">
             {game.phase === "live" ? "Live box score →" : "Box score →"}

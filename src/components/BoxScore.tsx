@@ -11,6 +11,8 @@ import PlayerTable from "./BoxScoreView/PlayerTable";
 import { sides } from "./BoxScoreView/stats";
 import TeamStats from "./BoxScoreView/TeamStats";
 import GameAnalysis from "./GameAnalysis/GameAnalysis";
+import GamePreview from "./GamePreview/GamePreview";
+import { usePreview } from "./GamePreview/previewData";
 import BoxScoreSkeleton from "./skeletons/BoxScoreSkeleton";
 import { TabBar, TabPanel } from "./ui/tabs";
 import usePageMeta from "../hooks/usePageMeta";
@@ -27,6 +29,8 @@ const BoxScore = () => {
     refetchOnWindowFocus: true,
     staleTime: 10 * 60 * 1000,
   });
+  // Before tip-off the box score is empty: show the matchup preview instead.
+  const preview = usePreview(gameId);
   const names = data ? sides(data).map((s) => s.name) : null;
   usePageMeta(
     names ? `${names[0]} vs ${names[1]} Box Score` : undefined,
@@ -37,6 +41,7 @@ const BoxScore = () => {
     window.scrollTo(0, 0);
   }, [gameId]);
 
+  if (!data && preview.data?.state === "pre") return <GamePreview gameId={gameId} game={preview.data} />;
   if (isLoading) return <BoxScoreSkeleton />;
   if (isError || !data)
     return (

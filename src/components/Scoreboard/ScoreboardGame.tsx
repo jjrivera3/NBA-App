@@ -175,6 +175,9 @@ const ScoreboardGame = ({ event }: { event: ScoreboardEvent }) => {
           </>
         ) : (
           <>
+            <Link to={`/boxscore/${event.id}`} className={footerLink}>
+              Preview →
+            </Link>
             {odds?.details && (
               <p className="text-gray-300">
                 Spread <strong className="text-white">{odds.details}</strong>

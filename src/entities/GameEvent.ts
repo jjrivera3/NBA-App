@@ -1,7 +1,16 @@
+/** One side of a betting market: the current ("close") and opening numbers. */
+export interface OddsSide {
+  close?: { odds?: string; line?: string };
+  open?: { odds?: string; line?: string };
+}
+
 export interface GameOdds {
   details?: string;
   overUnder?: number | string;
-  provider?: { name: string };
+  provider?: { name: string; displayName?: string };
+  moneyline?: { home?: OddsSide; away?: OddsSide };
+  pointSpread?: { home?: OddsSide; away?: OddsSide };
+  total?: { over?: OddsSide; under?: OddsSide };
 }
 
 export interface GameTickets {
