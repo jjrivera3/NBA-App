@@ -6,7 +6,7 @@ import Ratings from "../../entities/Ratings";
 import { RATING_GROUPS } from "../../utils/compare";
 import { AttributeRank, RatingProfile } from "../../utils/ratingProfile";
 import { ordinal } from "../../utils/teams";
-import { badgeRank, BADGE_TIERS, GREEN, RED, ratingColor } from "./playerData";
+import { badgeColor, badgeRank, BADGE_TIERS, GREEN, RED, ratingColor } from "./playerData";
 import { Card, PercentileCard, RadarCard, SeasonCard } from "./RatingCharts";
 
 interface Props {
@@ -75,41 +75,80 @@ const ScoutingReport = ({ profile }: { profile: RatingProfile }) => (
   </Card>
 );
 
-/** Badges in one row per tier, best tier first. */
-const BadgeTiers = ({ p2k }: { p2k: Player2K }) => {
+// The order 2K lists badge categories in; any other category goes after these.
+const BADGE_CATEGORIES = ["Shooting", "Finishing", "Playmaking", "Defense", "Physical"];
+const categoryOrder = (c: string) => {
+  const i = BADGE_CATEGORIES.indexOf(c);
+  return i < 0 ? 99 : i;
+};
+/** Short names for the medal key ("HOF" fits where "Hall of Fame" doesn't). */
+const tierShort = (tier: string) => (tier === "Hall of Fame" ? "HOF" : tier);
+
+/** A badge's tier as a small medal in the tier's color. */
+const Medal = ({ color }: { color: string }) => (
+  <span aria-hidden="true" style={{ background: color, boxShadow: `0 0 0 3px ${color}33` }} className="size-2 flex-none rotate-45 rounded-[2px]" />
+);
+
+/**
+ * Badges in a column per category, best tier first, each with a tier medal; the
+ * tier counts across the top are the medals' key.
+ */
+const BadgeBoard = ({ p2k }: { p2k: Player2K }) => {
   const tiers = BADGE_TIERS.map(([tier, color]) => ({
     tier,
     color,
-    badges: p2k.badges.filter((b) => badgeRank(b.tier) === badgeRank(tier)).sort((a, b) => a.name.localeCompare(b.name)),
-  })).filter((t) => t.badges.length);
+    count: p2k.badges.filter((b) => badgeRank(b.tier) === badgeRank(tier)).length,
+  })).filter((t) => t.count);
+  const byCategory = new Map<string, Player2K["badges"]>();
+  for (const b of p2k.badges) byCategory.set(b.category, [...(byCategory.get(b.category) ?? []), b]);
+  const groups = [...byCategory.entries()]
+    .sort(([a], [b]) => categoryOrder(a) - categoryOrder(b) || a.localeCompare(b))
+    .map(([category, badges]) => ({
+      category,
+      badges: badges.sort((a, b) => badgeRank(a.tier) - badgeRank(b.tier) || a.name.localeCompare(b.name)),
+    }));
+
+  const key = (className: string) => (
+    <ul className={cn("flex flex-wrap gap-x-4 gap-y-1", className)} aria-label="Badges by tier">
+      {tiers.map((t) => (
+        <li key={t.tier} className="flex items-center gap-2 text-[13px] text-gray-300">
+          <Medal color={t.color} />
+          <span>
+            <span className="font-bold text-white">{t.count}</span> {tierShort(t.tier)}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
-    <Card title={`Badges · ${p2k.badges.length}`}>
-      <div className="flex flex-col gap-3">
-        {tiers.map((t) => (
-          <div key={t.tier} className="flex flex-col items-start gap-3 md:flex-row">
-            <p
-              style={{ color: t.color, background: `${t.color}2e` }}
-              className={cn(label, "flex-none rounded-full px-3 py-1.5 text-center whitespace-nowrap md:w-[150px]")}
-            >
-              {t.tier} · {t.badges.length}
+    <Card title={`Badges · ${p2k.badges.length}`} aside={key("hidden justify-end sm:flex")}>
+      {key("mb-3 sm:hidden")}
+      {/* Cards stack like bricks (columns) so a short category doesn't leave a gap; one row of five when there's room. */}
+      <div className="gap-2.5 sm:columns-2 lg:columns-3 xl:grid xl:columns-auto xl:grid-cols-5">
+        {groups.map((g) => (
+          <div key={g.category} className="mb-2.5 break-inside-avoid rounded-lg bg-[#1f2025] px-3.5 pt-3 pb-2 last:mb-0 xl:mb-0">
+            <p className="flex items-baseline justify-between text-[12px] font-bold tracking-[0.06em] text-gray-400 uppercase">
+              {g.category} <span className="font-semibold text-gray-500">{g.badges.length}</span>
             </p>
-            <div className="flex flex-1 flex-wrap gap-1.5">
-              {t.badges.map((b) => (
-                <Tooltip key={b.name}>
-                  <TooltipTrigger asChild>
-                    <span
-                      tabIndex={0}
-                      style={{ borderLeftColor: t.color }}
-                      className="rounded-lg border border-l-[3px] border-line bg-[#1f2025] px-2.5 py-1 text-[13px] font-semibold"
-                    >
-                      {b.name} <span className="text-[12px] font-normal text-gray-500">{b.category}</span>
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent>{b.description}</TooltipContent>
-                </Tooltip>
+            <ul className="mt-1.5 grid grid-cols-2 gap-x-3 sm:block">
+              {g.badges.map((b) => (
+                <li key={b.name}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button type="button" className="flex w-full cursor-default items-center gap-2.5 rounded-md py-[7px] text-left text-[13px] font-medium hover:text-white sm:text-[14px]">
+                        <Medal color={badgeColor(b.tier)} />
+                        <span className="min-w-0 flex-1 leading-tight sm:truncate">{b.name}</span>
+                        <span className="sr-only">, {b.tier}</span>
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <span className="font-bold">{b.tier}.</span> {b.description}
+                    </TooltipContent>
+                  </Tooltip>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
         ))}
       </div>
@@ -192,7 +231,7 @@ const RatingsTab = ({ name, rating, p2k, profile }: Props) => {
         <PercentileCard profile={profile} />
         {season && <SeasonCard p2k={p2k} />}
       </div>
-      {p2k && p2k.badges.length > 0 && <BadgeTiers p2k={p2k} />}
+      {p2k && p2k.badges.length > 0 && <BadgeBoard p2k={p2k} />}
       <AttributeGroups rating={rating} profile={profile} />
       {p2k && p2k.ratingHistory.length > 1 && <RatingHistory p2k={p2k} />}
     </div>
