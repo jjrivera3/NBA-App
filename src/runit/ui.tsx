@@ -5,6 +5,11 @@ import { headshot, playerAvatar } from "../utils/players";
 import { ratingTier } from "../utils/ratingTier";
 import { RunPlayer, SlotKey } from "./types";
 import { YOU_COLOR } from "./style";
+import { MdInfoOutline } from "react-icons/md";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { CATEGORIES } from "./lineup";
+
+const CATS = CATEGORIES.map((c) => c.label);
 
 
 export const OvrChip = ({ ovr, className }: { ovr: number; className?: string }) => {
@@ -85,3 +90,48 @@ export const StatusPill = ({ kind, children }: { kind: "live" | "move" | "wait" 
     {children}
   </span>
 );
+
+const RULES: [string, string][] = [
+  ["Pick a five", "A guard, a forward, a center and two flex spots (any position), with 2K ratings adding up to no more than the cap."],
+  ["Win the most categories", "Your five's totals for the night against theirs in 8 categories. Most wins takes the run; a tied category counts as half each."],
+  ["Turnovers: fewer wins", "TOV is the one category where the lower total wins."],
+  ["If it's level", "Then more total points wins, then the points call closest to your five's actual points, then whoever locked in first."],
+  ["Locks at the first tip-off", "You can edit your five until the night's first game starts. Neither side sees the other's five until then."],
+];
+
+/** The 8 categories in a row, and a "How it works" button that opens the rules. */
+export function HowToWin({ className }: { className?: string }) {
+  return (
+    <div className={cn("flex flex-wrap items-center gap-2", className)}>
+      <span className="w-[68px] text-[12px] font-bold tracking-[0.06em] text-gray-400 uppercase">To win</span>
+      <span className="text-[13px] text-gray-200">Most of 8 categories:</span>
+      <ul className="flex flex-wrap gap-1.5" aria-label="Categories">
+        {CATS.map((c) => (
+          <li key={c} className="rounded-md bg-raised px-2 py-1 text-[12px] font-semibold text-white">
+            {c}
+            {c === "TOV" && <span className="ml-1 font-normal text-gray-400">fewest</span>}
+          </li>
+        ))}
+      </ul>
+      <Popover>
+        <PopoverTrigger className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line-strong px-3 text-[13px] font-medium text-orange hover:bg-raised">
+          <MdInfoOutline className="size-4" /> How it works
+        </PopoverTrigger>
+        <PopoverContent align="start" collisionPadding={12} className="max-h-(--radix-popover-content-available-height) w-[min(360px,calc(100vw-24px))] overflow-y-auto">
+          <p className="text-[15px] font-bold">How Run It works</p>
+          <ol className="mt-3 space-y-3">
+            {RULES.map(([title, text], i) => (
+              <li key={title} className="flex gap-2.5">
+                <span className="grid size-6 flex-none place-items-center rounded-full bg-orange/15 text-[12px] font-bold text-orange">{i + 1}</span>
+                <div>
+                  <p className="text-[13px] font-semibold">{title}</p>
+                  <p className="mt-0.5 text-[12px] text-gray-300">{text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}

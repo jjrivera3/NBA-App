@@ -15,7 +15,7 @@ import { Position } from "../../runit/types";
 import usePlayerPool, { PoolPlayer } from "../../runit/usePlayerPool";
 import useSlate, { longDate, nightName, shortDate, tipTime } from "../../runit/useSlate";
 import { useLockIn, useRun } from "../../runit/useRuns";
-import { Breadcrumb, CapMeter, Headshot, OvrChip, SlotTag } from "../../runit/ui";
+import { Breadcrumb, CapMeter, Headshot, HowToWin, OvrChip, SlotTag } from "../../runit/ui";
 import { authEnabled } from "../../auth/clerk";
 import { openProfile } from "../../auth/profileStore";
 import { useMe } from "../../auth/useMe";
@@ -512,6 +512,12 @@ export default function RunItBuild() {
       {!fixed && (
         <div className={cn(panel, "mt-5 p-4")}>
           <FormatPicker cap={cap} onCap={setCap} />
+          <HowToWin className="mt-2.5 border-t border-line pt-2.5" />
+        </div>
+      )}
+      {fixed && (
+        <div className={cn(panel, "mt-5 p-4")}>
+          <HowToWin />
         </div>
       )}
 
