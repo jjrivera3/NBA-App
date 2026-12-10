@@ -199,6 +199,7 @@ export default function RunItBuild() {
   const [query, setQuery] = useState("");
   const [pos, setPos] = useState<"All" | Position>("All");
   const [tonightOnly, setTonightOnly] = useState(true);
+  const [fitsOnly, setFitsOnly] = useState(true);
   const [shown, setShown] = useState(PAGE);
 
   // When no game is still to tip off (an off night, or every game has started), the
@@ -217,6 +218,10 @@ export default function RunItBuild() {
   const toggle = (p: PoolPlayer) => setPicked((now) => (now.some((x) => x.key === p.key) ? now.filter((x) => x.key !== p.key) : [...now, p]));
   const cheapest = players.length ? players[players.length - 1].ovr : 0;
   const blockerFor = (p: PoolPlayer) => (!playable(p) ? (p.game ? "Started" : "No game") : addBlocker(picked, p, cap, cheapest));
+  // "Fits your five": only players you could add right now, plus the ones you've picked.
+  const isPicked = (p: PoolPlayer) => picked.some((x) => x.key === p.key);
+  const list = fitsOnly ? matches.filter((p) => isPicked(p) || !blockerFor(p)) : matches;
+  const hidden = matches.length - list.length;
   const used = capUsed(picked);
   const ready = picked.length === 5 && used <= cap;
   // Can the open spots still be filled? (Only after switching to a lower cap.)
@@ -299,31 +304,57 @@ export default function RunItBuild() {
                   )}
                 </button>
               ))}
-              {slateOpen && (
-                <button type="button" aria-pressed={tonightOnly} onClick={() => setTonightOnly((v) => !v)} className={cn(chip(tonightOnly), "ml-auto")}>
-                  Plays tonight
+              <div className="flex gap-2 sm:ml-auto">
+                <button
+                  type="button"
+                  aria-pressed={fitsOnly}
+                  onClick={() => (setFitsOnly((v) => !v), setShown(PAGE))}
+                  title="Only players you can add right now: an open spot for their position and room under the cap"
+                  className={chip(fitsOnly)}
+                >
+                  Fits your five
                 </button>
-              )}
+                {slateOpen && (
+                  <button type="button" aria-pressed={tonightOnly} onClick={() => setTonightOnly((v) => !v)} className={chip(tonightOnly)}>
+                    Plays tonight
+                  </button>
+                )}
+              </div>
             </div>
           </div>
           {loading && !players.length ? (
             <div className="space-y-2 p-4">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} light className="h-11 rounded-lg" />)}</div>
-          ) : matches.length ? (
+          ) : list.length ? (
             <>
               <PoolHeader />
               <ul>
-                {matches.slice(0, shown).map((p) => (
-                  <PlayerRow key={p.key} p={p} picked={picked.some((x) => x.key === p.key)} blocker={blockerFor(p)} onToggle={() => toggle(p)} onOpen={() => setOpen(p)} />
+                {list.slice(0, shown).map((p) => (
+                  <PlayerRow key={p.key} p={p} picked={isPicked(p)} blocker={blockerFor(p)} onToggle={() => toggle(p)} onOpen={() => setOpen(p)} />
                 ))}
               </ul>
-              {matches.length > shown && (
+              {list.length > shown && (
                 <button type="button" onClick={() => setShown((n) => n + PAGE)} className="w-full border-t border-line py-3 text-[13px] font-semibold text-orange hover:bg-raised">
-                  Show more ({matches.length - shown})
+                  Show more ({list.length - shown})
                 </button>
+              )}
+              {fitsOnly && hidden > 0 && (
+                <p className="border-t border-line px-4 py-3 text-center text-[12px] text-gray-400">
+                  {picked.length === 5 ? "Your five is full: remove a player to see who fits." : `${hidden} players don't fit your five right now.`}{" "}
+                  <button type="button" onClick={() => setFitsOnly(false)} className="font-semibold text-orange hover:underline">Show everyone</button>
+                </p>
               )}
             </>
           ) : (
-            <p className="px-4 py-8 text-[14px] text-gray-300">No players match.</p>
+            <p className="px-4 py-8 text-[14px] text-gray-300">
+              {fitsOnly && matches.length ? (
+                <>
+                  Nobody here fits your five. Remove a player or{" "}
+                  <button type="button" onClick={() => setFitsOnly(false)} className="font-semibold text-orange hover:underline">show everyone</button>.
+                </>
+              ) : (
+                "No players match."
+              )}
+            </p>
           )}
         </section>
 
