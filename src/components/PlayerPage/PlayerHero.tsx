@@ -1,5 +1,5 @@
 import { CSSProperties } from "react";
-import { Link } from "react-router-dom";
+import { BackLink } from "@/components/ui/back-link";
 import { cn } from "@/lib/utils";
 import Player from "../../entities/Player";
 import { UpcomingGame } from "../../hooks/useTeamSummary";
@@ -60,9 +60,9 @@ const PlayerHero = ({ player, rating, archetype, wingspan, next }: Props) => {
         "md:bg-[linear-gradient(100deg,var(--team)_0%,var(--team-cc)_40%,#1b1c20_100%)]",
       )}
     >
-      <Link to={teamPath(abv)} className="text-[13px] text-white/80 hover:text-white md:text-[14px]">
-        ‹ {team ? nickname(team.name) : abv} roster
-      </Link>
+      <BackLink to={teamPath(abv)} onColor>
+        {team ? nickname(team.name) : abv} roster
+      </BackLink>
       <div className="mt-2 flex flex-wrap items-end gap-3 md:mt-1.5 md:flex-nowrap md:gap-7">
         <img
           src={headshot(player)}

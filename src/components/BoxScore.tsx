@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
+import { BackLink } from "@/components/ui/back-link";
 import { cn } from "@/lib/utils";
 import useBoxScore from "../hooks/useBoxScore";
 import { shortDate, toUrlDate } from "../utils/dates";
@@ -65,9 +66,9 @@ const BoxScore = () => {
 
   return (
     <div className="flex flex-col gap-4 md:gap-5">
-      <Link to={date ? `/scoreboard/${toUrlDate(date)}` : "/scoreboard"} className="w-fit text-[14px] text-gray-300 hover:text-white">
-        ‹ Scores{date ? ` · ${shortDate(date)}` : ""}
-      </Link>
+      <BackLink to={date ? `/scoreboard/${toUrlDate(date)}` : "/scoreboard"}>
+        Scores{date ? ` · ${shortDate(date)}` : ""}
+      </BackLink>
 
       <GameHeader away={away} home={home} game={data.game} />
       <GameLeaders away={away} home={home} />
