@@ -15,8 +15,8 @@ export class RunsController {
   ) {}
 
   /**
-   * GET /api/runs/slate: the night a new run is for (tonight, or the next day
-   * with games), its games and the lock time. ?date=YYYY-MM-DD: that night's
+   * GET /api/runs/slate: the nights a new run can be for (tonight and
+   * tomorrow, or the next night with games), each with its games and lock time. ?date=YYYY-MM-DD: that night's
    * games, for answering a challenge. Public: the build page shows it signed out.
    */
   @Get("slate")
@@ -27,7 +27,9 @@ export class RunsController {
       const games = await this.slates.games(date);
       return { date, games };
     }
-    return (await this.slates.next()) ?? { date: null, games: [], lockAt: null };
+    const nights = await this.slates.nights();
+    // `nights`: what a new run can pick. The rest is the first night (older pages read it).
+    return { ...(nights[0] ?? { date: null, games: [], lockAt: null }), nights };
   }
 
   /** GET /api/runs: your runs, and your record. */

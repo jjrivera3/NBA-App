@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { MdClose, MdEvent } from "react-icons/md";
+import type { Slate } from "../../runit/useSlate";
 import { panel } from "@/components/ui/panel";
 import { SearchIcon } from "@/components/ui/search-icon";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -213,9 +214,47 @@ function PlayerRow({ p, picked, blocker, onToggle, onOpen }: { p: PoolPlayer; pi
   );
 }
 
-/** Which night the run is for and when lineups lock, above everything else. */
-function NightBanner({ night, lockAt, games, loading }: { night: string | null; lockAt: string | null; games: number; loading: boolean }) {
+type Night = Required<Pick<Slate, "date" | "games">> & { date: string; lockAt?: string | null };
+
+const gamesText = (n: number) => `${n} game${n === 1 ? "" : "s"}`;
+const upcomingGames = (night: Pick<Slate, "games">) => night.games.filter((g) => g.state === "pre" && Date.parse(g.start) > Date.now());
+
+/**
+ * Which night the run is for and when lineups lock, above everything else. Starting
+ * a run with games tonight and tomorrow: pick one (not further out: injuries and
+ * rest days are announced the day of the game).
+ */
+function NightPicker({ nights, night, lockAt, onPick, loading }: { nights: Night[]; night: string | null; lockAt: string | null; onPick?: (date: string) => void; loading: boolean }) {
   if (loading) return <Skeleton className="mt-5 h-[68px] rounded-xl" />;
+  if (onPick && nights.length > 1)
+    return (
+      <div className="mt-5">
+        <p className="mb-2 text-[12px] font-bold tracking-[0.06em] text-gray-400 uppercase">Which night?</p>
+        <div className="grid grid-cols-2 gap-2.5 md:max-w-[560px]" role="radiogroup" aria-label="Which night">
+          {nights.map((n) => {
+            const on = n.date === night;
+            return (
+              <button
+                key={n.date}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => onPick(n.date)}
+                className={cn(
+                  "rounded-xl border px-3.5 py-3 text-left transition-colors md:px-4",
+                  on ? "border-orange bg-orange/10" : "border-line-strong bg-card hover:bg-raised",
+                )}
+              >
+                <span className={cn("block text-[15px] font-semibold md:text-[16px]", on ? "text-orange" : "text-white")}>{nightName(n.date)}</span>
+                <span className="block text-[12px] text-gray-300 md:text-[13px]">{shortDate(n.date)} · {gamesText(upcomingGames(n).length)}</span>
+                {n.lockAt && <span className="mt-0.5 block text-[12px] text-gray-400">Locks {tipTime(n.lockAt)}</span>}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  const current = nights.find((n) => n.date === night);
   const later = night && nightName(night) !== "Tonight";
   return (
     <div className="mt-5 flex items-center gap-3.5 rounded-xl border border-orange/30 bg-orange/10 px-4 py-3">
@@ -226,8 +265,8 @@ function NightBanner({ night, lockAt, games, loading }: { night: string | null; 
             {nightName(night)} <span className="font-normal text-gray-300">· {shortDate(night)}</span>
           </p>
           <p className="text-[13px] text-gray-200">
-            {later && "No games left to tip off tonight, so this run is for the next night with games. "}
-            {games > 0 && `${games} game${games === 1 ? "" : "s"}. `}
+            {later && onPick && "No games left to tip off tonight, so this run is for the next night with games. "}
+            {current && `${gamesText(upcomingGames(current).length)}. `}
             {lockAt && `Lineups lock at the first tip-off, ${tipTime(lockAt)}.`}
           </p>
         </div>
@@ -249,9 +288,17 @@ export default function RunItBuild() {
   // The night: a challenge's own night, or the next night with games for a new run.
   const slateQuery = useSlate(acceptId ? answering?.date : undefined, !acceptId || !!answering);
   const slate = slateQuery.data;
-  const night = invite?.date ?? slate?.date ?? null;
-  const lockTime = invite ? invite.lockAt : (slate?.lockAt ?? null);
-  const { players: everyone, loading: poolLoading } = usePlayerPool(slate?.games);
+  // A new run: the nights it can be for (tonight and tomorrow), the first unless picked.
+  const nights: Night[] = useMemo(
+    () => (slate?.nights ?? (slate?.date ? [{ date: slate.date, games: slate.games, lockAt: slate.lockAt }] : [])) as Night[],
+    [slate],
+  );
+  const [nightChoice, setNightChoice] = useState<string | null>(null);
+  const chosen = nights.find((n) => n.date === nightChoice) ?? nights[0];
+  const answeringNight: Night | undefined = invite && slate ? { date: invite.date, games: slate.games, lockAt: invite.lockAt } : undefined;
+  const night = invite?.date ?? chosen?.date ?? null;
+  const lockTime = invite ? invite.lockAt : (chosen?.lockAt ?? null);
+  const { players: everyone, loading: poolLoading } = usePlayerPool(slate ? ((invite ? slate.games : chosen?.games) ?? []) : undefined);
   // Only players whose game that night is still to tip off can be picked, so only they're listed.
   const players = useMemo(() => everyone.filter((p) => p.game?.upcoming), [everyone]);
   const loading = poolLoading || slateQuery.isLoading;
@@ -300,19 +347,36 @@ export default function RunItBuild() {
   const guess = call ?? projected;
   const pointsCall = picked.length === 5 && <PointsCall value={guess} projected={projected} onChange={setCall} />;
 
-  // Keep the draft as it changes; bring it back once the players have loaded.
+  /** Players whose team plays (and hasn't tipped off) that night. */
+  const playsOn = (n: Night | undefined) => {
+    const teams = new Set(n ? upcomingGames(n).flatMap((g) => g.teams) : []);
+    return (p: PoolPlayer) => teams.has(p.team);
+  };
+  // Another night: keep the picks who play that night too.
+  const pickNight = (date: string) => {
+    setNightChoice(date);
+    const plays = playsOn(nights.find((n) => n.date === date));
+    setPicked((now) => now.filter(plays));
+  };
+
+  // Keep the draft as it changes; bring it back (its night too) once the players have loaded.
   const restored = useRef(false);
   useEffect(() => {
-    if (restored.current || !players.length) return;
+    if (restored.current || !everyone.length || !slate || (acceptId && !answeringNight)) return;
     restored.current = true;
     const d = readDraft();
-    if (!d || d.accept !== (acceptId ?? null) || d.date !== night) return;
-    const byKey = new Map(players.map((p) => [p.key, p]));
-    setPicked(d.keys.flatMap((k) => (byKey.has(k) ? [byKey.get(k)!] : [])));
+    if (!d || d.accept !== (acceptId ?? null)) return;
+    const its = acceptId ? (d.date === answeringNight?.date ? answeringNight : undefined) : nights.find((n) => n.date === d.date);
+    if (!its) return; // that night is gone
+    if (!acceptId) setNightChoice(its.date);
+    const plays = playsOn(its);
+    const byKey = new Map(everyone.map((p) => [p.key, p]));
+    setPicked(d.keys.flatMap((k) => (byKey.has(k) && plays(byKey.get(k)!) ? [byKey.get(k)!] : [])));
     setCap(d.cap);
     setCall(d.call);
     setMessage(d.message ?? "");
-  }, [players, acceptId, night]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [everyone, slate, acceptId, answeringNight]);
   useEffect(() => {
     if (!restored.current) return;
     const d: Draft = { accept: acceptId ?? null, date: night, cap: chosenCap, keys: picked.map((p) => p.key), call, message };
@@ -326,7 +390,7 @@ export default function RunItBuild() {
     if (!me.data) return;
     if (!me.data.onboarded) return openProfile();
     const five = picked;
-    lock.mutate(invite ? { five, guess, accept: invite.id } : { five, guess, cap, message: message.trim() || undefined }, {
+    lock.mutate(invite ? { five, guess, accept: invite.id } : { five, guess, cap, date: night ?? undefined, message: message.trim() || undefined }, {
       onSuccess: (run) => {
         sessionStorage.removeItem(DRAFT);
         navigate(`/run-it/${run.id}`);
@@ -395,7 +459,13 @@ export default function RunItBuild() {
       <p className="mt-1 text-[14px] text-gray-300">
         {invite ? `${capName(cap)} cap (${cap}). ${invite.opponent.name}'s five stays hidden until tip-off.` : "G, F, C and two flex spots, all under the 2K cap. Your friend won't see your five until tip-off."}
       </p>
-      <NightBanner night={night} lockAt={lockTime} games={slate?.games.filter((g) => g.state === "pre").length ?? 0} loading={slateQuery.isLoading} />
+      <NightPicker
+        nights={invite ? (answeringNight ? [answeringNight] : []) : nights}
+        night={night}
+        lockAt={lockTime}
+        onPick={invite ? undefined : pickNight}
+        loading={slateQuery.isLoading}
+      />
 
       {!invite && (
         <div className={cn(panel, "mt-5 p-4")}>
@@ -417,7 +487,24 @@ export default function RunItBuild() {
 
       <div className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-[1fr_340px] lg:grid-cols-[1fr_380px]">
         <section className={cn(panel, "min-w-0")} aria-label="Players">
-          <div className="sticky top-16 z-10 space-y-3 rounded-t-xl border-b border-line bg-card px-3 pb-3 md:px-4 md:pb-4">
+          <div className="sticky top-16 z-10 space-y-3 rounded-t-xl border-b border-line bg-card px-3 pt-3 pb-3 md:px-4 md:pt-4 md:pb-4">
+            <label className="flex h-12 items-center gap-3 rounded-lg border border-line-strong bg-page px-3.5 focus-within:border-[#63b3ed]">
+              <SearchIcon />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => (setQuery(e.target.value), setShown(PAGE))}
+                placeholder="Find a player, or a team (GSW)"
+                aria-label="Search the player pool"
+                enterKeyHint="search"
+                className="min-w-0 flex-1 bg-transparent text-[16px] outline-none [&::-webkit-search-cancel-button]:hidden"
+              />
+              {query && (
+                <button type="button" onClick={() => (setQuery(""), setShown(PAGE))} aria-label="Clear search" className="grid size-7 place-items-center rounded-md text-gray-300 hover:bg-raised hover:text-white">
+                  <MdClose className="size-4" />
+                </button>
+              )}
+            </label>
             <TabBar
               id="pool"
               label="Players"
@@ -432,16 +519,6 @@ export default function RunItBuild() {
                 </>
               )}
             />
-            <label className="flex h-10 items-center gap-2.5 rounded-lg border border-line-strong bg-page px-3 focus-within:border-[#63b3ed]">
-              <SearchIcon />
-              <input
-                value={query}
-                onChange={(e) => (setQuery(e.target.value), setShown(PAGE))}
-                placeholder="Search players or a team (GSW)"
-                aria-label="Search the player pool"
-                className="min-w-0 flex-1 bg-transparent text-[14px] outline-none"
-              />
-            </label>
             <div className="flex flex-wrap items-center gap-2">
               {POSITIONS.map((p) => (
                 <button key={p} type="button" aria-pressed={pos === p} onClick={() => (setPos(p), setShown(PAGE))} className={chip(pos === p)}>

@@ -22,6 +22,8 @@ export interface FiveInput {
 
 export interface CreateInput extends FiveInput {
   cap?: unknown;
+  /** YYYY-MM-DD: one of the nights /api/runs/slate offers. Default: the first. */
+  date?: unknown;
   message?: unknown;
 }
 
@@ -56,9 +58,11 @@ export class RunsService {
     if (!CAPS.includes(cap as (typeof CAPS)[number])) throw new BadRequestException("Pick a cap: 400, 430 or 460");
     const message = typeof body.message === "string" ? body.message.trim().slice(0, MAX_MESSAGE) || null : null;
 
-    // The next night with games to come: tonight, or the next day with games.
-    const slate = await this.slate.next();
-    if (!slate) throw new ConflictException("There are no NBA games in the next week. Come back when the schedule picks up.");
+    // Tonight or tomorrow (whichever they picked, the first by default).
+    const nights = await this.slate.nights();
+    if (!nights.length) throw new ConflictException("There are no NBA games in the next week. Come back when the schedule picks up.");
+    const slate = body.date === undefined ? nights[0] : nights.find((n) => n.date === body.date);
+    if (!slate) throw new BadRequestException("Runs can be for tonight or tomorrow night. Pick one of those.");
     const { date } = slate;
     const lockAt = new Date(slate.lockAt);
     const { lineup, guess } = await this.checkFive(body, cap, await this.slate.games(date));

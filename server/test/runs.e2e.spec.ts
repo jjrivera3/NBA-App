@@ -66,9 +66,12 @@ describe.skipIf(!DB)("Run It (e2e)", () => {
       .overrideProvider(SlateService)
       .useValue({
         games: async () => slate(),
-        next: async () => {
+        nights: async () => {
           const upcoming = slate().filter((g) => g.state === "pre");
-          return { date: "2026-12-10", games: upcoming, lockAt: new Date(firstTip).toISOString() };
+          return [
+            { date: "2026-12-10", games: upcoming, lockAt: new Date(firstTip).toISOString() },
+            { date: "2026-12-11", games: upcoming, lockAt: new Date(firstTip + 24 * H).toISOString() },
+          ];
         },
       })
       .overrideProvider(TopicManager)
@@ -111,6 +114,7 @@ describe.skipIf(!DB)("Run It (e2e)", () => {
     const res = await request(server).get("/api/runs/slate").expect(200);
     expect(res.body).toMatchObject({ date: "2026-12-10", lockAt: new Date(firstTip).toISOString() });
     expect(res.body.games.map((g: { id: string }) => g.id)).toEqual(["401", "402"]);
+    expect(res.body.nights.map((n: { date: string }) => n.date)).toEqual(["2026-12-10", "2026-12-11"]);
     await request(server).get("/api/runs/slate?date=nope").expect(400);
   });
 
@@ -198,6 +202,14 @@ describe.skipIf(!DB)("Run It (e2e)", () => {
 
     const list = await request(server).get("/api/runs").set("Authorization", as("user_a")).expect(200);
     expect(list.body.record).toEqual({ won: 2, lost: 0 });
+  });
+
+  it("starts a run for tomorrow night, but no further out", async () => {
+    const post = (date: string) => request(server).post("/api/runs").set("Authorization", as("user_b")).send({ players: FIVE_B, cap: 430, guess: 90, date });
+    const tomorrow = await post("2026-12-11").expect(201);
+    expect(tomorrow.body).toMatchObject({ date: "2026-12-11", lockAt: new Date(firstTip + 24 * H).toISOString() });
+    await post("2026-12-15").expect(400);
+    await request(server).delete(`/api/runs/${tomorrow.body.id}`).set("Authorization", as("user_b")).expect(204);
   });
 
   it("expires a run nobody answered, and lets the challenger cancel one", async () => {

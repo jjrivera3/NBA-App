@@ -47,8 +47,8 @@ export function useLockIn() {
   const { getToken } = useServerAuth();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (v: { five: RunPlayer[]; guess: number } & ({ cap: number; message?: string } | { accept: string })) => {
-      const body = { players: picks(v.five), guess: v.guess, ...("accept" in v ? {} : { cap: v.cap, message: v.message }) };
+    mutationFn: async (v: { five: RunPlayer[]; guess: number } & ({ cap: number; date?: string; message?: string } | { accept: string })) => {
+      const body = { players: picks(v.five), guess: v.guess, ...("accept" in v ? {} : { cap: v.cap, date: v.date, message: v.message }) };
       const path = "accept" in v ? `/runs/${encodeURIComponent(v.accept)}/accept` : "/runs";
       return serverFetch<Run>(path, await getToken(), { method: "POST", body: JSON.stringify(body) });
     },

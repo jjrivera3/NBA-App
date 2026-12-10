@@ -61,11 +61,29 @@ export class SlateService {
    */
   async next(from = easternDate()): Promise<Slate | null> {
     for (let i = 0; i <= LOOK_AHEAD_DAYS; i++) {
-      const date = addDays(from, i);
-      const upcoming = (await this.games(date)).filter((g) => g.state === "pre" && Date.parse(g.start) > Date.now());
-      if (upcoming.length) return { date, games: upcoming, lockAt: new Date(Math.min(...upcoming.map((g) => Date.parse(g.start)))).toISOString() };
+      const night = await this.night(addDays(from, i));
+      if (night) return night;
     }
     return null;
+  }
+
+  /**
+   * The nights a new run can be for: tonight and tomorrow, those with games
+   * still to tip off. (Not further: injuries and rest days are announced the day
+   * of the game.) When neither has games, the next night that does.
+   */
+  async nights(from = easternDate()): Promise<Slate[]> {
+    const both = (await Promise.all([this.night(from), this.night(addDays(from, 1))])).filter((n): n is Slate => n !== null);
+    if (both.length) return both;
+    const next = await this.next(addDays(from, 2));
+    return next ? [next] : [];
+  }
+
+  /** One night's games still to tip off, or null if none. */
+  private async night(date: string): Promise<Slate | null> {
+    const upcoming = (await this.games(date)).filter((g) => g.state === "pre" && Date.parse(g.start) > Date.now());
+    if (!upcoming.length) return null;
+    return { date, games: upcoming, lockAt: new Date(Math.min(...upcoming.map((g) => Date.parse(g.start)))).toISOString() };
   }
 }
 

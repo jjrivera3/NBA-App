@@ -15,6 +15,8 @@ export interface Slate {
   games: SlateGame[];
   /** First tip-off still to come (a new run only). */
   lockAt?: string | null;
+  /** A new run: the nights it can be for (tonight and tomorrow), first is the default. */
+  nights?: { date: string; games: SlateGame[]; lockAt: string }[];
 }
 
 /**

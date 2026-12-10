@@ -24,6 +24,15 @@ describe("SlateService.next", () => {
     expect(next!.games.map((g) => g.id)).toEqual(["4"]);
   });
 
+  it("offers tonight and tomorrow, or the next night with games when both are empty", async () => {
+    const both = withNights({ "2026-12-09": [game("1", now + H)], "2026-12-10": [game("2", now + 25 * H)], "2026-12-11": [game("3", now + 49 * H)] });
+    expect((await both.nights("2026-12-09")).map((n) => n.date)).toEqual(["2026-12-09", "2026-12-10"]);
+    const tomorrowOnly = withNights({ "2026-12-09": [game("1", now - H, "post")], "2026-12-10": [game("2", now + 25 * H)] });
+    expect((await tomorrowOnly.nights("2026-12-09")).map((n) => n.date)).toEqual(["2026-12-10"]);
+    const later = withNights({ "2026-12-13": [game("4", now + 90 * H)] });
+    expect((await later.nights("2026-12-09")).map((n) => n.date)).toEqual(["2026-12-13"]);
+  });
+
   it("gives up after a week without games", async () => {
     expect(await withNights({}).next("2026-12-09")).toBeNull();
   });
