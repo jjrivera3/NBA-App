@@ -13,6 +13,7 @@ import { useCancelRun, useMyRuns, useRun } from "../../runit/useRuns";
 import { nightName, shortDate, tipTime } from "../../runit/useSlate";
 import { CategoryList, CategoryTable, FiveCard, FiveList, Flash, HeadToHead, MobileMatchup, PhoneScore, RunStrip } from "./LiveParts";
 import { TabBar, TabPanel } from "@/components/ui/tabs";
+import NicknamePrompt from "./NicknamePrompt";
 import { Avatar, Headshot, InjuryTag, OvrChip, SlotTag, StatusPill } from "../../runit/ui";
 import useInjuries from "../../runit/useInjuries";
 import { errorText, ServerApiError } from "../../services/server-api";
@@ -402,6 +403,8 @@ export default function RunPage() {
         )}
       </div>
       <div className="mt-4">
+        {/* Only where someone else sees your name: you're in this run. */}
+        {run && (run.viewer === "challenger" || run.viewer === "opponent") && <NicknamePrompt />}
         {run ? (
           run.status === "expired" || run.status === "canceled" ? <GoneRun run={run} />
           : run.viewer === "spectator" ? <FullRun run={run} />

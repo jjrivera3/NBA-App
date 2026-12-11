@@ -7,12 +7,12 @@ import { cn } from "@/lib/utils";
 import nbaTeams from "../data/nbateams";
 import { errorText } from "../services/server-api";
 import { profileDismissed, setProfileOpen as setOpen, useProfileOpen } from "./profileStore";
+import { NICKNAME, cleanNickname } from "./nickname";
 import { useMe, useUpdateProfile } from "./useMe";
 
 const TEAMS = [...nbaTeams].sort((a, b) => a.name.localeCompare(b.name));
 const USERNAME = /^[A-Za-z0-9_]{3,20}$/;
 /** Same rule as the server (users.service.ts). */
-const NICKNAME = /^[\p{L}\p{N}][\p{L}\p{N} .'’-]{0,19}$/u;
 
 /** "Joseph Rivera" -> "Joseph"; letters and digits only, padded to 3. */
 const suggest = (first?: string | null) => {
@@ -58,7 +58,7 @@ export default function ProfileDialog() {
   }, [isOpen, me.data?.id]);
 
   const nameOk = USERNAME.test(username.trim());
-  const nick = nickname.trim().replace(/\s+/g, " ");
+  const nick = cleanNickname(nickname);
   const nickOk = !nick || NICKNAME.test(nick);
   const canSave = nameOk && nickOk && (!welcome || age) && !save.isPending;
   const submit = (e: React.FormEvent) => {
