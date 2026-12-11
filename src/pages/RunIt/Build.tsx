@@ -6,6 +6,7 @@ import { panel } from "@/components/ui/panel";
 import { SearchIcon } from "@/components/ui/search-icon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TabBar, TabPanel } from "@/components/ui/tabs";
+import { BackLink } from "@/components/ui/back-link";
 import { cn } from "@/lib/utils";
 import usePageMeta from "../../hooks/usePageMeta";
 import useVisualBottom from "../../hooks/useVisualBottom";
@@ -16,7 +17,7 @@ import { Position } from "../../runit/types";
 import usePlayerPool, { PoolPlayer } from "../../runit/usePlayerPool";
 import useSlate, { longDate, nightName, shortDate, tipTime } from "../../runit/useSlate";
 import { useLockIn, useRun } from "../../runit/useRuns";
-import { Breadcrumb, CapMeter, Headshot, HowToWin, InjuryTag, OvrChip, SlotTag } from "../../runit/ui";
+import { CapMeter, Headshot, HowToWin, InjuryTag, OvrChip, SlotTag } from "../../runit/ui";
 import { authEnabled } from "../../auth/clerk";
 import { openProfile } from "../../auth/profileStore";
 import { useMe } from "../../auth/useMe";
@@ -538,10 +539,8 @@ export default function RunItBuild() {
 
   return (
     <div className="mx-auto max-w-[1200px] px-4 pt-6 pb-28 md:px-6 md:pb-16">
-      <Breadcrumb>
-        <Link to="/run-it" className="hover:text-white">Run It</Link> / {invite ? `${invite.opponent.name}'s challenge` : editing ? "Edit your five" : "New run"}
-      </Breadcrumb>
-      <h1 className="mt-1 text-[26px] font-semibold text-white md:text-[30px]">{invite ? `Answer ${invite.opponent.name}'s challenge` : editing ? "Edit your five" : "Build your five"}</h1>
+      <BackLink to="/run-it">Run It</BackLink>
+      <h1 className="mt-4 text-[26px] font-semibold text-white md:text-[30px]">{invite ? `Answer ${invite.opponent.name}'s challenge` : editing ? "Edit your five" : "Build your five"}</h1>
       <p className="mt-1 text-[14px] text-gray-300">
         {invite
           ? `${capName(cap)} cap (${cap}). ${invite.opponent.name}'s five stays hidden until tip-off.`

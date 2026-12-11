@@ -72,8 +72,6 @@ export function CapMeter({ used, count, cap, nextMax, compact }: { used: number;
   );
 }
 
-export const Breadcrumb = ({ children }: { children: ReactNode }) => <p className="text-[13px] text-gray-400">{children}</p>;
-
 export const StatusPill = ({ kind, children }: { kind: "live" | "move" | "wait" | "win" | "loss"; children: ReactNode }) => (
   <span
     className={cn(

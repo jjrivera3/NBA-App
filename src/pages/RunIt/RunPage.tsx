@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { MdContentCopy, MdIosShare, MdLock } from "react-icons/md";
+import { BackLink } from "@/components/ui/back-link";
 import { panel } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -12,7 +13,7 @@ import { useCancelRun, useMyRuns, useRun } from "../../runit/useRuns";
 import { nightName, shortDate, tipTime } from "../../runit/useSlate";
 import { CategoryList, CategoryTable, FiveCard, FiveList, Flash, HeadToHead, MobileMatchup, PhoneScore, RunStrip } from "./LiveParts";
 import { TabBar, TabPanel } from "@/components/ui/tabs";
-import { Avatar, Breadcrumb, Headshot, InjuryTag, OvrChip, SlotTag, StatusPill } from "../../runit/ui";
+import { Avatar, Headshot, InjuryTag, OvrChip, SlotTag, StatusPill } from "../../runit/ui";
 import useInjuries from "../../runit/useInjuries";
 import { errorText, ServerApiError } from "../../services/server-api";
 
@@ -265,7 +266,6 @@ function PlayedRun({ run }: { run: Run }) {
   const headline = live
     ? leader === "you" ? "You're up" : leader === "opp" ? `${opp} is up` : "All square"
     : leader === "you" ? "You won the run" : `${opp} won the run`;
-  const cap = run.cap ?? DEFAULT_CAP;
   // Yahoo's header: each side's name, avatar and line under it, the score between.
   const side = (you: boolean) => {
     const color = you ? YOU_COLOR : OPP_COLOR;
@@ -290,7 +290,6 @@ function PlayedRun({ run }: { run: Run }) {
   // Players both fives have.
   const theirs = new Set((run.opponent.lineup ?? []).map((s) => s.player.key));
   const shared = new Set((run.you.lineup ?? []).map((s) => s.player.key).filter((k) => theirs.has(k)));
-  const metaChip = "rounded-full bg-raised-2 px-2.5 py-1 text-[12px] text-gray-300";
   // Phones: Yahoo's tabs under the score card.
   const [tab, setTab] = useState<(typeof PHONE_TABS)[number]>("Head to head");
 
@@ -337,10 +336,6 @@ function PlayedRun({ run }: { run: Run }) {
           </p>
         )}
 
-        <div className="mt-7 flex flex-wrap justify-center gap-2">
-          <span className={metaChip}>{run.length} · {run.scoring}</span>
-          <span className={metaChip}>{capName(cap)} cap {cap}</span>
-        </div>
         {!live && (
           <div className="mt-5 flex justify-center gap-3">
             <Link to="/run-it/new" className={primaryBtn}>Run It Back</Link>
@@ -387,10 +382,15 @@ export default function RunPage() {
 
   return (
     <div className={cn("mx-auto max-w-[1100px] px-4 pt-6 pb-16 md:px-6", (run?.status === "live" || run?.status === "final") && "xl:max-w-[1320px]")}>
-      <Breadcrumb>
-        <Link to="/run-it" className="hover:text-white">Run It</Link>
-        {run && run.viewer !== "spectator" && run.viewer !== "invited" && ` / vs ${run.opponent.name}`}
-      </Breadcrumb>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <BackLink to="/run-it">Run It</BackLink>
+        {run && (run.status === "live" || run.status === "final") && (
+          <p className="text-[12px] text-gray-400 sm:text-[13px]">
+            {shortDate(run.date)}
+            <span className="hidden sm:inline"> · {run.length} · {run.scoring} · {capName(run.cap ?? DEFAULT_CAP)}</span> · Cap {run.cap ?? DEFAULT_CAP}
+          </p>
+        )}
+      </div>
       <div className="mt-4">
         {run ? (
           run.status === "expired" || run.status === "canceled" ? <GoneRun run={run} />
