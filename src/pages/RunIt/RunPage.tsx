@@ -5,11 +5,12 @@ import { panel } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import usePageMeta from "../../hooks/usePageMeta";
-import { CategoryResult, DECIDED_BY, tiedText, DEFAULT_CAP, SLOTS, capName, capUsed, formatStat, scoreRun } from "../../runit/lineup";
+import { DECIDED_BY, tiedText, DEFAULT_CAP, SLOTS, capName, capUsed, scoreRun } from "../../runit/lineup";
 import { OPP_COLOR, YOU_COLOR, ghostBtn, primaryBtn } from "../../runit/style";
-import { LineupSpot, PlayerLine, Run, RunSide } from "../../runit/types";
+import { LineupSpot, Run } from "../../runit/types";
 import { useCancelRun, useRun } from "../../runit/useRuns";
 import { nightName, shortDate, tipTime } from "../../runit/useSlate";
+import { CategoryGrid, FiveCard } from "./LiveParts";
 import { Avatar, Breadcrumb, Headshot, InjuryTag, OvrChip, SlotTag, StatusPill } from "../../runit/ui";
 import useInjuries from "../../runit/useInjuries";
 import { errorText, ServerApiError } from "../../services/server-api";
@@ -232,75 +233,6 @@ function FullRun({ run }: { run: Run }) {
   );
 }
 
-function CategoryBar({ r }: { r: CategoryResult }) {
-  const total = r.you + r.opp;
-  // For TOV fewer is better, so the bar shows the other side's count.
-  const share = total ? (r.lowerWins ? r.opp : r.you) / total : 0.5;
-  return (
-    <li className="grid grid-cols-[52px_1fr_52px] items-center gap-3">
-      <span className={cn("text-right text-[18px]", r.winner === "you" ? "font-medium" : "font-light text-gray-300")} style={r.winner === "you" ? { color: YOU_COLOR } : undefined}>
-        {formatStat(r.you, r.pct)}
-      </span>
-      <div>
-        <p className="mb-1 text-center text-[11px] font-bold tracking-[0.06em] text-gray-400">{r.label}</p>
-        <div className="flex h-2 overflow-hidden rounded-full bg-page">
-          <div style={{ width: `${share * 100}%`, background: YOU_COLOR, opacity: r.winner === "you" ? 1 : 0.35 }} />
-          <div style={{ width: `${(1 - share) * 100}%`, background: OPP_COLOR, opacity: r.winner === "opp" ? 1 : 0.35 }} />
-        </div>
-      </div>
-      <span className={cn("text-[18px]", r.winner === "opp" ? "font-medium" : "font-light text-gray-300")} style={r.winner === "opp" ? { color: OPP_COLOR } : undefined}>
-        {formatStat(r.opp, r.pct)}
-      </span>
-    </li>
-  );
-}
-
-function Box({ side, color, title }: { side: RunSide; color: string; title: string }) {
-  const injuries = useInjuries();
-  const lines = new Map((side.lines ?? []).map((l) => [l.key, l]));
-  const cols = ["PTS", "REB", "AST", "STL", "BLK", "3PM", "FG", "TO"];
-  const cells = (l: PlayerLine | undefined) =>
-    l ? [l.line.pts, l.line.reb, l.line.ast, l.line.stl, l.line.blk, l.line.fg3m, `${l.line.fgm}-${l.line.fga}`, l.line.tov] : cols.map(() => "–");
-  return (
-    <section className={cn(panel, "overflow-hidden")}>
-      <h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold" style={{ color }}>{title}</h2>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[560px] text-[13px]">
-          <thead>
-            <tr className="text-[11px] tracking-[0.05em] text-gray-400">
-              <th className="py-2 pl-4 text-left font-bold">PLAYER</th>
-              {cols.map((c) => <th key={c} className="px-1.5 py-2 text-right font-bold last:pr-4">{c}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {(side.lineup ?? []).map(({ slot, player }) => {
-              const l = lines.get(player.key);
-              return (
-                <tr key={player.key} className="border-t border-line">
-                  <td className="py-2 pl-4">
-                    <div className="flex items-center gap-2.5">
-                      <SlotTag slot={slot} className="hidden w-10 text-[10px] sm:block" />
-                      <Headshot p={player} className="h-[30px] w-10" />
-                      <div className="min-w-0">
-                        <p className="truncate font-medium text-white">{player.name}</p>
-                        <p className="text-[11px] whitespace-nowrap text-gray-400">
-                          <InjuryTag injury={injuries?.get(String(player.espnID))} className="mr-1.5" />
-                          {player.team} · {l?.status ?? "–"}
-                        </p>
-                      </div>
-                    </div>
-                  </td>
-                  {cells(l).map((v, i) => <td key={i} className="px-1.5 py-2 text-right font-light text-gray-100 last:pr-4">{v}</td>)}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
-}
-
 /**
  * The live pill: how far along the night is across all ten players ("Live · 4 playing,
  * 3 done"), not one game's clock. Each player's own game clock is on his row.
@@ -329,6 +261,9 @@ function PlayedRun({ run }: { run: Run }) {
       <Avatar name={name} src={src} color={color} className="hidden size-10 text-[17px] sm:grid" />
     </div>
   );
+  // Players both fives have.
+  const theirs = new Set((run.opponent.lineup ?? []).map((s) => s.player.key));
+  const shared = new Set((run.you.lineup ?? []).map((s) => s.player.key).filter((k) => theirs.has(k)));
   const metaChip = "rounded-full bg-raised-2 px-2.5 py-1 text-[12px] text-gray-300";
 
   return (
@@ -353,21 +288,9 @@ function PlayedRun({ run }: { run: Run }) {
           {tied > 0 && <span className="font-normal text-gray-400"> · {tiedText(tied)}</span>}
         </p>
 
-        {/* Who leads each category, at a glance. */}
-        <ol className="mx-auto mt-5 grid max-w-[640px] grid-cols-4 gap-1.5 sm:grid-cols-8" aria-label="Category leaders">
-          {results.map((r) => (
-            <li
-              key={r.label}
-              title={`${r.label}: you ${formatStat(r.you, r.pct)}, ${opp} ${formatStat(r.opp, r.pct)}`}
-              className={cn(
-                "rounded-md py-1.5 text-center text-[11px] font-bold tracking-[0.05em]",
-                r.winner === "you" ? "bg-orange/15 text-orange" : r.winner === "opp" ? "bg-[#63b3ed]/15 text-[#63b3ed]" : "bg-raised-2 text-gray-400",
-              )}
-            >
-              {r.label}
-            </li>
-          ))}
-        </ol>
+        <div className="mt-6">
+          <CategoryGrid results={results} opp={opp} />
+        </div>
 
         {!live && decidedBy && decidedBy !== "categories" && (
           <p className="mt-4 text-center text-[13px] text-gray-200">
@@ -390,17 +313,9 @@ function PlayedRun({ run }: { run: Run }) {
         )}
       </section>
 
-      <section className={cn(panel, "p-5")}>
-        <div className="mb-4 flex justify-between text-[13px] font-semibold">
-          <span style={{ color: YOU_COLOR }}>You</span>
-          <span style={{ color: OPP_COLOR }}>{opp}</span>
-        </div>
-        <ol className="space-y-3.5">{results.map((r) => <CategoryBar key={r.label} r={r} />)}</ol>
-      </section>
-
-      <div className="space-y-5">
-        <Box side={run.you} color={YOU_COLOR} title="Your five" />
-        <Box side={run.opponent} color={OPP_COLOR} title={`${opp}'s five`} />
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <FiveCard side={run.you} title="Your five" you shared={shared} />
+        <FiveCard side={run.opponent} title={`${opp}'s five`} you={false} shared={shared} />
       </div>
     </div>
   );
