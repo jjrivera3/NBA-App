@@ -37,6 +37,20 @@ export interface PoolPlayer extends RunPlayer {
   avg: SeasonAvg | null;
   /** 2K overall and the rating groups, as the 2K rankings page shows them. */
   ratings: { short: string; label: string; value: number }[];
+  /** On the injury report (tank01's roster data), or null. */
+  injury: PoolInjury | null;
+}
+
+export interface PoolInjury {
+  out: boolean; // "Out"; otherwise day-to-day
+  note?: string; // "Dec 2: LaVine (knee) remains sidelined…"
+  returns?: string; // expected return, YYYYMMDD
+}
+
+function injuryOf(p: Player | undefined): PoolInjury | null {
+  const i = p?.injury as { designation?: string; description?: string; injReturnDate?: string } | undefined;
+  if (!i?.designation) return null;
+  return { out: /out/i.test(i.designation), note: i.description || undefined, returns: i.injReturnDate || undefined };
 }
 
 const num = (v?: string | null) => (v == null || v === "" ? 0 : Number(v) || 0);
@@ -84,6 +98,7 @@ export default function usePlayerPool(slate: SlateGame[] | undefined) {
         playerID: byEspn.get(String(p.espnID))?.playerID,
         path: p.path,
         avg: seasonAvg(byEspn.get(String(p.espnID))),
+        injury: injuryOf(byEspn.get(String(p.espnID))),
         ratings: SORTS.filter((x) => x.key !== "ovr").map((x) => ({ short: x.short, label: x.label, value: Math.round(p.values[x.key as SortKey]) })),
       }))
       .sort((a, b) => b.ovr - a.ovr || a.name.localeCompare(b.name));

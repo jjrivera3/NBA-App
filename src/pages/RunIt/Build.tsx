@@ -15,7 +15,7 @@ import { Position } from "../../runit/types";
 import usePlayerPool, { PoolPlayer } from "../../runit/usePlayerPool";
 import useSlate, { longDate, nightName, shortDate, tipTime } from "../../runit/useSlate";
 import { useLockIn, useRun } from "../../runit/useRuns";
-import { Breadcrumb, CapMeter, Headshot, HowToWin, OvrChip, SlotTag } from "../../runit/ui";
+import { Breadcrumb, CapMeter, Headshot, HowToWin, InjuryTag, OvrChip, SlotTag } from "../../runit/ui";
 import { authEnabled } from "../../auth/clerk";
 import { openProfile } from "../../auth/profileStore";
 import { useMe } from "../../auth/useMe";
@@ -147,7 +147,7 @@ function YourFive({ picked, onRemove, compact }: { picked: PoolPlayer[]; onRemov
                 <Headshot p={p} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[14px] font-medium text-white">{p.name}</p>
-                  <p className="truncate text-[12px] text-gray-400">{p.team} · {p.pos}</p>
+                  <p className="truncate text-[12px] text-gray-400"><InjuryTag injury={p.injury} className="mr-1.5" />{p.team} · {p.pos}</p>
                 </div>
                 <OvrChip ovr={p.ovr} />
                 <button type="button" onClick={() => onRemove(p)} aria-label={`Remove ${p.name}`} className="grid size-7 place-items-center rounded-md text-gray-300 hover:bg-raised-2 hover:text-white">
@@ -185,6 +185,7 @@ function PlayerRow({ p, picked, blocker, onToggle, onOpen }: { p: PoolPlayer; pi
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[14px] font-medium text-white group-hover:text-orange">{p.name}</span>
           <span className="block truncate text-[12px] text-gray-400">
+            <InjuryTag injury={p.injury} className="mr-1.5" />
             {p.team} · {p.pos ?? "—"}
             <span className="lg:hidden">{p.avg && ` · ${p.avg.pts.toFixed(1)} pts`}</span>
             <span className="hidden sm:inline"> · {p.game ? p.game.label : "No game"}</span>
@@ -358,9 +359,11 @@ export default function RunItBuild() {
   const blockerFor = (p: PoolPlayer) => addBlocker(picked, p, cap, cheapest);
   // "Can add": players you could add right now, plus the ones you've picked.
   const isPicked = (p: PoolPlayer) => picked.some((x) => x.key === p.key);
-  const canAdd = matches.filter((p) => isPicked(p) || !blockerFor(p));
+  // Out on the injury report: not offered here (still under "All players", as reports lag a return).
+  const canAdd = matches.filter((p) => isPicked(p) || (!blockerFor(p) && !p.injury?.out));
   const list = view === "Can add" ? canAdd : matches;
   const hidden = matches.length - canAdd.length;
+  const hiddenOut = matches.filter((p) => !isPicked(p) && !blockerFor(p) && p.injury?.out).length;
   const used = capUsed(picked);
   const ready = picked.length === 5 && used <= cap;
   // Can the open spots still be filled? (Only after switching to a lower cap.)
@@ -598,7 +601,7 @@ export default function RunItBuild() {
                 )}
                 {view === "Can add" && hidden > 0 && list.length <= shown && (
                   <p className="border-t border-line px-4 py-3 text-center text-[12px] text-gray-400">
-                    {picked.length === 5 ? "Your five is full: remove a player to add someone else." : `${hidden} more can't be added right now (cap or position).`}{" "}
+                    {picked.length === 5 ? "Your five is full: remove a player to add someone else." : hiddenOut === hidden ? `${hidden} more are listed as out injured.` : `${hidden} more can't be added right now (cap, position${hiddenOut ? " or out injured" : ""}).`}{" "}
                     <button type="button" onClick={() => setView("All players")} className="font-semibold text-orange hover:underline">See all players</button>
                   </p>
                 )}

@@ -7,7 +7,7 @@ import usePlayerGameLog, { PlayerGame } from "../hooks/usePlayerGameLog";
 import { fromTank01Abv } from "../utils/teams";
 import { primaryBtn } from "./style";
 import { PoolPlayer } from "./usePlayerPool";
-import { Headshot, OvrChip } from "./ui";
+import { Headshot, InjuryTag, OvrChip } from "./ui";
 
 /** Wide screens get a panel from the right; phones a sheet from the bottom. */
 function useWide() {
@@ -67,6 +67,9 @@ function LastFive({ playerID }: { playerID?: string }) {
   );
 }
 
+/** "Dec 16" from tank01's "20261216". */
+const returnDate = (d: string) => new Date(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}T12:00:00`).toLocaleDateString([], { month: "short", day: "numeric" });
+
 const sectionTitle = "mb-2.5 text-[11px] font-bold tracking-[0.06em] text-gray-400 uppercase";
 
 /** A player's numbers, to help pick: season averages in the categories, last 5 games, 2K ratings. */
@@ -108,6 +111,16 @@ export default function PlayerSheet({
                 </div>
                 <OvrChip ovr={p.ovr} className="ml-auto text-[15px] leading-7" />
               </div>
+
+              {p.injury && (
+                <div className={cn("mt-4 rounded-lg px-3 py-2.5 text-[13px]", p.injury.out ? "bg-[rgba(229,62,62,0.12)]" : "bg-[rgba(236,201,75,0.1)]")}>
+                  <p className="flex items-center gap-2 font-semibold text-white">
+                    <InjuryTag injury={p.injury} />
+                    {p.injury.returns ? `Expected back ${returnDate(p.injury.returns)}` : p.injury.out ? "Out" : "Day-to-day"}
+                  </p>
+                  {p.injury.note && <p className="mt-1 text-gray-300">{p.injury.note}</p>}
+                </div>
+              )}
 
               <section className="mt-5">
                 <h3 className={sectionTitle}>Season averages{p.avg && ` · ${p.avg.gp} games · ${one(p.avg.min)} min`}</h3>
