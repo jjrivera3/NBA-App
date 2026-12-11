@@ -5,9 +5,9 @@ import { Link } from "react-router-dom";
 import { IoBasketball } from "react-icons/io5";
 import { cn } from "@/lib/utils";
 import { CategoryResult, formatStat, scoreRun } from "../../runit/lineup";
-import { LIVE_TINT, OPP_COLOR, YOU_COLOR } from "../../runit/style";
+import { LIVE_TINT, OPP_COLOR, WIN_FILL, YOU_COLOR } from "../../runit/style";
 import { GameScore, LineupSpot, PlayerLine, Run, RunSide, StatLine } from "../../runit/types";
-import { Headshot, InjuryTag, SlotTag } from "../../runit/ui";
+import { Avatar, Headshot, InjuryTag, SlotTag } from "../../runit/ui";
 import useInjuries from "../../runit/useInjuries";
 
 /** Counts the times `value` has changed, so a change can light up (see Glow). */
@@ -321,7 +321,7 @@ export function HeadToHead({ run, results, shared }: { run: { you: RunSide; oppo
 export function CategoryTable({ results, you, opp, youCats, oppCats }: { results: CategoryResult[]; you: string; opp: string; youCats: number; oppCats: number }) {
   const row = (who: "you" | "opp", name: string, color: string, won: number) => (
     <tr className="border-t border-line">
-      <th scope="row" className="py-3 pl-4 text-left text-[15px] font-semibold" style={{ color }}>{name}</th>
+      <th scope="row" className="py-3 pl-4 text-left text-[15px] font-medium" style={{ color }}>{name}</th>
       {results.map((r) => {
         const lead = r.winner === who;
         return (
@@ -329,7 +329,7 @@ export function CategoryTable({ results, you, opp, youCats, oppCats }: { results
             key={r.label}
             value={formatStat(who === "you" ? r.you : r.opp, r.pct)}
             className={cn("py-3 text-center text-[16px] tabular-nums", lead ? "font-semibold text-white" : "text-gray-400")}
-            style={lead ? { background: `${color}30` } : undefined}
+            style={lead ? { background: WIN_FILL } : undefined}
           />
         );
       })}
@@ -471,30 +471,31 @@ export function RunStrip({ runs, current }: { runs: Run[]; current: string }) {
       {runs.map((r) => {
         const { youCats, oppCats, leader } = scoreRun(r);
         const on = r.id === current;
-        const row = (name: string, n: number, color: string, lead: boolean) => (
-          <span className="flex items-center gap-3">
-            <span className="size-2 flex-none rounded-full" style={{ background: color }} />
-            <span className={cn("min-w-0 flex-1 truncate text-[14px]", lead ? "font-semibold text-white" : "text-gray-300")}>{name}</span>
-            <span className={cn("text-[16px] tabular-nums", lead ? "font-semibold text-white" : "text-gray-400")}>
-              <Flash value={n} />
-            </span>
-          </span>
-        );
+        const live = r.status === "live";
+        const how = live ? (leader === "you" ? "Up" : leader === "opp" ? "Down" : "Tied") : leader === "you" ? "Won" : "Lost";
         return (
           <Link
             key={r.id}
             to={`/run-it/${r.id}`}
             aria-current={on ? "page" : undefined}
             className={cn(
-              "w-[176px] flex-none space-y-1 rounded-xl border px-3.5 py-2.5 transition-colors",
-              on ? "border-[#f8991d]/70 bg-raised" : "border-line bg-card hover:border-line-strong hover:bg-raised/60",
+              "flex w-[210px] flex-none items-center gap-3 rounded-xl border px-3 py-2.5 transition-colors",
+              on ? "border-[#f8991d]/60 bg-raised" : "border-line bg-card hover:border-line-strong hover:bg-raised/60",
             )}
           >
-            <span className="flex items-center gap-1.5 text-[10px] font-bold tracking-[0.08em] text-gray-400">
-              {r.status === "live" ? <><span className="size-1.5 rounded-full bg-[#fc8181]" /><span className="text-[#fc8181]">LIVE</span></> : "FINAL"}
+            <Avatar name={r.opponent.name} src={r.opponent.imageUrl} color={OPP_COLOR} className="size-9 text-[14px]" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[14px] text-white">vs {r.opponent.name}</span>
+              <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-gray-400">
+                {live && <span className="size-1.5 flex-none rounded-full bg-[#fc8181]" />}
+                {live ? "Live" : "Final"} · {how}
+              </span>
             </span>
-            {row("You", youCats, YOU_COLOR, leader === "you")}
-            {row(r.opponent.name, oppCats, OPP_COLOR, leader === "opp")}
+            <span className="flex-none text-[17px] tabular-nums">
+              <span className={leader === "you" ? "font-medium" : "text-gray-400"} style={leader === "you" ? { color: YOU_COLOR } : undefined}><Flash value={youCats} /></span>
+              <span className="px-0.5 text-gray-500">–</span>
+              <span className={leader === "opp" ? "font-medium text-white" : "text-gray-400"}><Flash value={oppCats} /></span>
+            </span>
           </Link>
         );
       })}

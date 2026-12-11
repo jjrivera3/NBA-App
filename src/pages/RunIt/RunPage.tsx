@@ -273,14 +273,14 @@ function PlayedRun({ run }: { run: Run }) {
       <div className={cn("flex min-w-0 flex-col items-center gap-2 md:gap-4", you ? "md:flex-row-reverse md:justify-start" : "md:flex-row md:justify-start")}>
         <Avatar name={name} src={s.imageUrl} color={color} className="size-12 text-[20px] md:size-16 md:text-[26px]" />
         <div className={cn("min-w-0 max-w-full text-center", you ? "md:text-right" : "md:text-left")}>
-          <p className="truncate text-[17px] font-semibold md:text-[28px] md:leading-tight" style={{ color }}>{name}</p>
+          <p className="truncate text-[16px] font-medium md:text-[22px] md:leading-tight" style={{ color }}>{name}</p>
           {sub && <p className="truncate text-[12px] text-gray-400 md:text-[14px]">{sub}</p>}
         </div>
       </div>
     );
   };
   const big = (n: number, lead: boolean, color: string) => (
-    <span className={cn("tabular-nums", lead ? "font-semibold" : "font-light text-gray-200")} style={lead ? { color } : undefined}>
+    <span className={cn("tabular-nums", lead ? "font-medium" : "font-light text-gray-300")} style={lead ? { color } : undefined}>
       <Flash value={n} glow="-inset-x-2 rounded-lg" />
     </span>
   );
