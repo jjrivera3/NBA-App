@@ -283,19 +283,19 @@ export function CategoryTable({ results, you, opp, youCats, oppCats }: { results
   const cell = "border-y border-line-strong";
   const row = (who: "you" | "opp", name: string, color: string, won: number) => (
     <tr>
-      <th scope="row" className={cn(cell, "py-2 pl-3.5 text-left text-[14px] font-medium")} style={{ color }}>{name}</th>
+      <th scope="row" className={cn(cell, "py-3.5 pl-5 text-left text-[14px] font-medium")} style={{ color }}>{name}</th>
       {results.map((r) => {
         const lead = r.winner === who;
         return (
           <StatTd
             key={r.label}
             value={formatStat(who === "you" ? r.you : r.opp, r.pct)}
-            className={cn(cell, "py-2 text-center text-[15px] tabular-nums", lead ? "font-semibold text-white" : "text-gray-400")}
+            className={cn(cell, "py-3.5 text-center text-[15px] tabular-nums", lead ? "font-semibold text-white" : "text-gray-400")}
             style={lead ? { background: WIN_FILL } : undefined}
           />
         );
       })}
-      <td className={cn(cell, "bg-page/60 py-2 text-center text-[18px] font-semibold tabular-nums")} style={{ color: won >= (who === "you" ? oppCats : youCats) ? color : undefined }}>{won}</td>
+      <td className={cn(cell, "bg-page/60 py-3.5 text-center text-[18px] font-semibold tabular-nums")} style={{ color: won >= (who === "you" ? oppCats : youCats) ? color : undefined }}>{won}</td>
     </tr>
   );
   return (
@@ -309,14 +309,14 @@ export function CategoryTable({ results, you, opp, youCats, oppCats }: { results
         </colgroup>
         <thead className="bg-page/60">
           <tr className="text-[10px] font-bold tracking-[0.06em] text-gray-400">
-            <th className={cn(cell, "py-2 pl-3.5 text-left")}>TEAM</th>
+            <th className={cn(cell, "py-3 pl-5 text-left")}>TEAM</th>
             {results.map((r) => (
-              <th key={r.label} className={cn(cell, "py-2 text-center")}>
+              <th key={r.label} className={cn(cell, "py-3 text-center")}>
                 {r.label}
                 {r.lowerWins && <span className="font-medium tracking-normal normal-case"> (fewer)</span>}
               </th>
             ))}
-            <th className={cn(cell, "py-2 text-center")}>WON</th>
+            <th className={cn(cell, "py-3 text-center")}>WON</th>
           </tr>
         </thead>
         <tbody>
