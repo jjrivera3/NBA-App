@@ -10,7 +10,7 @@ import { OPP_COLOR, YOU_COLOR, ghostBtn, primaryBtn } from "../../runit/style";
 import { LineupSpot, Run } from "../../runit/types";
 import { useCancelRun, useRun } from "../../runit/useRuns";
 import { nightName, shortDate, tipTime } from "../../runit/useSlate";
-import { CategoryGrid, FiveCard, HeadToHead } from "./LiveParts";
+import { CategoryGrid, CategoryTable, FiveCard, HeadToHead, MobileMatchup } from "./LiveParts";
 import { Avatar, Breadcrumb, Headshot, InjuryTag, OvrChip, SlotTag, StatusPill } from "../../runit/ui";
 import useInjuries from "../../runit/useInjuries";
 import { errorText, ServerApiError } from "../../services/server-api";
@@ -291,8 +291,11 @@ function PlayedRun({ run }: { run: Run }) {
           {tied > 0 && <span className="font-normal text-gray-400"> · {tiedText(tied)}</span>}
         </p>
 
-        <div className="mt-6">
+        <div className="mt-6 lg:hidden">
           <CategoryGrid results={results} opp={opp} />
+        </div>
+        <div className="mt-6 hidden lg:block">
+          <CategoryTable results={results} you="You" opp={opp} youCats={youCats} oppCats={oppCats} />
         </div>
 
         {!live && decidedBy && decidedBy !== "categories" && (
@@ -319,7 +322,10 @@ function PlayedRun({ run }: { run: Run }) {
       <div className="hidden xl:block">
         <HeadToHead run={run} results={results} shared={shared} />
       </div>
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:hidden">
+      <div className="lg:hidden">
+        <MobileMatchup run={run} results={results} opp={opp} />
+      </div>
+      <div className="hidden grid-cols-2 gap-5 lg:grid xl:hidden">
         <FiveCard side={run.you} title="Your five" you shared={shared} />
         <FiveCard side={run.opponent} title={`${opp}'s five`} you={false} shared={shared} />
       </div>

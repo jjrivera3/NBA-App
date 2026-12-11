@@ -1,8 +1,9 @@
 // The played-run page's parts: the category grid and each side's five with
 // its stat lines. Built for phones first: no wide tables to scroll sideways.
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { CategoryResult, formatStat } from "../../runit/lineup";
-import { OPP_COLOR, YOU_COLOR } from "../../runit/style";
+import { LIVE_TINT, OPP_COLOR, YOU_COLOR } from "../../runit/style";
 import { GameScore, LineupSpot, PlayerLine, RunSide, StatLine } from "../../runit/types";
 import { Headshot, InjuryTag, SlotTag } from "../../runit/ui";
 import useInjuries from "../../runit/useInjuries";
@@ -27,7 +28,7 @@ export function CategoryGrid({ results, opp }: { results: CategoryResult[]; opp:
               {r.label}
               {r.lowerWins && <span className="hidden font-medium tracking-normal normal-case lg:inline"> (fewer)</span>}
             </p>
-            <p className={cn("mt-1 flex items-baseline justify-center gap-1 leading-none tabular-nums md:gap-1.5 md:text-[19px]", r.pct ? "text-[13px]" : "text-[17px]")}>
+            <p className={cn("mt-1 flex items-baseline justify-center gap-0.5 leading-none tabular-nums sm:gap-1 md:gap-1.5 md:text-[19px]", r.pct ? "text-[12px] sm:text-[14px]" : "text-[17px]")}>
               <span className={r.winner === "you" ? "font-semibold" : "font-light text-gray-400"} style={r.winner === "you" ? { color: YOU_COLOR } : undefined}>
                 {formatStat(r.you, r.pct)}
               </span>
@@ -170,6 +171,9 @@ const COLS: { label: string; v: (l: StatLine) => string | number; wide?: boolean
   { label: "TO", v: (l) => l.tov },
 ];
 
+/** His game is on right now (and he's playing in it). */
+const isLive = (l?: PlayerLine) => !!l && gameState(l.status).kind === "live" && !/DNP/.test(l.status);
+
 /** A player's name, team and game, his headshot on the outside edge. */
 function PlayerCell({ spot, line, right, shared }: { spot: LineupSpot; line?: PlayerLine; right?: boolean; shared: boolean }) {
   const injuries = useInjuries();
@@ -209,7 +213,7 @@ export function HeadToHead({ run, results, shared }: { run: { you: RunSide; oppo
   const head = "pt-3 pb-2 text-[10px] font-bold tracking-[0.06em] text-gray-400";
   const cells = (l: PlayerLine | undefined) =>
     COLS.map((c) => (
-      <td key={c.label} className={cn(stat(c.wide), "text-[15px]", l ? "text-white" : "text-gray-500")}>{l ? c.v(l.line) : "–"}</td>
+      <td key={c.label} className={cn(stat(c.wide), "text-[15px]", l ? "text-white" : "text-gray-500", isLive(l) && LIVE_TINT)}>{l ? c.v(l.line) : "–"}</td>
     ));
   const totals = (who: "you" | "opp", color: string) =>
     results.map((r) => {
@@ -232,10 +236,10 @@ export function HeadToHead({ run, results, shared }: { run: { you: RunSide; oppo
           <col />
         </colgroup>
         <thead>
-          <tr className="border-b border-line">
+          <tr className="border-b border-line bg-page/60">
             <th className={cn(head, "pl-4 text-left text-[13px] tracking-normal")} style={{ color: YOU_COLOR, boxShadow: `inset 3px 0 0 ${YOU_COLOR}` }}>Your five</th>
             {COLS.map((c) => <th key={c.label} className={cn(head, stat(c.wide))}>{c.label}</th>)}
-            <th className={cn(head, "text-center")}>SLOT</th>
+            <th className={cn(head, "text-center")}>POS</th>
             {COLS.map((c) => <th key={c.label} className={cn(head, stat(c.wide))}>{c.label}</th>)}
             <th className={cn(head, "pr-4 text-right text-[13px] tracking-normal")} style={{ color: OPP_COLOR, boxShadow: `inset -3px 0 0 ${OPP_COLOR}` }}>{run.opponent.name}'s five</th>
           </tr>
@@ -245,11 +249,11 @@ export function HeadToHead({ run, results, shared }: { run: { you: RunSide; oppo
             const other = theirs[i];
             return (
               <tr key={i} className="border-b border-line">
-                <td className="py-2.5 pr-2 pl-4"><PlayerCell spot={spot} line={myLines.get(spot.player.key)} shared={shared.has(spot.player.key)} /></td>
+                <td className={cn("py-2.5 pr-2 pl-4", isLive(myLines.get(spot.player.key)) && LIVE_TINT)}><PlayerCell spot={spot} line={myLines.get(spot.player.key)} shared={shared.has(spot.player.key)} /></td>
                 {cells(myLines.get(spot.player.key))}
-                <td className="text-center"><SlotTag slot={spot.slot} className="mx-auto block w-11 py-0.5 text-[10px] leading-[16px]" /></td>
+                <td className="bg-page/60 text-center"><SlotTag slot={spot.slot} className="mx-auto block w-11 py-0.5 text-[10px] leading-[16px]" /></td>
                 {other ? cells(theirLines.get(other.player.key)) : COLS.map((c) => <td key={c.label} />)}
-                <td className="py-2.5 pr-4 pl-2">{other && <PlayerCell spot={other} line={theirLines.get(other.player.key)} right shared={shared.has(other.player.key)} />}</td>
+                <td className={cn("py-2.5 pr-4 pl-2", other && isLive(theirLines.get(other.player.key)) && LIVE_TINT)}>{other && <PlayerCell spot={other} line={theirLines.get(other.player.key)} right shared={shared.has(other.player.key)} />}</td>
               </tr>
             );
           })}
@@ -264,6 +268,145 @@ export function HeadToHead({ run, results, shared }: { run: { you: RunSide; oppo
           </tr>
         </tfoot>
       </table>
+    </section>
+  );
+}
+
+/**
+ * Desktop: the categories as Yahoo shows them, one row per side, each
+ * category's winner filled in their color, and the categories won.
+ */
+export function CategoryTable({ results, you, opp, youCats, oppCats }: { results: CategoryResult[]; you: string; opp: string; youCats: number; oppCats: number }) {
+  const row = (who: "you" | "opp", name: string, color: string, won: number) => (
+    <tr className="border-t border-line">
+      <th scope="row" className="py-3 pl-4 text-left text-[15px] font-semibold" style={{ color }}>{name}</th>
+      {results.map((r) => {
+        const lead = r.winner === who;
+        return (
+          <td key={r.label} className={cn("py-3 text-center text-[16px] tabular-nums", lead ? "font-semibold text-white" : "text-gray-400")} style={lead ? { background: `${color}30` } : undefined}>
+            {formatStat(who === "you" ? r.you : r.opp, r.pct)}
+          </td>
+        );
+      })}
+      <td className="bg-page/60 py-3 text-center text-[22px] font-semibold tabular-nums" style={{ color: won >= (who === "you" ? oppCats : youCats) ? color : undefined }}>{won}</td>
+    </tr>
+  );
+  return (
+    <table className="w-full table-fixed overflow-hidden rounded-lg border border-line">
+      <colgroup>
+        <col className="w-[22%]" />
+        {results.map((r) => <col key={r.label} />)}
+        <col className="w-[90px]" />
+      </colgroup>
+      <thead className="bg-page/60">
+        <tr className="text-[11px] font-bold tracking-[0.06em] text-gray-400">
+          <th className="py-2.5 pl-4 text-left">TEAM</th>
+          {results.map((r) => (
+            <th key={r.label} className="py-2.5 text-center">
+              {r.label}
+              {r.lowerWins && <span className="font-medium tracking-normal normal-case"> (fewer)</span>}
+            </th>
+          ))}
+          <th className="py-2.5 text-center">WON</th>
+        </tr>
+      </thead>
+      <tbody>
+        {row("you", you, YOU_COLOR, youCats)}
+        {row("opp", opp, OPP_COLOR, oppCats)}
+      </tbody>
+    </table>
+  );
+}
+
+/** "Stephen Curry" → "S. Curry", for narrow phones. */
+const shortName = (name: string) => name.replace(/^(\S)\S*\s+(?=\S)/, "$1. ");
+
+/** One side of a phone row: the player, and his number in the chosen category. */
+function Half({ spot, line, col, right }: { spot?: LineupSpot; line?: PlayerLine; col: (typeof COLS)[number]; right?: boolean }) {
+  const injuries = useInjuries();
+  if (!spot) return <div className="flex-1" />;
+  const { player } = spot;
+  const injury = injuries?.get(String(player.espnID));
+  const score = scoreText(line?.score, line?.status, true);
+  const dnp = /DNP/.test(line?.status ?? "");
+  return (
+    <div className={cn("flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-2", right && "flex-row-reverse", isLive(line) && LIVE_TINT)}>
+      <div className={cn("min-w-0 flex-1", right && "text-right")}>
+        <p className={cn("flex min-w-0 items-center gap-1", right && "flex-row-reverse")}>
+          <span className="truncate text-[13px] font-semibold text-white">
+            <span className="sm:hidden">{shortName(player.name)}</span>
+            <span className="hidden sm:inline">{player.name}</span>
+          </span>
+          {dnp && <span className="flex-none rounded bg-raised-2 px-1 text-[9px] font-bold text-gray-300">DNP</span>}
+        </p>
+        <p className={cn("mt-0.5 flex min-w-0 items-center gap-1 text-[11px] text-gray-400", right && "flex-row-reverse")}>
+          <InjuryTag injury={injury} />
+          <span className="flex-none">{player.team}</span>
+          <span className="text-gray-600">·</span>
+          <GameStatus status={line?.status} />
+        </p>
+        {score && <p className="mt-0.5 truncate text-[11px] text-gray-500">{score}</p>}
+      </div>
+      <span className={cn("flex-none text-right tabular-nums", col.wide ? "text-[15px]" : "text-[18px]", line ? "font-semibold text-white" : "font-light text-gray-500", right && "text-left")}>
+        {line ? col.v(line.line) : "–"}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Phones: both fives head to head, slot by slot, like a fantasy matchup.
+ * One category at a time; tap another to switch.
+ */
+export function MobileMatchup({ run, results, opp }: { run: { you: RunSide; opponent: RunSide }; results: CategoryResult[]; opp: string }) {
+  const [at, setAt] = useState(0);
+  const col = COLS[at];
+  const r = results[at];
+  const mine = run.you.lineup ?? [];
+  const theirs = run.opponent.lineup ?? [];
+  const lineOf = (side: RunSide) => new Map((side.lines ?? []).map((l) => [l.key, l]));
+  const myLines = lineOf(run.you);
+  const theirLines = lineOf(run.opponent);
+  const total = (who: "you" | "opp", color: string) => (
+    <span className={cn("text-[18px] tabular-nums", r.winner === who ? "font-semibold" : "text-gray-400")} style={r.winner === who ? { color } : undefined}>
+      {formatStat(who === "you" ? r.you : r.opp, r.pct)}
+    </span>
+  );
+  return (
+    <section className="overflow-hidden rounded-xl border border-line bg-card">
+      <div className="grid grid-cols-8 gap-1 border-b border-line p-2" role="group" aria-label="Category">
+        {results.map((c, i) => (
+          <button
+            key={c.label}
+            type="button"
+            aria-pressed={i === at}
+            onClick={() => setAt(i)}
+            className={cn("rounded-md py-1.5 text-[11px] font-bold tracking-[0.02em]", i === at ? "bg-white text-page" : "bg-raised-2 text-gray-300")}
+          >
+            {c.label === "FG%" ? "FG" : c.label === "TOV" ? "TO" : c.label}
+          </button>
+        ))}
+      </div>
+      <div className="flex items-center justify-between px-3 pt-3 pb-1 text-[12px] font-semibold">
+        <span style={{ color: YOU_COLOR }}>You</span>
+        <span style={{ color: OPP_COLOR }}>{opp}</span>
+      </div>
+      <ul className="space-y-1 px-1.5 pb-1.5">
+        {mine.map((spot, i) => (
+          <li key={i} className="flex items-center gap-1">
+            <Half spot={spot} line={myLines.get(spot.player.key)} col={col} />
+            <SlotTag slot={spot.slot} className="block w-10 py-1 text-[10px]" />
+            <Half spot={theirs[i]} line={theirs[i] && theirLines.get(theirs[i].player.key)} col={col} right />
+          </li>
+        ))}
+      </ul>
+      <footer className="flex items-center justify-between border-t border-line bg-page/50 px-3.5 py-3">
+        {total("you", YOU_COLOR)}
+        <span className="text-[11px] font-bold tracking-[0.06em] text-gray-400">
+          {r.label} TOTAL{r.lowerWins && <span className="font-medium tracking-normal normal-case"> (fewer wins)</span>}
+        </span>
+        {total("opp", OPP_COLOR)}
+      </footer>
     </section>
   );
 }

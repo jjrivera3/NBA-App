@@ -4,7 +4,6 @@ import { Img } from "@/components/ui/img";
 import { headshot, playerAvatar } from "../utils/players";
 import { ratingTier } from "../utils/ratingTier";
 import { RunPlayer, SlotKey } from "./types";
-import { YOU_COLOR } from "./style";
 import { MdInfoOutline } from "react-icons/md";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CATEGORIES } from "./lineup";
@@ -50,7 +49,7 @@ export const Avatar = ({ name, color, src, className }: { name: string; color: s
 /** `nextMax`: the most the next pick can cost and still leave room to fill the rest. */
 export function CapMeter({ used, count, cap, nextMax, compact }: { used: number; count: number; cap: number; nextMax?: number; compact?: boolean }) {
   const left = cap - used;
-  const color = left < 0 ? "#fc8181" : left <= 10 ? "#fbd38d" : YOU_COLOR;
+  const color = left < 0 ? "#fc8181" : left <= 10 ? "#fbd38d" : "#f8991d";
   const text =
     count === 5 ? (left >= 0 ? `${left} under the cap` : `${-left} over the cap`) : `${5 - count} to pick · ${left} left to spend`;
   return (
