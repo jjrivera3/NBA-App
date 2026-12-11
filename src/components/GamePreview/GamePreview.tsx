@@ -39,14 +39,18 @@ const HeaderSide = ({ team, abv, right, last10 }: { team: Preview["away"]; abv: 
   const record = last10;
   return (
     <div
-      className={cn("flex h-full items-center gap-3 px-3.5 py-4 md:gap-4 md:px-6 md:py-6", right ? "flex-row-reverse text-right" : "flex-row")}
+      // Phones: logo above the name, centered, so long names ("Timberwolves") get the full width.
+      className={cn(
+        "flex h-full flex-col items-center gap-2 px-3 py-4 text-center md:gap-4 md:px-6 md:py-6",
+        right ? "md:flex-row-reverse md:text-right" : "md:flex-row md:text-left",
+      )}
       style={{ background: `linear-gradient(${right ? 260 : 100}deg, ${color}66 0%, #26272c 85%)` }}
     >
       <img src={teamLogo(team.abv, 200)} alt="" className="size-12 flex-none object-contain md:size-20" />
-      <div className="min-w-0">
+      <div className="max-w-full min-w-0">
         <p className="hidden text-[14px] text-gray-300 md:block">{team.fullName.replace(` ${team.name}`, "")}</p>
         {abv ? (
-          <Link to={`/${abv.toLowerCase()}`} className="block text-[17px] leading-[1.15] font-bold hover:underline md:text-[28px]">
+          <Link to={`/${abv.toLowerCase()}`} className="block text-[17px] leading-[1.15] font-bold [overflow-wrap:normal] hover:underline md:text-[28px]">
             {info ? nickname(info.name) : team.name}
           </Link>
         ) : (
