@@ -401,7 +401,7 @@ export default function RunPage() {
 
   return (
     <div className={cn("mx-auto max-w-[1100px] px-4 pt-6 pb-16 md:px-6", (run?.status === "live" || run?.status === "final") && "xl:max-w-[1320px]")}>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <BackLink to="/run-it">Run It</BackLink>
         {run && (run.status === "live" || run.status === "final") && (
           <p className="text-[12px] text-gray-400 sm:text-[13px]">

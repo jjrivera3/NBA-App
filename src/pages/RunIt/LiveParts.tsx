@@ -461,40 +461,54 @@ export function MobileMatchup({ run, results, opp, at: picked, onAt }: { run: { 
 }
 
 /**
- * Tonight's runs as a scoreboard strip (Yahoo's matchup list, laid across the
- * top so the stat table keeps its width). Scrolls sideways on phones.
+ * Tonight's runs as one scoreboard bar (Yahoo's matchup list, laid across the
+ * top so the stat table keeps its width): a segment per run with its status,
+ * opponent, score and a bar for the split; the one you're on is lit and
+ * underlined. Scrolls sideways when they don't fit.
  */
 export function RunStrip({ runs, current }: { runs: Run[]; current: string }) {
   return (
-    <nav aria-label="Tonight's runs" className="-mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:px-0">
+    <nav aria-label="Tonight's runs" className="flex overflow-x-auto rounded-xl border border-line bg-card [scrollbar-width:none]">
       {runs.map((r) => {
-        const { youCats, oppCats, ahead: leader } = scoreRun(r);
+        const { youCats, oppCats, tied, ahead } = scoreRun(r);
         const on = r.id === current;
         const live = r.status === "live";
-        const how = live ? (leader === "you" ? "Up" : leader === "opp" ? "Down" : "Tied") : leader === "you" ? "Won" : "Lost";
+        const how = live ? (ahead === "you" ? "You're up" : ahead === "opp" ? "You're down" : "Tied") : ahead === "you" ? "You won" : "You lost";
         return (
           <Link
             key={r.id}
             to={`/run-it/${r.id}`}
             aria-current={on ? "page" : undefined}
             className={cn(
-              "flex w-[196px] flex-none items-center gap-2.5 rounded-lg border px-2.5 py-2 transition-colors",
-              on ? "border-[#f8991d]/60 bg-raised" : "border-line bg-card hover:border-line-strong hover:bg-raised/60",
+              "relative flex w-[232px] flex-none flex-col gap-2 md:w-auto md:min-w-[232px] md:flex-1 border-r border-line px-4 pt-3 pb-3.5 transition-colors last:border-r-0",
+              on ? "bg-raised" : "hover:bg-raised/50",
             )}
           >
-            <Avatar name={r.opponent.name} src={r.opponent.imageUrl} color={OPP_COLOR} className="size-7 text-[12px]" />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] text-white">vs {r.opponent.name}</span>
-              <span className="flex items-center gap-1.5 text-[11px] text-gray-400">
-                {live && <span className="size-1.5 flex-none rounded-full bg-[#fc8181]" />}
-                {live ? "Live" : "Final"} · {how}
+            <span className="flex items-center justify-between text-[10px] font-bold tracking-[0.08em] uppercase">
+              {live ? (
+                <span className="flex items-center gap-1.5 text-[#fc8181]"><span className="size-1.5 rounded-full bg-[#fc8181]" />Live</span>
+              ) : (
+                <span className="text-gray-400">Final</span>
+              )}
+              <span className={cn("tracking-[0.04em] normal-case text-[11px] font-medium", ahead === "you" ? "" : "text-gray-400")} style={ahead === "you" ? { color: YOU_COLOR } : undefined}>{how}</span>
+            </span>
+            <span className="flex items-center gap-2.5">
+              <Avatar name={r.opponent.name} src={r.opponent.imageUrl} color={OPP_COLOR} className="size-8 text-[13px]" />
+              <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-white">
+                <span className="font-normal text-gray-400">vs </span>{r.opponent.name}
+              </span>
+              <span className="flex-none text-[20px] leading-none tabular-nums">
+                <span className={ahead === "you" ? "font-medium" : "font-light text-gray-300"} style={ahead === "you" ? { color: YOU_COLOR } : undefined}><Flash value={youCats} /></span>
+                <span className="px-1 text-[14px] text-gray-500">–</span>
+                <span className={ahead === "opp" ? "font-medium" : "font-light text-gray-300"} style={ahead === "opp" ? { color: OPP_COLOR } : undefined}><Flash value={oppCats} /></span>
               </span>
             </span>
-            <span className="flex-none text-[15px] tabular-nums">
-              <span className={leader === "you" ? "font-medium" : "text-gray-400"} style={leader === "you" ? { color: YOU_COLOR } : undefined}><Flash value={youCats} /></span>
-              <span className="px-0.5 text-gray-500">–</span>
-              <span className={leader === "opp" ? "font-medium text-white" : "text-gray-400"}><Flash value={oppCats} /></span>
+            <span className="flex h-1 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+              {youCats > 0 && <span style={{ flex: youCats, background: YOU_COLOR }} />}
+              {tied > 0 && <span style={{ flex: tied, background: "#4a4f58" }} />}
+              {oppCats > 0 && <span style={{ flex: oppCats, background: OPP_COLOR }} />}
             </span>
+            {on && <span className="absolute inset-x-0 bottom-0 h-[3px] bg-[#f8991d]" />}
           </Link>
         );
       })}
