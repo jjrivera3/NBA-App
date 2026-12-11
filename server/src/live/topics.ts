@@ -10,6 +10,7 @@
 
 import { Injectable } from "@nestjs/common";
 import { fetchBoxScore, fetchScoreboard } from "./rapidapi.js";
+import { slimScoreboard } from "./slim.js";
 
 const envMs = (name: string, fallback: number) => {
   const n = Number(process.env[name]);
@@ -61,7 +62,7 @@ function resolveFetcher(key: string): (() => Promise<unknown>) | null {
   if (rest.length || !arg) return null;
 
   if (kind === "scoreboard" && /^\d{8}$/.test(arg)) {
-    return () => fetchScoreboard(arg);
+    return () => fetchScoreboard(arg).then(slimScoreboard);
   }
   if (kind === "boxscore" && /^\d{1,15}$/.test(arg)) {
     return () => fetchBoxScore(arg);

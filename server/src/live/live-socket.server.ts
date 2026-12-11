@@ -24,7 +24,13 @@ type LiveSocket = WebSocket & { isAlive?: boolean };
 @Injectable()
 export class LiveSocketServer implements OnApplicationBootstrap, OnApplicationShutdown {
   private readonly logger = new Logger(LiveSocketServer.name);
-  private readonly wss = new WebSocketServer({ noServer: true, maxPayload: 4 * 1024 });
+  private readonly wss = new WebSocketServer({
+    noServer: true,
+    maxPayload: 4 * 1024,
+    // Compress pushes (scoreboards are tens of KB of JSON, which shrinks ~10x).
+    // Small messages aren't worth the CPU.
+    perMessageDeflate: { threshold: 1024, zlibDeflateOptions: { level: 6 }, serverNoContextTakeover: true, clientNoContextTakeover: true },
+  });
   private heartbeat?: NodeJS.Timeout;
 
   constructor(
