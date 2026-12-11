@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TabBar, TabPanel } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import usePageMeta from "../../hooks/usePageMeta";
+import useVisualBottom from "../../hooks/useVisualBottom";
 import { CAPS, DEFAULT_CAP, SLOTS, addBlocker, assignSlots, capName, capUsed } from "../../runit/lineup";
 import PlayerSheet from "../../runit/PlayerSheet";
 import { ghostBtn, primaryBtn } from "../../runit/style";
@@ -307,6 +308,7 @@ export default function RunItBuild() {
   const editId = acceptId ? undefined : (params.get("edit") ?? undefined);
   const runId = acceptId ?? editId;
   const { run: answering, loading: inviteLoading, error: inviteError } = useRun(runId);
+  const lockBar = useVisualBottom<HTMLDivElement>();
   // Redraw every 30s: the lock countdown, and the page notices when the run locks.
   const [, tick] = useState(0);
   useEffect(() => {
@@ -690,7 +692,7 @@ export default function RunItBuild() {
       />
 
       {/* Phones: the lock-in button stays on screen. */}
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-header/95 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+      <div ref={lockBar} className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-header/95 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
         {lockSoon && authEnabled && (
           <p className="mb-1.5 text-center text-[12px] font-semibold text-orange">
             Locks at {tipTime(lockTime!)}: {minsLeft! < 1 ? "under a minute" : `${minsLeft} min`} left
