@@ -261,6 +261,19 @@ function Box({ side, color, title }: { side: RunSide; color: string; title: stri
   );
 }
 
+/**
+ * The live pill: how far along the night is across all ten players ("Live · 4 playing,
+ * 3 done"), not one game's clock. Each player's own game clock is on his row.
+ */
+function liveSummary(run: Run) {
+  const statuses = [...(run.you.lines ?? []), ...(run.opponent.lines ?? [])].map((l) => l.status ?? "");
+  const done = statuses.filter((s) => /^final/i.test(s)).length;
+  const toCome = statuses.filter((s) => /\d:\d\d\s*[AP]M/i.test(s)).length; // "10:00 PM ET": not tipped off
+  const playing = statuses.length - done - toCome;
+  const parts = [playing && `${playing} playing`, done && `${done} done`, toCome && `${toCome} to come`].filter(Boolean);
+  return `Live${parts.length ? ` · ${parts.join(", ")}` : ""}`;
+}
+
 /** After tip-off: the score, each category, and both box scores. */
 function PlayedRun({ run }: { run: Run }) {
   const { results, youCats, oppCats, tied, leader, decidedBy, youPts, oppPts } = scoreRun(run);
@@ -282,7 +295,7 @@ function PlayedRun({ run }: { run: Run }) {
     <div className="space-y-5">
       <section className={cn(panel, "px-4 pt-5 pb-5 md:px-8 md:pt-6")}>
         <div className="flex justify-center">
-          {live ? <StatusPill kind="live">Live · {run.you.lines?.[0]?.status}</StatusPill> : <StatusPill kind={leader === "you" ? "win" : "loss"}>Final</StatusPill>}
+          {live ? <StatusPill kind="live">{liveSummary(run)}</StatusPill> : <StatusPill kind={leader === "you" ? "win" : "loss"}>Final</StatusPill>}
         </div>
 
         {/* You  6 – 2  Mike */}
