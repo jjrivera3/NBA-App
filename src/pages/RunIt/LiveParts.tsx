@@ -153,8 +153,8 @@ export function FiveCard({ side, title, you, shared }: { side: RunSide; title: s
 }
 
 /** Each category as a table column, in the order the category grid uses. */
-/** Shooting percentage under made-attempted ("33.3%"), nothing before a shot. */
-const fgPct = (l: StatLine) => (l.fga ? `${((l.fgm / l.fga) * 100).toFixed(1)}%` : "");
+/** Shooting percentage under made-attempted ("33%", whole so it fits under "1-3"), nothing before a shot. */
+const fgPct = (l: StatLine) => (l.fga ? `${Math.round((l.fgm / l.fga) * 100)}%` : "");
 
 const COLS: { label: string; v: (l: StatLine) => string | number; wide?: boolean }[] = [
   { label: "PTS", v: (l) => l.pts },
@@ -373,19 +373,27 @@ function Half({ spot, line, col, right }: { spot?: LineupSpot; line?: PlayerLine
   );
 }
 
+/** The category nearest to flipping: tied first, then the smallest gap for its size. */
+function closest(results: CategoryResult[]) {
+  const gap = (r: CategoryResult) => Math.abs(r.you - r.opp) / Math.max(Math.abs(r.you), Math.abs(r.opp), 1);
+  return results.reduce((best, r, i) => (gap(r) < gap(results[best]) ? i : best), 0);
+}
+
 /**
  * Phones: both fives head to head, slot by slot, like a fantasy matchup.
  * One category at a time; tap another to switch.
  */
-export function MobileMatchup({ run, results, opp }: { run: { you: RunSide; opponent: RunSide }; results: CategoryResult[]; opp: string }) {
-  const [at, setAt] = useState(0);
+export function MobileMatchup({ run, results, opp, at: picked, onAt }: { run: { you: RunSide; opponent: RunSide }; results: CategoryResult[]; opp: string; at?: number; onAt: (i: number) => void }) {
+  // Opens on the closest category: that's where the run is being decided.
+  const [first] = useState(() => closest(results));
+  const at = picked ?? first;
   // Which way the last switch went, so the list slides in from that side.
   const [dir, setDir] = useState<"next" | "prev">("next");
   const touch = useRef<{ x: number; y: number } | null>(null);
   const go = (i: number) => {
     if (i < 0 || i >= results.length || i === at) return;
     setDir(i > at ? "next" : "prev");
-    setAt(i);
+    onAt(i);
   };
   // A sideways swipe on the list moves one category; up and down still scroll.
   const onTouchEnd = (e: TouchEvent) => {
@@ -556,10 +564,10 @@ export function PhoneScore({ run, youCats, oppCats, tied, leader, ahead, onPoint
 }
 
 /** The categories side by side, the winner's number filled in (Yahoo's matchup list). */
-export function CategoryList({ results }: { results: CategoryResult[] }) {
+export function CategoryList({ results, onPick }: { results: CategoryResult[]; onPick: (i: number) => void }) {
   return (
     <ol className="space-y-1.5" aria-label="Categories">
-      {results.map((r) => {
+      {results.map((r, i) => {
         const cell = (who: "you" | "opp") => {
           const won = r.winner === who;
           return (
@@ -569,10 +577,17 @@ export function CategoryList({ results }: { results: CategoryResult[] }) {
           );
         };
         return (
-          <li key={r.label} className="grid grid-cols-[1fr_64px_1fr] items-center gap-2" aria-label={`${r.label}: you ${formatStat(r.you, r.pct)}, them ${formatStat(r.opp, r.pct)}${r.winner === "tie" ? ", tied" : ""}`}>
-            {cell("you")}
-            <span className="grid h-9 place-items-center rounded-md bg-raised-2 text-[11px] font-bold tracking-[0.06em] text-gray-200">{r.label === "TOV" ? "TO" : r.label}</span>
-            {cell("opp")}
+          <li key={r.label}>
+            <button
+              type="button"
+              onClick={() => onPick(i)}
+              className="grid w-full grid-cols-[1fr_64px_1fr] items-center gap-2 rounded-md text-left"
+              aria-label={`${r.label}: you ${formatStat(r.you, r.pct)}, them ${formatStat(r.opp, r.pct)}${r.winner === "tie" ? ", tied" : ""}. Show player by player`}
+            >
+              {cell("you")}
+              <span className="grid h-9 place-items-center rounded-md bg-raised-2 text-[11px] font-bold tracking-[0.06em] text-gray-200">{r.label === "TOV" ? "TO" : r.label}</span>
+              {cell("opp")}
+            </button>
           </li>
         );
       })}

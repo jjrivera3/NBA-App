@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { MdContentCopy, MdIosShare, MdLock } from "react-icons/md";
 import { BackLink } from "@/components/ui/back-link";
@@ -295,6 +295,15 @@ function PlayedRun({ run }: { run: Run }) {
   const shared = new Set((run.you.lineup ?? []).map((s) => s.player.key).filter((k) => theirs.has(k)));
   // Phones: Yahoo's tabs under the score card.
   const [tab, setTab] = useState<(typeof PHONE_TABS)[number]>("Head to head");
+  // The category Head to head shows, once picked (for this run).
+  const [cat, setCat] = useState<{ run: string; i: number } | null>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  // A tap on the score card's category: that category, player by player.
+  const pickCategory = (i: number) => {
+    setCat({ run: run.id, i });
+    setTab("Head to head");
+    tabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   return (
     <div className="space-y-5">
@@ -308,7 +317,7 @@ function PlayedRun({ run }: { run: Run }) {
         <div className="mt-4 lg:hidden">
           <PhoneScore run={run} youCats={youCats} oppCats={oppCats} tied={tied} leader={leader} ahead={ahead} onPoints={onPoints} />
           <div className="mt-5">
-            <CategoryList key={run.id} results={results} />
+            <CategoryList key={run.id} results={results} onPick={pickCategory} />
           </div>
         </div>
 
@@ -358,19 +367,18 @@ function PlayedRun({ run }: { run: Run }) {
       <div className="hidden xl:block">
         <HeadToHead key={run.id} run={run} results={results} shared={shared} />
       </div>
-      <div className="lg:hidden">
+      <div ref={tabsRef} className="scroll-mt-24 lg:hidden">
         <TabBar
           id="run-tabs"
           label="Matchup views"
           tabs={PHONE_TABS}
           value={tab}
           onChange={setTab}
-          renderTab={(t) => (t === "Their five" ? `${opp}'s five` : t)}
           className="mb-3"
         />
         <TabPanel id="run-tabs" tab={tab}>
           {tab === "Head to head" ? (
-            <MobileMatchup key={run.id} run={run} results={results} opp={opp} />
+            <MobileMatchup key={run.id} run={run} results={results} opp={opp} at={cat?.run === run.id ? cat.i : undefined} onAt={(i) => setCat({ run: run.id, i })} />
           ) : (
             <FiveList key={run.id + tab} side={tab === "Your five" ? run.you : run.opponent} you={tab === "Your five"} shared={shared} results={results} />
           )}
