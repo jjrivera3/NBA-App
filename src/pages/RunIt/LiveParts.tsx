@@ -1,6 +1,6 @@
 // The played-run page's parts: the category grid and each side's five with
 // its stat lines. Built for phones first: no wide tables to scroll sideways.
-import { useState } from "react";
+import { useRef, useState, type TouchEvent } from "react";
 import { Link } from "react-router-dom";
 import { IoBasketball } from "react-icons/io5";
 import { cn } from "@/lib/utils";
@@ -375,6 +375,23 @@ function Half({ spot, line, col, right }: { spot?: LineupSpot; line?: PlayerLine
  */
 export function MobileMatchup({ run, results, opp }: { run: { you: RunSide; opponent: RunSide }; results: CategoryResult[]; opp: string }) {
   const [at, setAt] = useState(0);
+  // Which way the last switch went, so the list slides in from that side.
+  const [dir, setDir] = useState<"next" | "prev">("next");
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const go = (i: number) => {
+    if (i < 0 || i >= results.length || i === at) return;
+    setDir(i > at ? "next" : "prev");
+    setAt(i);
+  };
+  // A sideways swipe on the list moves one category; up and down still scroll.
+  const onTouchEnd = (e: TouchEvent) => {
+    const start = touch.current;
+    touch.current = null;
+    if (!start) return;
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? at + 1 : at - 1);
+  };
   const col = COLS[at];
   const r = results[at];
   const mine = run.you.lineup ?? [];
@@ -395,7 +412,7 @@ export function MobileMatchup({ run, results, opp }: { run: { you: RunSide; oppo
             key={c.label}
             type="button"
             aria-pressed={i === at}
-            onClick={() => setAt(i)}
+            onClick={() => go(i)}
             className={cn("rounded-md py-1.5 text-[11px] font-bold tracking-[0.02em]", i === at ? "bg-white text-page" : "bg-raised-2 text-gray-300")}
           >
             {c.label === "FG%" ? "FG" : c.label === "TOV" ? "TO" : c.label}
@@ -406,7 +423,12 @@ export function MobileMatchup({ run, results, opp }: { run: { you: RunSide; oppo
         <span style={{ color: YOU_COLOR }}>You</span>
         <span style={{ color: OPP_COLOR }}>{opp}</span>
       </div>
-      <ul className="space-y-1 px-1.5 pb-1.5">
+      <ul
+        key={at}
+        className={cn("touch-pan-y space-y-1 px-1.5 pb-1.5", dir === "next" ? "slide-from-right" : "slide-from-left")}
+        onTouchStart={(e) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
+        onTouchEnd={onTouchEnd}
+      >
         {mine.map((spot, i) => (
           <li key={i} className="flex items-center gap-1">
             <Half spot={spot} line={myLines.get(spot.player.key)} col={col} />
@@ -470,38 +492,51 @@ export function RunStrip({ runs, current }: { runs: Run[]; current: string }) {
 
 // ─── Phones (Yahoo's app as the model) ───────────────────────
 
-/** The score card: both sides, categories won, a bar for the split, and the tied ones. */
-export function PhoneScore({ run, youCats, oppCats, tied, leader, headline }: { run: Run; youCats: number; oppCats: number; tied: number; leader: string; headline: string }) {
+/**
+ * The score card: each side in its own column (avatar, name, line under it),
+ * so a long name truncates in its column instead of crowding the score; the
+ * score and how it stands between them; a bar for the split.
+ */
+export function PhoneScore({ run, youCats, oppCats, tied, leader }: { run: Run; youCats: number; oppCats: number; tied: number; leader: string }) {
   const opp = run.opponent.name;
+  const live = run.status === "live";
+  // From your side, so it never repeats a long name.
+  const standing = live
+    ? leader === "you" ? "You're up" : leader === "opp" ? "You're down" : "All square"
+    : leader === "you" ? "You won" : "You lost";
   const num = (n: number, lead: boolean, color: string) => (
-    <span className={cn("text-[40px] leading-none tabular-nums", lead ? "font-medium" : "font-light text-gray-300")} style={lead ? { color } : undefined}>
+    <span className={cn("tabular-nums", lead ? "font-medium" : "font-light text-gray-300")} style={lead ? { color } : undefined}>
       <Flash value={n} glow="-inset-x-1.5 rounded-md" />
     </span>
   );
+  const side = (you: boolean) => {
+    const s = you ? run.you : run.opponent;
+    const color = you ? YOU_COLOR : OPP_COLOR;
+    const name = you ? "You" : opp;
+    const sub = you ? (run.record ? `${run.record} head to head` : "") : s.handle ? `@${s.handle}` : "";
+    return (
+      <div className="flex min-w-0 flex-col items-center text-center">
+        <Avatar name={name} src={s.imageUrl} color={color} className="size-12 text-[18px]" />
+        <p className="mt-2 max-w-full truncate text-[14px] font-medium" style={{ color }}>{name}</p>
+        <p className="max-w-full truncate text-[11px] text-gray-400">{sub || "\u00a0"}</p>
+      </div>
+    );
+  };
   return (
     <div>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[13px] font-semibold tracking-[0.06em]" style={{ color: YOU_COLOR }}>YOU</p>
-          {run.record && <p className="truncate text-[11px] text-gray-400">{run.record} vs {opp}</p>}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2">
+        {side(true)}
+        <div className="flex flex-col items-center pt-1">
+          <div className="flex items-center gap-2.5 text-[40px] leading-none" aria-label={`Categories: you ${youCats}, ${opp} ${oppCats}`}>
+            {num(youCats, leader === "you", YOU_COLOR)}
+            <span className="text-[20px] font-light text-gray-500">–</span>
+            {num(oppCats, leader === "opp", OPP_COLOR)}
+          </div>
+          <p className="mt-2 text-[12px] font-semibold whitespace-nowrap text-white">{standing}</p>
         </div>
-        <div className="min-w-0 text-right">
-          <p className="truncate text-[13px] font-semibold tracking-[0.06em] text-gray-100 uppercase">{opp}</p>
-          {run.opponent.handle && <p className="truncate text-[11px] text-gray-400">@{run.opponent.handle}</p>}
-        </div>
+        {side(false)}
       </div>
-      <div className="mt-2 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-3">
-          <Avatar name="You" src={run.you.imageUrl} color={YOU_COLOR} className="size-10 text-[16px]" />
-          {num(youCats, leader === "you", YOU_COLOR)}
-        </div>
-        <p className="text-center text-[13px] font-medium text-white">{headline}</p>
-        <div className="flex items-center gap-3">
-          {num(oppCats, leader === "opp", OPP_COLOR)}
-          <Avatar name={opp} src={run.opponent.imageUrl} color={OPP_COLOR} className="size-10 text-[16px]" />
-        </div>
-      </div>
-      <div className="mt-3 flex h-1.5 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+      <div className="mt-4 flex h-1.5 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
         {youCats > 0 && <div style={{ flex: youCats, background: YOU_COLOR }} />}
         {tied > 0 && <div style={{ flex: tied, background: "#4a4f58" }} />}
         {oppCats > 0 && <div style={{ flex: oppCats, background: OPP_COLOR }} />}

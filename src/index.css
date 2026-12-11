@@ -122,3 +122,10 @@ a {
 .stat-flash {
   animation: stat-flash 2.4s ease-out forwards;
 }
+
+/* Run It: the head-to-head list sliding to the next or previous category. */
+@keyframes slide-from-right { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes slide-from-left { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+.slide-from-right { animation: slide-from-right 0.22s ease-out; }
+.slide-from-left { animation: slide-from-left 0.22s ease-out; }
+@media (prefers-reduced-motion: reduce) { .slide-from-right, .slide-from-left { animation: none; } }

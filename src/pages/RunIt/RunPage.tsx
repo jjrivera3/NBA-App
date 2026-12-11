@@ -273,11 +273,11 @@ function PlayedRun({ run }: { run: Run }) {
     const name = you ? "You" : opp;
     const sub = you ? (run.record ? `${run.record} vs ${opp}` : "") : s.handle ? `@${s.handle}` : "";
     return (
-      <div className={cn("flex min-w-0 flex-col items-center gap-1.5 md:gap-4", you ? "md:flex-row-reverse md:justify-start" : "md:flex-row md:justify-start")}>
-        <Avatar name={name} src={s.imageUrl} color={color} className="size-10 text-[16px] md:size-11 md:text-[18px]" />
-        <div className={cn("min-w-0 max-w-full text-center", you ? "md:text-right" : "md:text-left")}>
-          <p className="truncate text-[15px] font-medium md:text-[19px] md:leading-tight" style={{ color }}>{name}</p>
-          {sub && <p className="truncate text-[12px] text-gray-400 md:text-[13px]">{sub}</p>}
+      <div className={cn("flex min-w-0 items-center gap-5", you ? "flex-row" : "flex-row-reverse")}>
+        <Avatar name={name} src={s.imageUrl} color={color} className="size-16 flex-none text-[24px]" />
+        <div className={cn("min-w-0", you ? "text-left" : "text-right")}>
+          <p className="truncate text-[22px] font-medium leading-tight" style={{ color }}>{name}</p>
+          {sub && <p className="mt-0.5 truncate text-[13px] text-gray-400">{sub}</p>}
         </div>
       </div>
     );
@@ -297,34 +297,36 @@ function PlayedRun({ run }: { run: Run }) {
     <div className="space-y-5">
       {others.length > 0 && <RunStrip runs={others} current={run.id} />}
     <div key={run.id} className="space-y-5">
-      <section className={cn(panel, "px-4 pt-5 pb-6 md:px-10 md:pt-8 md:pb-8")}>
+      <section className={cn(panel, "px-4 pt-5 pb-6 md:px-10 md:pt-8 md:pb-8 lg:px-12 lg:pb-10")}>
         <div className="flex justify-center">
           {live ? <StatusPill kind="live">{liveSummary(run)}</StatusPill> : <StatusPill kind={leader === "you" ? "win" : "loss"}>Final</StatusPill>}
         </div>
 
         <div className="mt-4 lg:hidden">
-          <PhoneScore run={run} youCats={youCats} oppCats={oppCats} tied={tied} leader={leader} headline={headline} />
+          <PhoneScore run={run} youCats={youCats} oppCats={oppCats} tied={tied} leader={leader} />
           <div className="mt-5">
             <CategoryList key={run.id} results={results} />
           </div>
         </div>
 
         {/* You (avatar)  6 vs 2  (avatar) Hannah */}
-        <div className="mt-4 hidden grid-cols-[1fr_auto_1fr] items-center gap-3 lg:mt-7 lg:grid lg:gap-12">
+        <div className="mt-8 hidden grid-cols-[1fr_auto_1fr] items-center gap-12 lg:grid">
           {side(true)}
-          <div className="flex items-center gap-3 text-[38px] leading-none md:gap-6 md:text-[46px]" aria-label={`Categories: you ${youCats}, ${opp} ${oppCats}${tied ? `, ${tied} tied` : ""}`}>
-            {big(youCats, leader === "you", YOU_COLOR)}
-            <span className="grid size-7 place-items-center rounded-full bg-raised-2 text-[11px] font-medium text-gray-400">vs</span>
-            {big(oppCats, leader === "opp", OPP_COLOR)}
+          <div className="flex flex-col items-center" aria-label={`Categories: you ${youCats}, ${opp} ${oppCats}${tied ? `, ${tied} tied` : ""}`}>
+            <div className="flex items-center gap-7 text-[60px] leading-none">
+              {big(youCats, leader === "you", YOU_COLOR)}
+              <span className="grid size-8 place-items-center rounded-full bg-raised-2 text-[12px] font-medium text-gray-400">vs</span>
+              {big(oppCats, leader === "opp", OPP_COLOR)}
+            </div>
+            <p className="mt-4 text-center text-[15px] font-semibold text-white">
+              {headline}
+              {tied > 0 && <span className="font-normal text-gray-400"> · {tiedText(tied)}</span>}
+            </p>
           </div>
           {side(false)}
         </div>
-        <p className="mt-5 hidden text-center text-[15px] font-semibold text-white lg:block">
-          {headline}
-          {tied > 0 && <span className="font-normal text-gray-400"> · {tiedText(tied)}</span>}
-        </p>
 
-        <div className="mt-8 hidden lg:block">
+        <div className="mt-10 hidden lg:block">
           <CategoryTable key={run.id} results={results} you="You" opp={opp} youCats={youCats} oppCats={oppCats} />
         </div>
 
