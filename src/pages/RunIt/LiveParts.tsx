@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { IoBasketball } from "react-icons/io5";
 import { cn } from "@/lib/utils";
-import { CategoryResult, formatStat, scoreRun } from "../../runit/lineup";
+import { CategoryResult, formatStat, scoreRun, tiedText } from "../../runit/lineup";
 import { LIVE_TINT, OPP_COLOR, WIN_FILL, YOU_COLOR } from "../../runit/style";
 import { GameScore, LineupSpot, PlayerLine, Run, RunSide, StatLine } from "../../runit/types";
 import { Avatar, Headshot, InjuryTag, SlotTag } from "../../runit/ui";
@@ -39,46 +39,6 @@ export function Flash({ value, className, glow }: { value: string | number; clas
 
 /** On the floor right now. */
 const Ball = () => <IoBasketball aria-label="On the floor" title="On the floor" className="size-3 flex-none text-[#f8991d]" />;
-
-/** One tile per category: both values, the leader's in their color, a bar for the split. */
-export function CategoryGrid({ results, opp }: { results: CategoryResult[]; opp: string }) {
-  return (
-    <ol className="grid grid-cols-4 gap-2 lg:grid-cols-8" aria-label="Categories">
-      {results.map((r) => {
-        const total = r.you + r.opp;
-        // TOV: fewer is better, so the bar shows the other side's count.
-        const share = total ? (r.lowerWins ? r.opp : r.you) / total : 0.5;
-        const lead = r.winner === "you" ? YOU_COLOR : r.winner === "opp" ? OPP_COLOR : null;
-        return (
-          <li
-            key={r.label}
-            aria-label={`${r.label}: you ${formatStat(r.you, r.pct)}, ${opp} ${formatStat(r.opp, r.pct)}${r.winner === "tie" ? ", tied" : ""}`}
-            className="rounded-lg border bg-page/60 px-1 pt-2 pb-2.5 text-center md:px-2"
-            style={{ borderColor: lead ? `${lead}55` : "rgba(255,255,255,0.08)" }}
-          >
-            <p className="text-[10px] font-bold tracking-[0.08em] text-gray-400">
-              {r.label}
-              {r.lowerWins && <span className="hidden font-medium tracking-normal normal-case lg:inline"> (fewer)</span>}
-            </p>
-            <p className={cn("mt-1 flex items-baseline justify-center gap-0.5 leading-none tabular-nums sm:gap-1 md:gap-1.5 md:text-[19px]", r.pct ? "text-[12px] sm:text-[14px]" : "text-[17px]")}>
-              <span className={r.winner === "you" ? "font-semibold" : "font-light text-gray-400"} style={r.winner === "you" ? { color: YOU_COLOR } : undefined}>
-                <Flash value={formatStat(r.you, r.pct)} />
-              </span>
-              <span className="text-[11px] text-gray-600">·</span>
-              <span className={r.winner === "opp" ? "font-semibold" : "font-light text-gray-400"} style={r.winner === "opp" ? { color: OPP_COLOR } : undefined}>
-                <Flash value={formatStat(r.opp, r.pct)} />
-              </span>
-            </p>
-            <div className="mt-2 flex h-1 overflow-hidden rounded-full bg-raised-2">
-              <div style={{ width: `${share * 100}%`, background: YOU_COLOR, opacity: r.winner === "you" ? 1 : 0.3 }} />
-              <div style={{ width: `${(1 - share) * 100}%`, background: OPP_COLOR, opacity: r.winner === "opp" ? 1 : 0.3 }} />
-            </div>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
 
 /** "10:40 - 2nd" → live "Q2 10:40"; "Final"; "10:30 PM ET" → upcoming; " · DNP" → didn't play. */
 function gameState(status: string | undefined) {
@@ -505,5 +465,134 @@ export function RunStrip({ runs, current }: { runs: Run[]; current: string }) {
         );
       })}
     </nav>
+  );
+}
+
+// ─── Phones (Yahoo's app as the model) ───────────────────────
+
+/** The score card: both sides, categories won, a bar for the split, and the tied ones. */
+export function PhoneScore({ run, youCats, oppCats, tied, leader, headline }: { run: Run; youCats: number; oppCats: number; tied: number; leader: string; headline: string }) {
+  const opp = run.opponent.name;
+  const num = (n: number, lead: boolean, color: string) => (
+    <span className={cn("text-[40px] leading-none tabular-nums", lead ? "font-medium" : "font-light text-gray-300")} style={lead ? { color } : undefined}>
+      <Flash value={n} glow="-inset-x-1.5 rounded-md" />
+    </span>
+  );
+  return (
+    <div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[13px] font-semibold tracking-[0.06em]" style={{ color: YOU_COLOR }}>YOU</p>
+          {run.record && <p className="truncate text-[11px] text-gray-400">{run.record} vs {opp}</p>}
+        </div>
+        <div className="min-w-0 text-right">
+          <p className="truncate text-[13px] font-semibold tracking-[0.06em] text-gray-100 uppercase">{opp}</p>
+          {run.opponent.handle && <p className="truncate text-[11px] text-gray-400">@{run.opponent.handle}</p>}
+        </div>
+      </div>
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-3">
+          <Avatar name="You" src={run.you.imageUrl} color={YOU_COLOR} className="size-10 text-[16px]" />
+          {num(youCats, leader === "you", YOU_COLOR)}
+        </div>
+        <p className="text-center text-[13px] font-medium text-white">{headline}</p>
+        <div className="flex items-center gap-3">
+          {num(oppCats, leader === "opp", OPP_COLOR)}
+          <Avatar name={opp} src={run.opponent.imageUrl} color={OPP_COLOR} className="size-10 text-[16px]" />
+        </div>
+      </div>
+      <div className="mt-3 flex h-1.5 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+        {youCats > 0 && <div style={{ flex: youCats, background: YOU_COLOR }} />}
+        {tied > 0 && <div style={{ flex: tied, background: "#4a4f58" }} />}
+        {oppCats > 0 && <div style={{ flex: oppCats, background: OPP_COLOR }} />}
+      </div>
+      <div className="mt-1.5 flex justify-between text-[12px] text-gray-400">
+        <span>{youCats} won</span>
+        <span>{tied > 0 ? tiedText(tied) : ""}</span>
+        <span>{oppCats} won</span>
+      </div>
+    </div>
+  );
+}
+
+/** The categories side by side, the winner's number filled in (Yahoo's matchup list). */
+export function CategoryList({ results }: { results: CategoryResult[] }) {
+  return (
+    <ol className="space-y-1.5" aria-label="Categories">
+      {results.map((r) => {
+        const cell = (who: "you" | "opp") => {
+          const won = r.winner === who;
+          return (
+            <span className={cn("grid h-9 place-items-center rounded-md text-[16px] tabular-nums", won ? "font-semibold text-white" : "text-gray-400")} style={won ? { background: WIN_FILL } : undefined}>
+              <Flash value={formatStat(who === "you" ? r.you : r.opp, r.pct)} />
+            </span>
+          );
+        };
+        return (
+          <li key={r.label} className="grid grid-cols-[1fr_64px_1fr] items-center gap-2" aria-label={`${r.label}: you ${formatStat(r.you, r.pct)}, them ${formatStat(r.opp, r.pct)}${r.winner === "tie" ? ", tied" : ""}`}>
+            {cell("you")}
+            <span className="grid h-9 place-items-center rounded-md bg-raised-2 text-[11px] font-bold tracking-[0.06em] text-gray-200">{r.label === "TOV" ? "TO" : r.label}</span>
+            {cell("opp")}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** One five with every player's full stat line (Yahoo's Team view). */
+export function FiveList({ side, you, shared, results }: { side: RunSide; you: boolean; shared: Set<string>; results: CategoryResult[] }) {
+  const injuries = useInjuries();
+  const byKey = new Map((side.lines ?? []).map((l) => [l.key, l]));
+  const color = you ? YOU_COLOR : OPP_COLOR;
+  const grid = "grid grid-cols-[repeat(6,1fr)_1.5fr_1fr] text-center tabular-nums";
+  return (
+    <section className="overflow-hidden rounded-xl border border-line bg-card">
+      <div className={cn(grid, "border-b border-line bg-page/60 px-2 py-2 text-[10px] font-bold tracking-[0.06em] text-gray-400")}>
+        {COLS.map((c) => <span key={c.label}>{c.label}</span>)}
+      </div>
+      <ul>
+        {(side.lineup ?? []).map(({ slot, player }) => {
+          const l = byKey.get(player.key);
+          return (
+            <li key={player.key} className={cn("border-b border-line px-2 pt-2.5 pb-2", isLive(l) && LIVE_TINT)}>
+              <div className="flex items-center gap-2.5 px-1">
+                <SlotTag slot={slot} className="block w-10 py-0.5 text-[10px]" />
+                <Headshot p={player} className="h-[30px] w-10 flex-none" />
+                <div className="min-w-0 flex-1">
+                  <p className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate text-[14px] font-semibold text-white">{player.name}</span>
+                    {shared.has(player.key) && <span className="flex-none rounded bg-raised-2 px-1 text-[10px] font-semibold text-gray-300">Both</span>}
+                    {/DNP/.test(l?.status ?? "") && <span className="flex-none rounded bg-raised-2 px-1 text-[10px] font-bold text-gray-300">DNP</span>}
+                  </p>
+                  <p className="flex min-w-0 items-center gap-1.5 overflow-hidden text-[12px] text-gray-400">
+                    <InjuryTag injury={injuries?.get(String(player.espnID))} />
+                    <span className="flex-none">{player.team}</span>
+                    <span className="text-gray-600">·</span>
+                    <GameStatus status={l?.status} score={l?.score} onCourt={l?.onCourt} />
+                  </p>
+                </div>
+              </div>
+              <div className={cn(grid, "mt-2 text-[14px]", l ? "text-white" : "text-gray-500")}>
+                {COLS.map((c) => <span key={c.label}><Flash value={l ? c.v(l.line) : "–"} /></span>)}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <footer className="bg-page/50 px-2 pt-2 pb-2.5">
+        <p className="px-1 text-[11px] font-bold tracking-[0.06em] text-gray-300">TOTAL</p>
+        <div className={cn(grid, "mt-1 text-[14px]")}>
+          {results.map((r) => {
+            const won = r.winner === (you ? "you" : "opp");
+            return (
+              <span key={r.label} className={won ? "font-semibold" : "text-gray-400"} style={won ? { color } : undefined}>
+                <Flash value={formatStat(you ? r.you : r.opp, r.pct)} />
+              </span>
+            );
+          })}
+        </div>
+      </footer>
+    </section>
   );
 }

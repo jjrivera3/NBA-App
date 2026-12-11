@@ -10,7 +10,8 @@ import { OPP_COLOR, YOU_COLOR, ghostBtn, primaryBtn } from "../../runit/style";
 import { LineupSpot, Run } from "../../runit/types";
 import { useCancelRun, useMyRuns, useRun } from "../../runit/useRuns";
 import { nightName, shortDate, tipTime } from "../../runit/useSlate";
-import { CategoryGrid, CategoryTable, FiveCard, Flash, HeadToHead, MobileMatchup, RunStrip } from "./LiveParts";
+import { CategoryList, CategoryTable, FiveCard, FiveList, Flash, HeadToHead, MobileMatchup, PhoneScore, RunStrip } from "./LiveParts";
+import { TabBar, TabPanel } from "@/components/ui/tabs";
 import { Avatar, Breadcrumb, Headshot, InjuryTag, OvrChip, SlotTag, StatusPill } from "../../runit/ui";
 import useInjuries from "../../runit/useInjuries";
 import { errorText, ServerApiError } from "../../services/server-api";
@@ -253,6 +254,8 @@ const tonightRuns = (current: Run, mine: Run[]) => {
   return list.length ? [current, ...list].sort((a, b) => Number(b.status === "live") - Number(a.status === "live")) : [];
 };
 
+const PHONE_TABS = ["Head to head", "Your five", "Their five"] as const;
+
 function PlayedRun({ run }: { run: Run }) {
   const { results, youCats, oppCats, tied, leader, decidedBy, youPts, oppPts } = scoreRun(run);
   // Tonight's other runs, to switch between (Yahoo's matchup list).
@@ -288,6 +291,8 @@ function PlayedRun({ run }: { run: Run }) {
   const theirs = new Set((run.opponent.lineup ?? []).map((s) => s.player.key));
   const shared = new Set((run.you.lineup ?? []).map((s) => s.player.key).filter((k) => theirs.has(k)));
   const metaChip = "rounded-full bg-raised-2 px-2.5 py-1 text-[12px] text-gray-300";
+  // Phones: Yahoo's tabs under the score card.
+  const [tab, setTab] = useState<(typeof PHONE_TABS)[number]>("Head to head");
 
   return (
     <div className="space-y-5">
@@ -298,8 +303,15 @@ function PlayedRun({ run }: { run: Run }) {
           {live ? <StatusPill kind="live">{liveSummary(run)}</StatusPill> : <StatusPill kind={leader === "you" ? "win" : "loss"}>Final</StatusPill>}
         </div>
 
+        <div className="mt-4 lg:hidden">
+          <PhoneScore run={run} youCats={youCats} oppCats={oppCats} tied={tied} leader={leader} headline={headline} />
+          <div className="mt-5">
+            <CategoryList key={run.id} results={results} />
+          </div>
+        </div>
+
         {/* You (avatar)  6 vs 2  (avatar) Hannah */}
-        <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 md:gap-6">
+        <div className="mt-4 hidden lg:grid grid-cols-[1fr_auto_1fr] items-center gap-3 md:gap-6">
           {side(true)}
           <div className="flex items-center gap-3 text-[38px] leading-none md:gap-4 md:text-[46px]" aria-label={`Categories: you ${youCats}, ${opp} ${oppCats}${tied ? `, ${tied} tied` : ""}`}>
             {big(youCats, leader === "you", YOU_COLOR)}
@@ -308,14 +320,11 @@ function PlayedRun({ run }: { run: Run }) {
           </div>
           {side(false)}
         </div>
-        <p className="mt-2 text-center text-[15px] font-semibold text-white">
+        <p className="mt-2 hidden text-center text-[15px] font-semibold text-white lg:block">
           {headline}
           {tied > 0 && <span className="font-normal text-gray-400"> · {tiedText(tied)}</span>}
         </p>
 
-        <div className="mt-6 lg:hidden">
-          <CategoryGrid results={results} opp={opp} />
-        </div>
         <div className="mt-5 hidden lg:block">
           <CategoryTable key={run.id} results={results} you="You" opp={opp} youCats={youCats} oppCats={oppCats} />
         </div>
@@ -344,7 +353,22 @@ function PlayedRun({ run }: { run: Run }) {
         <HeadToHead key={run.id} run={run} results={results} shared={shared} />
       </div>
       <div className="lg:hidden">
-        <MobileMatchup key={run.id} run={run} results={results} opp={opp} />
+        <TabBar
+          id="run-tabs"
+          label="Matchup views"
+          tabs={PHONE_TABS}
+          value={tab}
+          onChange={setTab}
+          renderTab={(t) => (t === "Their five" ? `${opp}'s five` : t)}
+          className="mb-3"
+        />
+        <TabPanel id="run-tabs" tab={tab}>
+          {tab === "Head to head" ? (
+            <MobileMatchup key={run.id} run={run} results={results} opp={opp} />
+          ) : (
+            <FiveList key={run.id + tab} side={tab === "Your five" ? run.you : run.opponent} you={tab === "Your five"} shared={shared} results={results} />
+          )}
+        </TabPanel>
       </div>
       <div className="hidden grid-cols-2 gap-5 lg:grid xl:hidden">
         <FiveCard side={run.you} title="Your five" you shared={shared} />
