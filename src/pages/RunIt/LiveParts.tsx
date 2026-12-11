@@ -153,6 +153,9 @@ export function FiveCard({ side, title, you, shared }: { side: RunSide; title: s
 }
 
 /** Each category as a table column, in the order the category grid uses. */
+/** Shooting percentage under made-attempted ("33.3%"), nothing before a shot. */
+const fgPct = (l: StatLine) => (l.fga ? `${((l.fgm / l.fga) * 100).toFixed(1)}%` : "");
+
 const COLS: { label: string; v: (l: StatLine) => string | number; wide?: boolean }[] = [
   { label: "PTS", v: (l) => l.pts },
   { label: "REB", v: (l) => l.reb },
@@ -364,6 +367,7 @@ function Half({ spot, line, col, right }: { spot?: LineupSpot; line?: PlayerLine
       </div>
       <span className={cn("flex-none text-right tabular-nums", col.wide ? "text-[15px]" : "text-[18px]", line ? "font-semibold text-white" : "font-light text-gray-500", right && "text-left")}>
         <Flash value={line ? col.v(line.line) : "–"} />
+        {col.wide && line && fgPct(line.line) && <span className="block text-[11px] font-normal text-gray-400">{fgPct(line.line)}</span>}
       </span>
     </div>
   );
@@ -610,7 +614,12 @@ export function FiveList({ side, you, shared, results }: { side: RunSide; you: b
                 </div>
               </div>
               <div className={cn(grid, "mt-2 text-[14px]", l ? "text-white" : "text-gray-500")}>
-                {COLS.map((c) => <span key={c.label}><Flash value={l ? c.v(l.line) : "–"} /></span>)}
+                {COLS.map((c) => (
+                  <span key={c.label}>
+                    <Flash value={l ? c.v(l.line) : "–"} />
+                    {c.wide && l && fgPct(l.line) && <span className="block text-[10px] text-gray-400">{fgPct(l.line)}</span>}
+                  </span>
+                ))}
               </div>
             </li>
           );
