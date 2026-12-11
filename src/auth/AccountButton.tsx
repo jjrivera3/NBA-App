@@ -9,7 +9,7 @@ import { useMe } from "./useMe";
  * modal, or the user's avatar with the account menu once signed in.
  * Rendered only when Clerk is configured (authEnabled).
  */
-export default function AccountButton({ className }: { className?: string }) {
+export default function AccountButton({ className, compact }: { className?: string; compact?: boolean }) {
   return (
     <div className={cn("flex h-10 flex-none items-center", className)}>
       <ClerkLoading>
@@ -17,12 +17,23 @@ export default function AccountButton({ className }: { className?: string }) {
       </ClerkLoading>
       <Show when="signed-out">
         <SignInButton mode="modal">
-          <button
-            type="button"
-            className="h-10 rounded-md bg-orange px-4 text-[14px] font-semibold whitespace-nowrap text-header transition-colors hover:bg-orange-light"
-          >
-            Sign in
-          </button>
+          {compact ? (
+            // Phones: a round icon the size of the avatar it becomes, so the bar stays uncluttered.
+            <button
+              type="button"
+              aria-label="Sign in"
+              className="grid size-10 place-items-center rounded-full border border-orange/60 text-orange transition-colors hover:bg-orange/10"
+            >
+              <MdPersonOutline className="size-[22px]" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="h-10 rounded-md bg-orange px-4 text-[14px] font-semibold whitespace-nowrap text-header transition-colors hover:bg-orange-light"
+            >
+              Sign in
+            </button>
+          )}
         </SignInButton>
       </Show>
       <Show when="signed-in">

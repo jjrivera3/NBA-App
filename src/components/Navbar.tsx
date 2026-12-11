@@ -105,7 +105,7 @@ const NavBar: React.FC<NavBarProps> = ({ onTeamSelect }) => {
           <button type="button" aria-label="Open menu" className={iconButton} onClick={() => setMenuOpen(true)}>
             <LuMenu />
           </button>
-          {authEnabled && <AccountButton />}
+          {authEnabled && <AccountButton compact />}
         </div>
       </div>
 
