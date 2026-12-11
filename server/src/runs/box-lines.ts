@@ -6,7 +6,7 @@ import { fromEspnAbv } from "./teams.js";
 export interface BoxData {
   players?: {
     team?: { abbreviation?: string };
-    statistics?: { keys?: string[]; athletes?: { athlete?: { id?: string; displayName?: string }; stats?: string[] }[] }[];
+    statistics?: { keys?: string[]; athletes?: { athlete?: { id?: string; displayName?: string }; stats?: string[]; active?: boolean }[] }[];
   }[];
   game?: {
     status?: { state?: string; shortDetail?: string };
@@ -74,7 +74,9 @@ export function linesFor(lineup: LineupSpot[], games: RunGame[], boxes: Map<stri
       if (fromEspnAbv(team.team?.abbreviation ?? "") !== player.team) continue;
       for (const group of team.statistics ?? []) {
         const a = group.athletes?.find((x) => nameKey(x.athlete?.displayName) === want);
-        if (a) return { key: player.key, line: a.stats?.length ? statLine(group.keys ?? [], a.stats) : ZERO, status, score };
+        if (!a) continue;
+        const onCourt = a.active === true && box.game?.status?.state === "in";
+        return { key: player.key, line: a.stats?.length ? statLine(group.keys ?? [], a.stats) : ZERO, status, score, ...(onCourt ? { onCourt } : {}) };
       }
     }
     return { key: player.key, line: ZERO, status: status ? `${status} · DNP` : "DNP", score };

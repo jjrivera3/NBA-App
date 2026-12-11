@@ -1,12 +1,44 @@
 // The played-run page's parts: the category grid and each side's five with
 // its stat lines. Built for phones first: no wide tables to scroll sideways.
 import { useState } from "react";
+import { Link } from "react-router-dom";
+import { IoBasketball } from "react-icons/io5";
 import { cn } from "@/lib/utils";
-import { CategoryResult, formatStat } from "../../runit/lineup";
+import { CategoryResult, formatStat, scoreRun } from "../../runit/lineup";
 import { LIVE_TINT, OPP_COLOR, YOU_COLOR } from "../../runit/style";
-import { GameScore, LineupSpot, PlayerLine, RunSide, StatLine } from "../../runit/types";
+import { GameScore, LineupSpot, PlayerLine, Run, RunSide, StatLine } from "../../runit/types";
 import { Headshot, InjuryTag, SlotTag } from "../../runit/ui";
 import useInjuries from "../../runit/useInjuries";
+
+/** Counts the times `value` has changed, so a change can light up (see Glow). */
+function useChanged(value: unknown) {
+  const [seen, setSeen] = useState(value);
+  const [n, setN] = useState(0);
+  if (seen !== value) {
+    setSeen(value);
+    setN(n + 1);
+  }
+  return n;
+}
+
+/** Lights up its (relative) parent for a moment; give it key={n} so each change replays it. */
+const Glow = ({ className }: { className?: string }) => (
+  <span aria-hidden="true" className={cn("stat-flash pointer-events-none absolute inset-0 bg-[#d6cfc7]/35", className)} />
+);
+
+/** A number that lights up when it changes, like Yahoo's StatTracker. */
+export function Flash({ value, className, glow }: { value: string | number; className?: string; glow?: string }) {
+  const n = useChanged(value);
+  return (
+    <span className={cn("relative inline-block", className)}>
+      {n > 0 && <Glow key={n} className={cn("-inset-x-1.5 -inset-y-0.5 rounded", glow)} />}
+      <span className="relative">{value}</span>
+    </span>
+  );
+}
+
+/** On the floor right now. */
+const Ball = () => <IoBasketball aria-label="On the floor" title="On the floor" className="size-3 flex-none text-[#f8991d]" />;
 
 /** One tile per category: both values, the leader's in their color, a bar for the split. */
 export function CategoryGrid({ results, opp }: { results: CategoryResult[]; opp: string }) {
@@ -30,11 +62,11 @@ export function CategoryGrid({ results, opp }: { results: CategoryResult[]; opp:
             </p>
             <p className={cn("mt-1 flex items-baseline justify-center gap-0.5 leading-none tabular-nums sm:gap-1 md:gap-1.5 md:text-[19px]", r.pct ? "text-[12px] sm:text-[14px]" : "text-[17px]")}>
               <span className={r.winner === "you" ? "font-semibold" : "font-light text-gray-400"} style={r.winner === "you" ? { color: YOU_COLOR } : undefined}>
-                {formatStat(r.you, r.pct)}
+                <Flash value={formatStat(r.you, r.pct)} />
               </span>
               <span className="text-[11px] text-gray-600">·</span>
               <span className={r.winner === "opp" ? "font-semibold" : "font-light text-gray-400"} style={r.winner === "opp" ? { color: OPP_COLOR } : undefined}>
-                {formatStat(r.opp, r.pct)}
+                <Flash value={formatStat(r.opp, r.pct)} />
               </span>
             </p>
             <div className="mt-2 flex h-1 overflow-hidden rounded-full bg-raised-2">
@@ -69,7 +101,7 @@ function scoreText(score: GameScore | undefined, status: string | undefined, ful
   return `${result}${score.us}-${score.them}${full ? ` ${score.home ? "vs" : "@"} ${score.opp}` : ""}`;
 }
 
-function GameStatus({ status, score }: { status?: string; score?: GameScore }) {
+function GameStatus({ status, score, onCourt }: { status?: string; score?: GameScore; onCourt?: boolean }) {
   const g = gameState(status);
   const text = scoreText(score, status, true);
   return (
@@ -77,6 +109,7 @@ function GameStatus({ status, score }: { status?: string; score?: GameScore }) {
       {g.kind === "live" && <span className="size-1.5 flex-none rounded-full bg-[#fc8181]" />}
       <span className={g.kind === "live" ? "text-gray-200" : "text-gray-400"}>{g.text}</span>
       {text && <span className="truncate text-gray-400">· {text}</span>}
+      {onCourt && <Ball />}
     </span>
   );
 }
@@ -137,12 +170,12 @@ export function FiveCard({ side, title, you, shared }: { side: RunSide; title: s
                     {scoreText(l?.score, l?.status) && <span className="text-gray-300"> {scoreText(l?.score, l?.status)}</span>}
                     <span className="text-gray-600"> ·</span>
                   </span>
-                  <GameStatus status={l?.status} />
+                  <GameStatus status={l?.status} onCourt={l?.onCourt} />
                 </p>
                 {l && <p className="mt-0.5 text-[11px] leading-snug text-gray-500"><Rest l={l.line} /></p>}
               </div>
               {(l ? main(l.line) : [null, null, null]).map((v, i) => (
-                <span key={i} className={cn(num, "text-[17px]", v ? "font-medium text-white" : "font-light text-gray-500")}>{v ?? "–"}</span>
+                <span key={i} className={cn(num, "text-[17px]", v ? "font-medium text-white" : "font-light text-gray-500")}><Flash value={v ?? "–"} /></span>
               ))}
             </li>
           );
@@ -171,6 +204,17 @@ const COLS: { label: string; v: (l: StatLine) => string | number; wide?: boolean
   { label: "TO", v: (l) => l.tov },
 ];
 
+/** A table cell whose number lights up when it changes. */
+function StatTd({ value, className, style }: { value: string | number; className?: string; style?: React.CSSProperties }) {
+  const n = useChanged(value);
+  return (
+    <td className={cn("relative", className)} style={style}>
+      {n > 0 && <Glow key={n} />}
+      <span className="relative">{value}</span>
+    </td>
+  );
+}
+
 /** His game is on right now (and he's playing in it). */
 const isLive = (l?: PlayerLine) => !!l && gameState(l.status).kind === "live" && !/DNP/.test(l.status);
 
@@ -192,7 +236,7 @@ function PlayerCell({ spot, line, right, shared }: { spot: LineupSpot; line?: Pl
           <InjuryTag injury={injury} />
           <span className="flex-none">{player.team}</span>
           <span className="text-gray-600">·</span>
-          <GameStatus status={line?.status} score={line?.score} />
+          <GameStatus status={line?.status} score={line?.score} onCourt={line?.onCourt} />
         </p>
       </div>
     </div>
@@ -213,16 +257,14 @@ export function HeadToHead({ run, results, shared }: { run: { you: RunSide; oppo
   const head = "pt-3 pb-2 text-[10px] font-bold tracking-[0.06em] text-gray-400";
   const cells = (l: PlayerLine | undefined) =>
     COLS.map((c) => (
-      <td key={c.label} className={cn(stat(c.wide), "text-[15px]", l ? "text-white" : "text-gray-500", isLive(l) && LIVE_TINT)}>{l ? c.v(l.line) : "–"}</td>
+      <StatTd key={c.label} value={l ? c.v(l.line) : "–"} className={cn(stat(c.wide), "text-[15px]", l ? "text-white" : "text-gray-500", isLive(l) && LIVE_TINT)} />
     ));
   const totals = (who: "you" | "opp", color: string) =>
     results.map((r) => {
       const v = who === "you" ? r.you : r.opp;
       const won = r.winner === who;
       return (
-        <td key={r.label} className={cn(stat(r.pct), "text-[15px]", won ? "font-semibold" : "text-gray-400")} style={won ? { color } : undefined}>
-          {formatStat(v, r.pct)}
-        </td>
+        <StatTd key={r.label} value={formatStat(v, r.pct)} className={cn(stat(r.pct), "text-[15px]", won ? "font-semibold" : "text-gray-400")} style={won ? { color } : undefined} />
       );
     });
   return (
@@ -283,9 +325,12 @@ export function CategoryTable({ results, you, opp, youCats, oppCats }: { results
       {results.map((r) => {
         const lead = r.winner === who;
         return (
-          <td key={r.label} className={cn("py-3 text-center text-[16px] tabular-nums", lead ? "font-semibold text-white" : "text-gray-400")} style={lead ? { background: `${color}30` } : undefined}>
-            {formatStat(who === "you" ? r.you : r.opp, r.pct)}
-          </td>
+          <StatTd
+            key={r.label}
+            value={formatStat(who === "you" ? r.you : r.opp, r.pct)}
+            className={cn("py-3 text-center text-[16px] tabular-nums", lead ? "font-semibold text-white" : "text-gray-400")}
+            style={lead ? { background: `${color}30` } : undefined}
+          />
         );
       })}
       <td className="bg-page/60 py-3 text-center text-[22px] font-semibold tabular-nums" style={{ color: won >= (who === "you" ? oppCats : youCats) ? color : undefined }}>{won}</td>
@@ -345,10 +390,15 @@ function Half({ spot, line, col, right }: { spot?: LineupSpot; line?: PlayerLine
           <span className="text-gray-600">·</span>
           <GameStatus status={line?.status} />
         </p>
-        {score && <p className="mt-0.5 truncate text-[11px] text-gray-500">{score}</p>}
+        {(score || line?.onCourt) && (
+          <p className={cn("mt-0.5 flex min-w-0 items-center gap-1 text-[11px] text-gray-500", right && "flex-row-reverse")}>
+            {score && <span className="truncate">{score}</span>}
+            {line?.onCourt && <Ball />}
+          </p>
+        )}
       </div>
       <span className={cn("flex-none text-right tabular-nums", col.wide ? "text-[15px]" : "text-[18px]", line ? "font-semibold text-white" : "font-light text-gray-500", right && "text-left")}>
-        {line ? col.v(line.line) : "–"}
+        <Flash value={line ? col.v(line.line) : "–"} />
       </span>
     </div>
   );
@@ -369,7 +419,7 @@ export function MobileMatchup({ run, results, opp }: { run: { you: RunSide; oppo
   const theirLines = lineOf(run.opponent);
   const total = (who: "you" | "opp", color: string) => (
     <span className={cn("text-[18px] tabular-nums", r.winner === who ? "font-semibold" : "text-gray-400")} style={r.winner === who ? { color } : undefined}>
-      {formatStat(who === "you" ? r.you : r.opp, r.pct)}
+      <Flash value={formatStat(who === "you" ? r.you : r.opp, r.pct)} />
     </span>
   );
   return (
@@ -408,5 +458,46 @@ export function MobileMatchup({ run, results, opp }: { run: { you: RunSide; oppo
         {total("opp", OPP_COLOR)}
       </footer>
     </section>
+  );
+}
+
+/**
+ * Tonight's runs as a scoreboard strip (Yahoo's matchup list, laid across the
+ * top so the stat table keeps its width). Scrolls sideways on phones.
+ */
+export function RunStrip({ runs, current }: { runs: Run[]; current: string }) {
+  return (
+    <nav aria-label="Tonight's runs" className="-mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:px-0">
+      {runs.map((r) => {
+        const { youCats, oppCats, leader } = scoreRun(r);
+        const on = r.id === current;
+        const row = (name: string, n: number, color: string, lead: boolean) => (
+          <span className="flex items-center gap-3">
+            <span className="size-2 flex-none rounded-full" style={{ background: color }} />
+            <span className={cn("min-w-0 flex-1 truncate text-[14px]", lead ? "font-semibold text-white" : "text-gray-300")}>{name}</span>
+            <span className={cn("text-[16px] tabular-nums", lead ? "font-semibold text-white" : "text-gray-400")}>
+              <Flash value={n} />
+            </span>
+          </span>
+        );
+        return (
+          <Link
+            key={r.id}
+            to={`/run-it/${r.id}`}
+            aria-current={on ? "page" : undefined}
+            className={cn(
+              "w-[176px] flex-none space-y-1 rounded-xl border px-3.5 py-2.5 transition-colors",
+              on ? "border-[#f8991d]/70 bg-raised" : "border-line bg-card hover:border-line-strong hover:bg-raised/60",
+            )}
+          >
+            <span className="flex items-center gap-1.5 text-[10px] font-bold tracking-[0.08em] text-gray-400">
+              {r.status === "live" ? <><span className="size-1.5 rounded-full bg-[#fc8181]" /><span className="text-[#fc8181]">LIVE</span></> : "FINAL"}
+            </span>
+            {row("You", youCats, YOU_COLOR, leader === "you")}
+            {row(r.opponent.name, oppCats, OPP_COLOR, leader === "opp")}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }

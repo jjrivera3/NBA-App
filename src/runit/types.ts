@@ -52,6 +52,8 @@ export interface PlayerLine {
   status: string;
   /** His team's game score, from his side, once it has tipped off. */
   score?: GameScore;
+  /** On the floor right now. */
+  onCourt?: boolean;
 }
 
 /** Set at lock-in; settles a run that's level after categories and points. */

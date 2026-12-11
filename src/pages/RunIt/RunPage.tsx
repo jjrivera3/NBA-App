@@ -8,9 +8,9 @@ import usePageMeta from "../../hooks/usePageMeta";
 import { DECIDED_BY, tiedText, DEFAULT_CAP, SLOTS, capName, capUsed, scoreRun } from "../../runit/lineup";
 import { OPP_COLOR, YOU_COLOR, ghostBtn, primaryBtn } from "../../runit/style";
 import { LineupSpot, Run } from "../../runit/types";
-import { useCancelRun, useRun } from "../../runit/useRuns";
+import { useCancelRun, useMyRuns, useRun } from "../../runit/useRuns";
 import { nightName, shortDate, tipTime } from "../../runit/useSlate";
-import { CategoryGrid, CategoryTable, FiveCard, HeadToHead, MobileMatchup } from "./LiveParts";
+import { CategoryGrid, CategoryTable, FiveCard, Flash, HeadToHead, MobileMatchup, RunStrip } from "./LiveParts";
 import { Avatar, Breadcrumb, Headshot, InjuryTag, OvrChip, SlotTag, StatusPill } from "../../runit/ui";
 import useInjuries from "../../runit/useInjuries";
 import { errorText, ServerApiError } from "../../services/server-api";
@@ -247,22 +247,42 @@ function liveSummary(run: Run) {
 }
 
 /** After tip-off: the score, each category, and both box scores. */
+/** The runs worth switching between from a run page: tonight's live and finished ones, this one included. */
+const tonightRuns = (current: Run, mine: Run[]) => {
+  const list = mine.filter((r) => r.id !== current.id && (r.status === "live" || (r.status === "final" && r.date === current.date)));
+  return list.length ? [current, ...list].sort((a, b) => Number(b.status === "live") - Number(a.status === "live")) : [];
+};
+
 function PlayedRun({ run }: { run: Run }) {
   const { results, youCats, oppCats, tied, leader, decidedBy, youPts, oppPts } = scoreRun(run);
+  // Tonight's other runs, to switch between (Yahoo's matchup list).
+  const others = tonightRuns(run, useMyRuns().runs);
   const live = run.status === "live";
   const opp = run.opponent.name;
   const headline = live
     ? leader === "you" ? "You're up" : leader === "opp" ? `${opp} is up` : "All square"
     : leader === "you" ? "You won the run" : `${opp} won the run`;
   const cap = run.cap ?? DEFAULT_CAP;
-  const side = (name: string, color: string, you: boolean, src?: string | null, handle?: string) => (
-    <div className={cn("flex min-w-0 items-center gap-2.5", you ? "justify-end" : "flex-row-reverse justify-end")}>
-      <span className={cn("min-w-0", you ? "text-right" : "text-left")}>
-        <span className="block truncate text-[14px] font-semibold md:text-[16px]" style={{ color }}>{name}</span>
-        {handle && <span className="block truncate text-[11px] text-gray-400 md:text-[12px]">@{handle}</span>}
-      </span>
-      <Avatar name={name} src={src} color={color} className="hidden size-10 text-[17px] sm:grid" />
-    </div>
+  // Yahoo's header: each side's name, avatar and line under it, the score between.
+  const side = (you: boolean) => {
+    const color = you ? YOU_COLOR : OPP_COLOR;
+    const s = you ? run.you : run.opponent;
+    const name = you ? "You" : opp;
+    const sub = you ? (run.record ? `${run.record} vs ${opp}` : "") : s.handle ? `@${s.handle}` : "";
+    return (
+      <div className={cn("flex min-w-0 flex-col items-center gap-2 md:gap-4", you ? "md:flex-row-reverse md:justify-start" : "md:flex-row md:justify-start")}>
+        <Avatar name={name} src={s.imageUrl} color={color} className="size-12 text-[20px] md:size-16 md:text-[26px]" />
+        <div className={cn("min-w-0 max-w-full text-center", you ? "md:text-right" : "md:text-left")}>
+          <p className="truncate text-[17px] font-semibold md:text-[28px] md:leading-tight" style={{ color }}>{name}</p>
+          {sub && <p className="truncate text-[12px] text-gray-400 md:text-[14px]">{sub}</p>}
+        </div>
+      </div>
+    );
+  };
+  const big = (n: number, lead: boolean, color: string) => (
+    <span className={cn("tabular-nums", lead ? "font-semibold" : "font-light text-gray-200")} style={lead ? { color } : undefined}>
+      <Flash value={n} glow="-inset-x-2 rounded-lg" />
+    </span>
   );
   // Players both fives have.
   const theirs = new Set((run.opponent.lineup ?? []).map((s) => s.player.key));
@@ -271,20 +291,22 @@ function PlayedRun({ run }: { run: Run }) {
 
   return (
     <div className="space-y-5">
+      {others.length > 0 && <RunStrip runs={others} current={run.id} />}
+    <div key={run.id} className="space-y-5">
       <section className={cn(panel, "px-4 pt-5 pb-5 md:px-8 md:pt-6")}>
         <div className="flex justify-center">
           {live ? <StatusPill kind="live">{liveSummary(run)}</StatusPill> : <StatusPill kind={leader === "you" ? "win" : "loss"}>Final</StatusPill>}
         </div>
 
-        {/* You  6 – 2  Mike */}
-        <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 md:gap-6">
-          {side("You", YOU_COLOR, true, run.you.imageUrl)}
-          <div className="flex items-center gap-3 text-[52px] leading-none md:gap-5 md:text-[68px]" aria-label={`Categories: you ${youCats}, ${opp} ${oppCats}${tied ? `, ${tied} tied` : ""}`}>
-            <span className={leader === "you" ? "font-medium" : "font-light text-gray-300"} style={leader === "you" ? { color: YOU_COLOR } : undefined}>{youCats}</span>
-            <span className="text-[28px] font-light text-gray-500 md:text-[36px]">–</span>
-            <span className={leader === "opp" ? "font-medium" : "font-light text-gray-300"} style={leader === "opp" ? { color: OPP_COLOR } : undefined}>{oppCats}</span>
+        {/* You (avatar)  6 vs 2  (avatar) Hannah */}
+        <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-3 md:gap-8">
+          {side(true)}
+          <div className="flex items-center gap-3 text-[44px] leading-none md:gap-5 md:text-[60px]" aria-label={`Categories: you ${youCats}, ${opp} ${oppCats}${tied ? `, ${tied} tied` : ""}`}>
+            {big(youCats, leader === "you", YOU_COLOR)}
+            <span className="grid size-8 place-items-center rounded-full bg-raised-2 text-[12px] font-medium text-gray-400 md:size-9">vs</span>
+            {big(oppCats, leader === "opp", OPP_COLOR)}
           </div>
-          {side(opp, OPP_COLOR, false, run.opponent.imageUrl, run.opponent.handle)}
+          {side(false)}
         </div>
         <p className="mt-2 text-center text-[15px] font-semibold text-white">
           {headline}
@@ -295,7 +317,7 @@ function PlayedRun({ run }: { run: Run }) {
           <CategoryGrid results={results} opp={opp} />
         </div>
         <div className="mt-6 hidden lg:block">
-          <CategoryTable results={results} you="You" opp={opp} youCats={youCats} oppCats={oppCats} />
+          <CategoryTable key={run.id} results={results} you="You" opp={opp} youCats={youCats} oppCats={oppCats} />
         </div>
 
         {!live && decidedBy && decidedBy !== "categories" && (
@@ -309,7 +331,6 @@ function PlayedRun({ run }: { run: Run }) {
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           <span className={metaChip}>{run.length} · {run.scoring}</span>
           <span className={metaChip}>{capName(cap)} cap {cap}</span>
-          {run.record && <span className={metaChip}>You're {run.record} vs {opp}</span>}
         </div>
         {!live && (
           <div className="mt-5 flex justify-center gap-3">
@@ -320,15 +341,16 @@ function PlayedRun({ run }: { run: Run }) {
       </section>
 
       <div className="hidden xl:block">
-        <HeadToHead run={run} results={results} shared={shared} />
+        <HeadToHead key={run.id} run={run} results={results} shared={shared} />
       </div>
       <div className="lg:hidden">
-        <MobileMatchup run={run} results={results} opp={opp} />
+        <MobileMatchup key={run.id} run={run} results={results} opp={opp} />
       </div>
       <div className="hidden grid-cols-2 gap-5 lg:grid xl:hidden">
         <FiveCard side={run.you} title="Your five" you shared={shared} />
         <FiveCard side={run.opponent} title={`${opp}'s five`} you={false} shared={shared} />
       </div>
+    </div>
     </div>
   );
 }

@@ -114,3 +114,11 @@ a {
   }
 }
 
+/* Run It: a stat that just changed lights up, then fades (an overlay, so any row tint stays). */
+@keyframes stat-flash {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+.stat-flash {
+  animation: stat-flash 2.4s ease-out forwards;
+}

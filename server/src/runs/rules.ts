@@ -38,6 +38,8 @@ export interface PlayerLine {
   status: string; // "Q3 4:12", "Final", "7:30 PM", "No game"
   /** His team's game score, from his side, once it has tipped off. */
   score?: GameScore;
+  /** On the floor right now (ESPN's box score marks five a side). */
+  onCourt?: boolean;
 }
 
 export interface GameScore {
