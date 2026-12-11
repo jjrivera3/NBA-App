@@ -10,9 +10,11 @@ interface ServerAuth {
   getToken: () => Promise<string | null>;
   /** Clerk's sign-in modal; after signing in (Google included) it comes back to `returnTo`. */
   openSignIn: (returnTo?: string) => void;
+  /** Clerk's sign-up modal (it links to sign-in for anyone with an account), coming back to `returnTo`. */
+  openSignUp: (returnTo?: string) => void;
 }
 
-const SIGNED_OUT: ServerAuth = { isLoaded: true, isSignedIn: false, userId: null, getToken: async () => null, openSignIn: () => {} };
+const SIGNED_OUT: ServerAuth = { isLoaded: true, isSignedIn: false, userId: null, getToken: async () => null, openSignIn: () => {}, openSignUp: () => {} };
 
 /** If Clerk hasn't loaded by now (blocked by an extension, a network problem), carry on signed out. */
 const GIVE_UP_MS = 5000;
@@ -34,6 +36,7 @@ function useClerkAuth(): ServerAuth {
     // Signed out (or Clerk never loaded, where getToken would wait forever): no token.
     getToken: async () => (isLoaded && isSignedIn ? getToken() : null),
     openSignIn: (returnTo = window.location.href) => clerk.openSignIn({ forceRedirectUrl: returnTo, signUpForceRedirectUrl: returnTo }),
+    openSignUp: (returnTo = window.location.href) => clerk.openSignUp({ forceRedirectUrl: returnTo, signInForceRedirectUrl: returnTo }),
   };
 }
 

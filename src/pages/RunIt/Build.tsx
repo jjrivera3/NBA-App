@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { MdClose, MdEvent } from "react-icons/md";
 import type { Slate } from "../../runit/useSlate";
 import { panel } from "@/components/ui/panel";
@@ -32,6 +32,8 @@ type View = (typeof VIEWS)[number];
 // The five you're building, kept for this tab so signing in (which can leave the
 // page for Google and come back) or a refresh doesn't lose it.
 const DRAFT = "runit:draft";
+/** Set when lock-in waits on signing in or a username: which draft to send once that's done. */
+const LOCK_AFTER = "runit:lock-after-sign-in";
 interface Draft {
   accept: string | null;
   /** The night it was for: a draft for a night that's gone is dropped. */
@@ -433,9 +435,13 @@ export default function RunItBuild() {
   // Build first, sign in at lock-in: signed out opens sign-in (the five waits in
   // the draft); no username yet opens the welcome screen; then it's sent.
   const lockIn = () => {
-    if (!auth.isSignedIn) return auth.openSignIn();
+    // Signing in or choosing a username first: lock in on its own once that's done.
+    if (!auth.isSignedIn || !me.data?.onboarded) sessionStorage.setItem(LOCK_AFTER, mode ?? "new");
+    // Answering a challenge: most people are new here, so sign-up first (it links to sign-in).
+    if (!auth.isSignedIn) return invite ? auth.openSignUp() : auth.openSignIn();
     if (!me.data) return;
     if (!me.data.onboarded) return openProfile();
+    sessionStorage.removeItem(LOCK_AFTER);
     const five = picked;
     lock.mutate(editing ? { five, guess, edit: editing.id } : invite ? { five, guess, accept: invite.id } : { five, guess, cap, date: night ?? undefined, message: message.trim() || undefined }, {
       onSuccess: (run) => {
@@ -453,11 +459,17 @@ export default function RunItBuild() {
       ? `${night ? `${nightName(night)}'s games. ` : ""}Locks at the first tip-off, ${tipTime(lockTime)}${lockSoon ? `: ${minsLeft < 1 ? "under a minute" : `${minsLeft} min`} left` : ""}.`
       : "";
   const canLock = ready && authEnabled && !!lockTime && !lock.isPending && !(auth.isSignedIn && me.isLoading);
+  // Back from signing up (or from choosing a username) with the five restored: send it.
+  useEffect(() => {
+    if (!canLock || !auth.isSignedIn || !me.data?.onboarded || sessionStorage.getItem(LOCK_AFTER) !== (mode ?? "new")) return;
+    lockIn();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canLock, auth.isSignedIn, me.data?.onboarded, mode]);
 
   const lockButton = (
     <div>
       <button type="button" onClick={lockIn} disabled={!canLock} className={cn(primaryBtn, "h-11 w-full")}>
-        {lock.isPending ? (editing ? "Saving…" : "Locking in…") : !auth.isSignedIn ? "Sign in to lock in" : editing ? "Save your five" : invite ? "Lock in & Run It" : "Lock in & get challenge link"}
+        {lock.isPending ? (editing ? "Saving…" : "Locking in…") : !auth.isSignedIn ? (invite ? "Sign up & lock in" : "Sign in to lock in") : editing ? "Save your five" : invite ? "Lock in & Run It" : "Lock in & get challenge link"}
       </button>
       {lock.error && <p role="alert" className="mt-2 rounded-lg bg-[rgba(229,62,62,0.12)] px-3 py-2 text-[12px] text-[#feb2b2]">{errorText(lock.error)}</p>}
     </div>
@@ -481,6 +493,8 @@ export default function RunItBuild() {
         <Skeleton className="h-96 rounded-xl" />
       </div>
     );
+  // Already in it (just answered, or opened the link again): that's the run page.
+  if (acceptId && answering?.viewer === "opponent") return <Navigate to={`/run-it/${answering.id}`} replace />;
   // Answering a link that can't be answered (yours, full, locked, or gone): say which.
   if (runId && !fixed) {
     const locked = !!answering && !beforeLock;
