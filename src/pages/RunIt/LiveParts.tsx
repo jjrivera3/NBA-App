@@ -74,88 +74,10 @@ function GameStatus({ status, score, onCourt }: { status?: string; score?: GameS
   );
 }
 
-const MAIN = ["PTS", "REB", "AST"] as const;
-const main = (l: StatLine) => [l.pts, l.reb, l.ast];
-/** The other categories, each kept on one line when the row wraps. */
-const Rest = ({ l }: { l: StatLine }) => (
-  <>
-    {[`${l.stl} STL`, `${l.blk} BLK`, `${l.fg3m} 3PM`, `${l.fgm}-${l.fga} FG`, `${l.tov} TO`].map((t, i) => (
-      <span key={t}><span className="whitespace-nowrap">{t}</span>{i < 4 && " · "}</span>
-    ))}
-  </>
-);
-const sum = (lines: PlayerLine[]): StatLine =>
-  lines.reduce((t, { line }) => ({ pts: t.pts + line.pts, reb: t.reb + line.reb, ast: t.ast + line.ast, stl: t.stl + line.stl, blk: t.blk + line.blk, fg3m: t.fg3m + line.fg3m, fgm: t.fgm + line.fgm, fga: t.fga + line.fga, tov: t.tov + line.tov }), {
-    pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, fg3m: 0, fgm: 0, fga: 0, tov: 0,
-  });
-
-/**
- * One side's five: each player's game (live, final, to come), points, rebounds
- * and assists up front, the other categories under his name, and the totals.
- * `shared`: players both fives have, marked "Both".
- */
-export function FiveCard({ side, title, you, shared }: { side: RunSide; title: string; you: boolean; shared: Set<string> }) {
-  const injuries = useInjuries();
-  const color = you ? YOU_COLOR : OPP_COLOR;
-  const byKey = new Map((side.lines ?? []).map((l) => [l.key, l]));
-  const total = sum(side.lines ?? []);
-  const num = "w-7 flex-none text-right tabular-nums sm:w-9 md:w-10";
-  return (
-    <section className="min-w-0 overflow-hidden rounded-xl border border-line bg-card">
-      <header className="flex items-center gap-2.5 border-b border-line px-3 py-3 sm:gap-3 sm:px-4" style={{ boxShadow: `inset 3px 0 0 ${color}` }}>
-        <h2 className="min-w-0 flex-1 truncate text-[15px] font-semibold" style={{ color }}>{title}</h2>
-        {MAIN.map((c) => <span key={c} className={cn(num, "text-[10px] font-bold tracking-[0.06em] text-gray-400")}>{c}</span>)}
-      </header>
-      <ul>
-        {(side.lineup ?? []).map(({ slot, player }) => {
-          const l = byKey.get(player.key);
-          const injury = injuries?.get(String(player.espnID));
-          return (
-            <li key={player.key} className="flex items-center gap-2.5 border-b border-line px-3 py-3 last:border-b-0 sm:gap-3 sm:px-4">
-              <div className="relative flex-none">
-                <Headshot p={player} className="h-[33px] w-11 sm:h-[42px] sm:w-14" />
-                <SlotTag slot={slot} className="absolute -bottom-1.5 left-1/2 w-10 -translate-x-1/2 py-0 text-[9px] leading-[14px] ring-2 ring-card" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="flex min-w-0 items-center gap-1.5">
-                  <span className="truncate text-[14px] font-medium text-white">{player.name}</span>
-                  {shared.has(player.key) && <span className="hidden flex-none rounded bg-raised-2 px-1 text-[10px] font-semibold text-gray-300 sm:inline">Both</span>}
-                  {/DNP/.test(l?.status ?? "") && <span className="flex-none rounded bg-raised-2 px-1 text-[10px] font-bold tracking-[0.04em] text-gray-300">DNP</span>}
-                </p>
-                {/* Wraps on narrow phones: the score, then the clock under it. */}
-                <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] text-gray-400">
-                  <InjuryTag injury={injury} />
-                  <span className="flex-none whitespace-nowrap">
-                    {player.team}
-                    {scoreText(l?.score, l?.status) && <span className="text-gray-300"> {scoreText(l?.score, l?.status)}</span>}
-                    <span className="text-gray-600"> ·</span>
-                  </span>
-                  <GameStatus status={l?.status} onCourt={l?.onCourt} />
-                </p>
-                {l && <p className="mt-0.5 text-[11px] leading-snug text-gray-500"><Rest l={l.line} /></p>}
-              </div>
-              {(l ? main(l.line) : [null, null, null]).map((v, i) => (
-                <span key={i} className={cn(num, "text-[17px]", v ? "font-medium text-white" : "font-light text-gray-500")}><Flash value={v ?? "–"} /></span>
-              ))}
-            </li>
-          );
-        })}
-      </ul>
-      <footer className="flex items-center gap-2.5 border-t border-line bg-page/50 px-3 py-2.5 sm:gap-3 sm:px-4">
-        <div className="min-w-0 flex-1">
-          <p className="text-[12px] font-bold tracking-[0.06em] text-gray-300">TOTAL</p>
-          <p className="text-[11px] leading-snug text-gray-500"><Rest l={total} /></p>
-        </div>
-        {main(total).map((v, i) => <span key={i} className={cn(num, "text-[17px] font-semibold")} style={{ color }}>{v}</span>)}
-      </footer>
-    </section>
-  );
-}
-
-/** Each category as a table column, in the order the category grid uses. */
 /** Shooting percentage under made-attempted ("33%", whole so it fits under "1-3"), nothing before a shot. */
 const fgPct = (l: StatLine) => (l.fga ? `${Math.round((l.fgm / l.fga) * 100)}%` : "");
 
+/** Each category as a table column, in the order the category grid uses. */
 const COLS: { label: string; v: (l: StatLine) => string | number; wide?: boolean }[] = [
   { label: "PTS", v: (l) => l.pts },
   { label: "REB", v: (l) => l.reb },
@@ -231,8 +153,9 @@ export function HeadToHead({ run, results, shared }: { run: { you: RunSide; oppo
       );
     });
   return (
-    <section className="overflow-hidden rounded-xl border border-line bg-card">
-      <table className="w-full table-fixed border-collapse">
+    // Under ~1300px the table doesn't fit: it scrolls sideways instead of squeezing names.
+    <section className="overflow-x-auto rounded-xl border border-line bg-card">
+      <table className="w-full min-w-[1240px] table-fixed border-collapse">
         <colgroup>
           <col />
           {COLS.map((c) => <col key={c.label} className={c.wide ? "w-[46px]" : "w-[34px]"} />)}

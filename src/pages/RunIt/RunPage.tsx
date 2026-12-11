@@ -11,7 +11,7 @@ import { OPP_COLOR, YOU_COLOR, ghostBtn, primaryBtn } from "../../runit/style";
 import { LineupSpot, Run } from "../../runit/types";
 import { useCancelRun, useMyRuns, useRun } from "../../runit/useRuns";
 import { nightName, shortDate, tipTime } from "../../runit/useSlate";
-import { CategoryList, CategoryTable, FiveCard, FiveList, Flash, HeadToHead, MobileMatchup, PhoneScore, RunStrip } from "./LiveParts";
+import { CategoryList, CategoryTable, FiveList, Flash, HeadToHead, MobileMatchup, PhoneScore, RunStrip } from "./LiveParts";
 import { TabBar, TabPanel } from "@/components/ui/tabs";
 import NicknamePrompt from "./NicknamePrompt";
 import { Avatar, Headshot, InjuryTag, OvrChip, SlotTag, StatusPill } from "../../runit/ui";
@@ -364,7 +364,7 @@ function PlayedRun({ run }: { run: Run }) {
         )}
       </section>
 
-      <div className="hidden xl:block">
+      <div className="hidden lg:block">
         <HeadToHead key={run.id} run={run} results={results} shared={shared} />
       </div>
       <div ref={tabsRef} className="scroll-mt-24 lg:hidden">
@@ -383,10 +383,6 @@ function PlayedRun({ run }: { run: Run }) {
             <FiveList key={run.id + tab} side={tab === "Your five" ? run.you : run.opponent} you={tab === "Your five"} shared={shared} results={results} />
           )}
         </TabPanel>
-      </div>
-      <div className="hidden grid-cols-2 gap-5 lg:grid xl:hidden">
-        <FiveCard side={run.you} title="Your five" you shared={shared} />
-        <FiveCard side={run.opponent} title={`${opp}'s five`} you={false} shared={shared} />
       </div>
     </div>
     </div>
