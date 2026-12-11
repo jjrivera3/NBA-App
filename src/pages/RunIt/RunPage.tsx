@@ -276,9 +276,9 @@ function PlayedRun({ run }: { run: Run }) {
     const sub = you ? (run.record ? `${run.record} vs ${opp}` : "") : s.handle ? `@${s.handle}` : "";
     return (
       <div className={cn("flex min-w-0 items-center gap-5", you ? "flex-row" : "flex-row-reverse")}>
-        <Avatar name={name} src={s.imageUrl} color={color} className="size-16 flex-none text-[24px]" />
+        <Avatar name={name} src={s.imageUrl} color={color} className="size-14 flex-none text-[22px]" />
         <div className={cn("min-w-0", you ? "text-left" : "text-right")}>
-          <p className="truncate text-[22px] font-medium leading-tight" style={{ color }}>{name}</p>
+          <p className="truncate text-[18px] font-medium leading-tight" style={{ color }}>{name}</p>
           {sub && <p className="mt-0.5 truncate text-[13px] text-gray-400">{sub}</p>}
         </div>
       </div>
