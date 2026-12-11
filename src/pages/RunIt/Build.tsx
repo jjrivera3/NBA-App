@@ -306,6 +306,12 @@ export default function RunItBuild() {
   const editId = acceptId ? undefined : (params.get("edit") ?? undefined);
   const runId = acceptId ?? editId;
   const { run: answering, loading: inviteLoading, error: inviteError } = useRun(runId);
+  // Redraw every 30s: the lock countdown, and the page notices when the run locks.
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => tick((n) => n + 1), 30_000);
+    return () => clearInterval(t);
+  }, []);
   const beforeLock = !!answering && answering.status === "open" && Date.parse(answering.lockAt) > Date.now();
   // A challenge you can still answer. (Your own, a full one or a locked one: see the run page.)
   const invite = acceptId && beforeLock && answering?.viewer === "invited" ? answering : undefined;
@@ -438,10 +444,13 @@ export default function RunItBuild() {
       },
     });
   };
+  // Minutes until the lock, to warn when it's close (the whole run locks at the first tip-off).
+  const minsLeft = lockTime ? Math.floor((Date.parse(lockTime) - Date.now()) / 60_000) : null;
+  const lockSoon = minsLeft !== null && minsLeft <= 30;
   const lockText = !authEnabled
     ? "Accounts aren't switched on here, so runs can't be saved."
     : lockTime
-      ? `${night ? `${nightName(night)}'s games. ` : ""}Locks at the first tip-off, ${tipTime(lockTime)}.`
+      ? `${night ? `${nightName(night)}'s games. ` : ""}Locks at the first tip-off, ${tipTime(lockTime)}${lockSoon ? `: ${minsLeft < 1 ? "under a minute" : `${minsLeft} min`} left` : ""}.`
       : "";
   const canLock = ready && authEnabled && !!lockTime && !lock.isPending && !(auth.isSignedIn && me.isLoading);
 
@@ -472,26 +481,33 @@ export default function RunItBuild() {
         <Skeleton className="h-96 rounded-xl" />
       </div>
     );
-  // Answering a link that can't be answered (yours, full, locked, or gone).
-  if (runId && !fixed)
+  // Answering a link that can't be answered (yours, full, locked, or gone): say which.
+  if (runId && !fixed) {
+    const locked = !!answering && !beforeLock;
+    const tip = answering ? tipTime(answering.lockAt) : "";
+    const hadFive = picked.length > 0;
+    const [title, body] = inviteError
+      ? ["Run not found", "Check the link: it may have been mistyped."]
+      : editId
+        ? locked
+          ? ["Lineups are locked", `Lineups lock when the night's first game tips off, and that was ${tip}.`]
+          : ["This five can't be changed", "You're not in this run."]
+        : answering?.viewer === "challenger"
+          ? ["This is your own run", "Send the link to a friend so they can answer it."]
+          : locked
+            ? ["This run has locked", `Lineups lock when the night's first game tips off, and this run's first game started at ${tip}.${hadFive ? " Your five wasn't sent." : ""} Start your own run for another night instead.`]
+            : ["Someone already answered", "Each run is one-on-one, and another player answered this challenge first."];
     return (
       <div className="mx-auto max-w-[560px] px-4 pt-10 pb-16 text-center">
-        <h1 className="text-[22px] font-semibold text-white">{inviteError ? "Run not found" : editId ? "This five can't be changed now" : "This challenge can't be answered"}</h1>
-        <p className="mt-2 text-[14px] text-gray-300">
-          {inviteError
-            ? "Check the link: it may have been mistyped."
-            : editId
-              ? "Lineups lock at the first tip-off, and this run has locked (or you're not in it)."
-              : answering?.viewer === "challenger"
-              ? "This is your own run. Send the link to a friend."
-              : "It already has two players, or it has locked."}
-        </p>
+        <h1 className="text-[22px] font-semibold text-white">{title}</h1>
+        <p className="mt-2 text-[14px] text-gray-300">{body}</p>
         <div className="mt-5 flex justify-center gap-3">
           {answering && <Link to={`/run-it/${answering.id}`} className={primaryBtn}>See the run</Link>}
           <Link to="/run-it/new" className={answering ? ghostBtn : primaryBtn}>Start your own</Link>
         </div>
       </div>
     );
+  }
 
   return (
     <div className="mx-auto max-w-[1200px] px-4 pt-6 pb-28 md:px-6 md:pb-16">
@@ -534,7 +550,7 @@ export default function RunItBuild() {
         {stuckNote && <div className="mt-2">{stuckNote}</div>}
         {pointsCall && <div className="mt-3">{pointsCall}</div>}
         {messageField && <div className="mt-3">{messageField}</div>}
-        <p className="mt-2 text-[11px] text-gray-400">{lockText}</p>
+        <p className={cn("mt-2 text-[11px]", lockSoon ? "font-semibold text-orange" : "text-gray-400")}>{lockText}</p>
       </div>
 
       <div className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-[1fr_340px] lg:grid-cols-[1fr_380px]">
@@ -633,7 +649,7 @@ export default function RunItBuild() {
             {stuckNote}
             {pointsCall}
             {messageField}
-            <p className="text-[12px] text-gray-400">{lockText}</p>
+            <p className={cn("text-[12px]", lockSoon ? "font-semibold text-orange" : "text-gray-400")}>{lockText}</p>
             {lockButton}
           </div>
         </aside>
@@ -649,6 +665,11 @@ export default function RunItBuild() {
 
       {/* Phones: the lock-in button stays on screen. */}
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-header/95 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+        {lockSoon && authEnabled && (
+          <p className="mb-1.5 text-center text-[12px] font-semibold text-orange">
+            Locks at {tipTime(lockTime!)}: {minsLeft! < 1 ? "under a minute" : `${minsLeft} min`} left
+          </p>
+        )}
         <p className="mb-2 flex justify-between text-[12px] text-gray-300">
           <span>{picked.length}/5 picked</span>
           <span className={cn(used > cap && "text-red-300")}>
