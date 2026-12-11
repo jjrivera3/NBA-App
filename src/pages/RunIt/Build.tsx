@@ -201,7 +201,7 @@ function PlayerRow({ p, picked, blocker, onToggle, onOpen }: { p: PoolPlayer; pi
         onClick={onToggle}
         disabled={!picked && !!blocker}
         aria-label={picked ? `Remove ${p.name}` : `Add ${p.name}`}
-        title={blocker === "No room left" ? "Adding him leaves too little cap to fill your other open spots" : undefined}
+        title={blocker === "No room left" ? "Adding him leaves too little cap to fill your other open spots" : blocker === "Out" ? "Listed as out on the injury report" : undefined}
         className={cn(
           "h-8 w-20 flex-none rounded-md sm:w-[92px] text-[12px] font-semibold whitespace-nowrap transition-colors",
           picked ? "border border-orange/60 text-orange hover:bg-orange/10"
@@ -355,15 +355,16 @@ export default function RunItBuild() {
   }, [players, query, pos]);
 
   const toggle = (p: PoolPlayer) => setPicked((now) => (now.some((x) => x.key === p.key) ? now.filter((x) => x.key !== p.key) : [...now, p]));
-  const cheapest = players.length ? players[players.length - 1].ovr : 0;
-  const blockerFor = (p: PoolPlayer) => addBlocker(picked, p, cap, cheapest);
-  // "Can add": players you could add right now, plus the ones you've picked.
+  const healthy = players.filter((p) => !p.injury?.out);
+  const cheapest = healthy.length ? healthy[healthy.length - 1].ovr : 0; // lowest overall still addable
   const isPicked = (p: PoolPlayer) => picked.some((x) => x.key === p.key);
-  // Out on the injury report: not offered here (still under "All players", as reports lag a return).
-  const canAdd = matches.filter((p) => isPicked(p) || (!blockerFor(p) && !p.injury?.out));
+  // Out on the injury report: listed (under "All players") but can't be added.
+  const blockerFor = (p: PoolPlayer) => (p.injury?.out && !isPicked(p) ? "Out" : addBlocker(picked, p, cap, cheapest));
+  // "Can add": players you could add right now, plus the ones you've picked.
+  const canAdd = matches.filter((p) => isPicked(p) || !blockerFor(p));
   const list = view === "Can add" ? canAdd : matches;
   const hidden = matches.length - canAdd.length;
-  const hiddenOut = matches.filter((p) => !isPicked(p) && !blockerFor(p) && p.injury?.out).length;
+  const hiddenOut = matches.filter((p) => blockerFor(p) === "Out").length;
   const used = capUsed(picked);
   const ready = picked.length === 5 && used <= cap;
   // Can the open spots still be filled? (Only after switching to a lower cap.)

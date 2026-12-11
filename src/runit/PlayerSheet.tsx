@@ -169,7 +169,7 @@ export default function PlayerSheet({
                 disabled={!picked && !!blocker}
                 className={cn(primaryBtn, "h-11 w-full", picked && "border border-orange/60 bg-transparent text-orange hover:bg-orange/10")}
               >
-                {picked ? "Remove from your five" : blocker === "No room left" ? "Can't add: leaves no cap for your other spots" : blocker ? `Can't add: ${blocker.toLowerCase()}` : `Add to your five · ${p.ovr}`}
+                {picked ? "Remove from your five" : blocker === "No room left" ? "Can't add: leaves no cap for your other spots" : blocker === "Out" ? "Can't add: listed as out" : blocker ? `Can't add: ${blocker.toLowerCase()}` : `Add to your five · ${p.ovr}`}
               </button>
             </div>
           </>
