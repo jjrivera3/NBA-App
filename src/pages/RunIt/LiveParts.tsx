@@ -279,8 +279,8 @@ export function HeadToHead({ run, results, shared }: { run: { you: RunSide; oppo
  * category's winner filled in their color, and the categories won.
  */
 export function CategoryTable({ results, you, opp, youCats, oppCats }: { results: CategoryResult[]; you: string; opp: string; youCats: number; oppCats: number }) {
-  // Grid lines on every cell, so each category reads as its own box.
-  const cell = "border border-line-strong";
+  // Lines between the rows only; the columns line up without vertical lines.
+  const cell = "border-y border-line-strong";
   const row = (who: "you" | "opp", name: string, color: string, won: number) => (
     <tr>
       <th scope="row" className={cn(cell, "py-2 pl-3.5 text-left text-[14px] font-medium")} style={{ color }}>{name}</th>
