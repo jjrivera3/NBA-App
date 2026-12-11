@@ -10,7 +10,7 @@ import { OPP_COLOR, YOU_COLOR, ghostBtn, primaryBtn } from "../../runit/style";
 import { LineupSpot, Run } from "../../runit/types";
 import { useCancelRun, useRun } from "../../runit/useRuns";
 import { nightName, shortDate, tipTime } from "../../runit/useSlate";
-import { CategoryGrid, FiveCard } from "./LiveParts";
+import { CategoryGrid, FiveCard, HeadToHead } from "./LiveParts";
 import { Avatar, Breadcrumb, Headshot, InjuryTag, OvrChip, SlotTag, StatusPill } from "../../runit/ui";
 import useInjuries from "../../runit/useInjuries";
 import { errorText, ServerApiError } from "../../services/server-api";
@@ -255,9 +255,12 @@ function PlayedRun({ run }: { run: Run }) {
     ? leader === "you" ? "You're up" : leader === "opp" ? `${opp} is up` : "All square"
     : leader === "you" ? "You won the run" : `${opp} won the run`;
   const cap = run.cap ?? DEFAULT_CAP;
-  const side = (name: string, color: string, you: boolean, src?: string | null) => (
+  const side = (name: string, color: string, you: boolean, src?: string | null, handle?: string) => (
     <div className={cn("flex min-w-0 items-center gap-2.5", you ? "justify-end" : "flex-row-reverse justify-end")}>
-      <span className={cn("truncate text-[14px] font-semibold md:text-[16px]", you ? "text-right" : "text-left")} style={{ color }}>{name}</span>
+      <span className={cn("min-w-0", you ? "text-right" : "text-left")}>
+        <span className="block truncate text-[14px] font-semibold md:text-[16px]" style={{ color }}>{name}</span>
+        {handle && <span className="block truncate text-[11px] text-gray-400 md:text-[12px]">@{handle}</span>}
+      </span>
       <Avatar name={name} src={src} color={color} className="hidden size-10 text-[17px] sm:grid" />
     </div>
   );
@@ -281,7 +284,7 @@ function PlayedRun({ run }: { run: Run }) {
             <span className="text-[28px] font-light text-gray-500 md:text-[36px]">–</span>
             <span className={leader === "opp" ? "font-medium" : "font-light text-gray-300"} style={leader === "opp" ? { color: OPP_COLOR } : undefined}>{oppCats}</span>
           </div>
-          {side(opp, OPP_COLOR, false, run.opponent.imageUrl)}
+          {side(opp, OPP_COLOR, false, run.opponent.imageUrl, run.opponent.handle)}
         </div>
         <p className="mt-2 text-center text-[15px] font-semibold text-white">
           {headline}
@@ -313,7 +316,10 @@ function PlayedRun({ run }: { run: Run }) {
         )}
       </section>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div className="hidden xl:block">
+        <HeadToHead run={run} results={results} shared={shared} />
+      </div>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:hidden">
         <FiveCard side={run.you} title="Your five" you shared={shared} />
         <FiveCard side={run.opponent} title={`${opp}'s five`} you={false} shared={shared} />
       </div>
@@ -328,7 +334,7 @@ export default function RunPage() {
   const notFound = error instanceof ServerApiError && error.status === 404;
 
   return (
-    <div className="mx-auto max-w-[1100px] px-4 pt-6 pb-16 md:px-6">
+    <div className={cn("mx-auto max-w-[1100px] px-4 pt-6 pb-16 md:px-6", (run?.status === "live" || run?.status === "final") && "xl:max-w-[1320px]")}>
       <Breadcrumb>
         <Link to="/run-it" className="hover:text-white">Run It</Link>
         {run && run.viewer !== "spectator" && run.viewer !== "invited" && ` / vs ${run.opponent.name}`}

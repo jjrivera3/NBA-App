@@ -38,10 +38,20 @@ export interface StatLine {
 }
 
 /** One player's line in a run, with his game's state ("Q3 4:12", "Final"). */
+export interface GameScore {
+  us: number;
+  them: number;
+  /** The other team's abbreviation. */
+  opp: string;
+  home: boolean;
+}
+
 export interface PlayerLine {
   key: string;
   line: StatLine;
   status: string;
+  /** His team's game score, from his side, once it has tipped off. */
+  score?: GameScore;
 }
 
 /** Set at lock-in; settles a run that's level after categories and points. */
@@ -52,7 +62,9 @@ export interface Tiebreak {
 }
 
 export interface RunSide {
-  name: string; // "You", or their username
+  name: string; // "You", or their nickname, else their username
+  /** Their username, when `name` is a nickname. */
+  handle?: string;
   imageUrl?: string | null;
   favoriteTeam?: string | null;
   /** Their five is in (it may still be hidden). */

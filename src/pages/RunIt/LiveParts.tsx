@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 import { CategoryResult, formatStat } from "../../runit/lineup";
 import { OPP_COLOR, YOU_COLOR } from "../../runit/style";
-import { PlayerLine, RunSide, StatLine } from "../../runit/types";
+import { GameScore, LineupSpot, PlayerLine, RunSide, StatLine } from "../../runit/types";
 import { Headshot, InjuryTag, SlotTag } from "../../runit/ui";
 import useInjuries from "../../runit/useInjuries";
 
@@ -60,12 +60,22 @@ function gameState(status: string | undefined) {
   return { kind: base ? ("live" as const) : ("pre" as const), text, dnp };
 }
 
-function GameStatus({ status }: { status?: string }) {
+/** "38-36" live, "W 110-93" final; `full` adds the opponent: "38-36 vs DEN". */
+function scoreText(score: GameScore | undefined, status: string | undefined, full = false) {
   const g = gameState(status);
+  if (!score || g.kind === "pre") return null;
+  const result = g.kind === "final" ? (score.us > score.them ? "W " : "L ") : "";
+  return `${result}${score.us}-${score.them}${full ? ` ${score.home ? "vs" : "@"} ${score.opp}` : ""}`;
+}
+
+function GameStatus({ status, score }: { status?: string; score?: GameScore }) {
+  const g = gameState(status);
+  const text = scoreText(score, status, true);
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+    <span className="inline-flex min-w-0 items-center gap-1.5 whitespace-nowrap">
       {g.kind === "live" && <span className="size-1.5 flex-none rounded-full bg-[#fc8181]" />}
       <span className={g.kind === "live" ? "text-gray-200" : "text-gray-400"}>{g.text}</span>
+      {text && <span className="truncate text-gray-400">· {text}</span>}
     </span>
   );
 }
@@ -118,10 +128,14 @@ export function FiveCard({ side, title, you, shared }: { side: RunSide; title: s
                   {shared.has(player.key) && <span className="hidden flex-none rounded bg-raised-2 px-1 text-[10px] font-semibold text-gray-300 sm:inline">Both</span>}
                   {/DNP/.test(l?.status ?? "") && <span className="flex-none rounded bg-raised-2 px-1 text-[10px] font-bold tracking-[0.04em] text-gray-300">DNP</span>}
                 </p>
-                <p className="mt-0.5 flex min-w-0 items-center gap-1.5 overflow-hidden text-[12px] text-gray-400">
+                {/* Wraps on narrow phones: the score, then the clock under it. */}
+                <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] text-gray-400">
                   <InjuryTag injury={injury} />
-                  <span className="flex-none">{player.team}</span>
-                  <span className="text-gray-600">·</span>
+                  <span className="flex-none whitespace-nowrap">
+                    {player.team}
+                    {scoreText(l?.score, l?.status) && <span className="text-gray-300"> {scoreText(l?.score, l?.status)}</span>}
+                    <span className="text-gray-600"> ·</span>
+                  </span>
                   <GameStatus status={l?.status} />
                 </p>
                 {l && <p className="mt-0.5 text-[11px] leading-snug text-gray-500"><Rest l={l.line} /></p>}
@@ -140,6 +154,116 @@ export function FiveCard({ side, title, you, shared }: { side: RunSide; title: s
         </div>
         {main(total).map((v, i) => <span key={i} className={cn(num, "text-[17px] font-semibold")} style={{ color }}>{v}</span>)}
       </footer>
+    </section>
+  );
+}
+
+/** Each category as a table column, in the order the category grid uses. */
+const COLS: { label: string; v: (l: StatLine) => string | number; wide?: boolean }[] = [
+  { label: "PTS", v: (l) => l.pts },
+  { label: "REB", v: (l) => l.reb },
+  { label: "AST", v: (l) => l.ast },
+  { label: "STL", v: (l) => l.stl },
+  { label: "BLK", v: (l) => l.blk },
+  { label: "3PM", v: (l) => l.fg3m },
+  { label: "FG", v: (l) => `${l.fgm}-${l.fga}`, wide: true },
+  { label: "TO", v: (l) => l.tov },
+];
+
+/** A player's name, team and game, his headshot on the outside edge. */
+function PlayerCell({ spot, line, right, shared }: { spot: LineupSpot; line?: PlayerLine; right?: boolean; shared: boolean }) {
+  const injuries = useInjuries();
+  const { player } = spot;
+  const injury = injuries?.get(String(player.espnID));
+  return (
+    <div className={cn("flex min-w-0 items-center gap-2.5", right && "flex-row-reverse text-right")}>
+      <Headshot p={player} className="h-[30px] w-10 flex-none" />
+      <div className="min-w-0 flex-1">
+        <p className={cn("flex min-w-0 items-center gap-1.5", right && "flex-row-reverse")}>
+          <span className="truncate text-[14px] font-medium text-white">{player.name}</span>
+          {shared && <span className="flex-none rounded bg-raised-2 px-1 text-[10px] font-semibold text-gray-300">Both</span>}
+          {/DNP/.test(line?.status ?? "") && <span className="flex-none rounded bg-raised-2 px-1 text-[10px] font-bold tracking-[0.04em] text-gray-300">DNP</span>}
+        </p>
+        <p className={cn("mt-0.5 flex min-w-0 items-center gap-1.5 overflow-hidden text-[12px] text-gray-400", right && "flex-row-reverse")}>
+          <InjuryTag injury={injury} />
+          <span className="flex-none">{player.team}</span>
+          <span className="text-gray-600">·</span>
+          <GameStatus status={line?.status} score={line?.score} />
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Desktop: both fives in one table, slot by slot, every category for each
+ * player, and the totals with each category's leader in their color.
+ */
+export function HeadToHead({ run, results, shared }: { run: { you: RunSide; opponent: RunSide }; results: CategoryResult[]; shared: Set<string> }) {
+  const mine = run.you.lineup ?? [];
+  const theirs = run.opponent.lineup ?? [];
+  const lineOf = (side: RunSide) => new Map((side.lines ?? []).map((l) => [l.key, l]));
+  const myLines = lineOf(run.you);
+  const theirLines = lineOf(run.opponent);
+  const stat = (wide?: boolean) => cn("px-1 text-right tabular-nums", wide ? "w-[46px]" : "w-[34px]");
+  const head = "pt-3 pb-2 text-[10px] font-bold tracking-[0.06em] text-gray-400";
+  const cells = (l: PlayerLine | undefined) =>
+    COLS.map((c) => (
+      <td key={c.label} className={cn(stat(c.wide), "text-[15px]", l ? "text-white" : "text-gray-500")}>{l ? c.v(l.line) : "–"}</td>
+    ));
+  const totals = (who: "you" | "opp", color: string) =>
+    results.map((r) => {
+      const v = who === "you" ? r.you : r.opp;
+      const won = r.winner === who;
+      return (
+        <td key={r.label} className={cn(stat(r.pct), "text-[15px]", won ? "font-semibold" : "text-gray-400")} style={won ? { color } : undefined}>
+          {formatStat(v, r.pct)}
+        </td>
+      );
+    });
+  return (
+    <section className="overflow-hidden rounded-xl border border-line bg-card">
+      <table className="w-full table-fixed border-collapse">
+        <colgroup>
+          <col />
+          {COLS.map((c) => <col key={c.label} className={c.wide ? "w-[46px]" : "w-[34px]"} />)}
+          <col className="w-[56px]" />
+          {COLS.map((c) => <col key={c.label} className={c.wide ? "w-[46px]" : "w-[34px]"} />)}
+          <col />
+        </colgroup>
+        <thead>
+          <tr className="border-b border-line">
+            <th className={cn(head, "pl-4 text-left text-[13px] tracking-normal")} style={{ color: YOU_COLOR, boxShadow: `inset 3px 0 0 ${YOU_COLOR}` }}>Your five</th>
+            {COLS.map((c) => <th key={c.label} className={cn(head, stat(c.wide))}>{c.label}</th>)}
+            <th className={cn(head, "text-center")}>SLOT</th>
+            {COLS.map((c) => <th key={c.label} className={cn(head, stat(c.wide))}>{c.label}</th>)}
+            <th className={cn(head, "pr-4 text-right text-[13px] tracking-normal")} style={{ color: OPP_COLOR, boxShadow: `inset -3px 0 0 ${OPP_COLOR}` }}>{run.opponent.name}'s five</th>
+          </tr>
+        </thead>
+        <tbody>
+          {mine.map((spot, i) => {
+            const other = theirs[i];
+            return (
+              <tr key={i} className="border-b border-line">
+                <td className="py-2.5 pr-2 pl-4"><PlayerCell spot={spot} line={myLines.get(spot.player.key)} shared={shared.has(spot.player.key)} /></td>
+                {cells(myLines.get(spot.player.key))}
+                <td className="text-center"><SlotTag slot={spot.slot} className="mx-auto block w-11 py-0.5 text-[10px] leading-[16px]" /></td>
+                {other ? cells(theirLines.get(other.player.key)) : COLS.map((c) => <td key={c.label} />)}
+                <td className="py-2.5 pr-4 pl-2">{other && <PlayerCell spot={other} line={theirLines.get(other.player.key)} right shared={shared.has(other.player.key)} />}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+        <tfoot>
+          <tr className="bg-page/50">
+            <td className="py-3 pl-4 text-[12px] font-bold tracking-[0.06em] text-gray-300">TOTAL</td>
+            {totals("you", YOU_COLOR)}
+            <td />
+            {totals("opp", OPP_COLOR)}
+            <td className="py-3 pr-4 text-right text-[12px] font-bold tracking-[0.06em] text-gray-300">TOTAL</td>
+          </tr>
+        </tfoot>
+      </table>
     </section>
   );
 }
