@@ -200,14 +200,13 @@ function PlayerRow({ p, picked, blocker, onToggle, onOpen }: { p: PoolPlayer; pi
       <OvrChip ovr={p.ovr} />
       <button
         type="button"
-        onClick={onToggle}
-        disabled={!picked && !!blocker}
-        aria-label={picked ? `Remove ${p.name}` : `Add ${p.name}`}
+        onClick={!picked && blocker ? onOpen : onToggle}
+        aria-label={picked ? `Remove ${p.name}` : blocker ? `${p.name}: can't add (${blocker}), see why` : `Add ${p.name}`}
         title={blocker === "No room left" ? "Adding him leaves too little cap to fill your other open spots" : blocker === "Out" ? "Listed as out on the injury report" : undefined}
         className={cn(
           "h-8 w-20 flex-none rounded-md sm:w-[92px] text-[12px] font-semibold whitespace-nowrap transition-colors",
           picked ? "border border-orange/60 text-orange hover:bg-orange/10"
-          : blocker ? "cursor-not-allowed! bg-raised-2 text-[11px] font-medium text-gray-400"
+          : blocker ? "bg-raised-2 text-[11px] font-medium text-gray-400"
           : "bg-orange/15 text-orange hover:bg-orange/25",
         )}
       >
@@ -368,6 +367,18 @@ export default function RunItBuild() {
   const isPicked = (p: PoolPlayer) => picked.some((x) => x.key === p.key);
   // Out on the injury report: listed (under "All players") but can't be added.
   const blockerFor = (p: PoolPlayer) => (p.injury?.out && !isPicked(p) ? "Out" : addBlocker(picked, p, cap, cheapest));
+  /** The cap blockers, in numbers: what adding him would leave, against the cheapest player tonight. */
+  const reasonFor = (p: PoolPlayer) => {
+    const b = blockerFor(p);
+    const left = cap - capUsed(picked);
+    if (b === "No room left") {
+      const spots = SLOTS.length - picked.length - 1;
+      const after = left - p.ovr;
+      return `Adding him (${p.ovr}) leaves ${after} of your ${cap} cap for ${spots === 1 ? "your last spot" : `${spots} spots`}, and the cheapest player tonight is ${cheapest}${spots === 1 ? "" : " each"}. Swap out someone pricier first.`;
+    }
+    if (b?.endsWith("over cap")) return `He's ${p.ovr} and you have ${left} of your ${cap} cap left.`;
+    return null;
+  };
   // "Can add": players you could add right now, plus the ones you've picked.
   const canAdd = matches.filter((p) => isPicked(p) || !blockerFor(p));
   const list = view === "Can add" ? canAdd : matches;
@@ -674,6 +685,7 @@ export default function RunItBuild() {
         onClose={() => setOpen(null)}
         picked={!!open && picked.some((x) => x.key === open.key)}
         blocker={open ? blockerFor(open) : null}
+        reason={open ? reasonFor(open) : null}
         onToggle={() => open && toggle(open)}
       />
 

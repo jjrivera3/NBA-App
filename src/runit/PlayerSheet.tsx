@@ -78,12 +78,15 @@ export default function PlayerSheet({
   onClose,
   picked,
   blocker,
+  reason,
   onToggle,
 }: {
   player: PoolPlayer | null;
   onClose: () => void;
   picked: boolean;
   blocker: string | null;
+  /** Why he can't be added, in numbers (the cap). */
+  reason?: string | null;
   onToggle: () => void;
 }) {
   const wide = useWide();
@@ -163,13 +166,14 @@ export default function PlayerSheet({
             </div>
 
             <div className="border-t border-line p-4 pb-[max(16px,env(safe-area-inset-bottom))]">
+              {!picked && blocker && reason && <p className="mb-3 text-[13px] text-gray-300">{reason}</p>}
               <button
                 type="button"
                 onClick={() => (onToggle(), onClose())}
                 disabled={!picked && !!blocker}
                 className={cn(primaryBtn, "h-11 w-full", picked && "border border-orange/60 bg-transparent text-orange hover:bg-orange/10")}
               >
-                {picked ? "Remove from your five" : blocker === "No room left" ? "Can't add: leaves no cap for your other spots" : blocker === "Out" ? "Can't add: listed as out" : blocker ? `Can't add: ${blocker.toLowerCase()}` : `Add to your five · ${p.ovr}`}
+                {picked ? "Remove from your five" : blocker === "No room left" ? "Can't add: not enough cap left" : blocker === "Out" ? "Can't add: listed as out" : blocker ? `Can't add: ${blocker.toLowerCase()}` : `Add to your five · ${p.ovr}`}
               </button>
             </div>
           </>
