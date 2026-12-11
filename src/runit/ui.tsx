@@ -93,7 +93,7 @@ export const StatusPill = ({ kind, children }: { kind: "live" | "move" | "wait" 
 
 const RULES: [string, string][] = [
   ["Pick a five", "A guard, a forward, a center and two flex spots (any position), with 2K ratings adding up to no more than the cap."],
-  ["Win the most categories", "Your five's totals for the night against theirs in 8 categories. Most wins takes the run; a tied category counts as half each."],
+  ["Win the most categories", "Your five's totals for the night against theirs in 8 categories. Most categories won takes the run; a tied category counts for neither side."],
   ["Turnovers: fewer wins", "TOV is the one category where the lower total wins."],
   ["If it's level", "Then more total points wins, then the points call closest to your five's actual points, then whoever locked in first."],
   ["Locks at the first tip-off", "You can edit your five until the night's first game starts. Neither side sees the other's five until then."],

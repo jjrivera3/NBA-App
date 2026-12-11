@@ -3,7 +3,7 @@ import { panel } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import usePageMeta from "../../hooks/usePageMeta";
-import { formatCount, scoreRun } from "../../runit/lineup";
+import { scoreRun, tiedText } from "../../runit/lineup";
 import { Run } from "../../runit/types";
 import { useMyRuns } from "../../runit/useRuns";
 import { Avatar, StatusPill } from "../../runit/ui";
@@ -31,12 +31,13 @@ function describe(run: Run) {
     };
   if (run.status === "expired" || run.status === "canceled")
     return { pill: <StatusPill kind="wait">{run.status === "expired" ? "Expired" : "Canceled"}</StatusPill>, detail: "Nobody answered before tip-off", cta: "View", primary: false };
-  const { youWon, oppWon, leader } = scoreRun(run);
+  const { youCats, oppCats, tied, leader } = scoreRun(run);
   const score = (
     <span className="text-[15px] font-light">
-      <span style={{ color: YOU_COLOR }} className={cn(leader === "you" && "font-medium")}>{formatCount(youWon)}</span>
+      <span style={{ color: YOU_COLOR }} className={cn(leader === "you" && "font-medium")}>{youCats}</span>
       <span className="text-gray-500"> – </span>
-      <span style={{ color: OPP_COLOR }} className={cn(leader === "opp" && "font-medium")}>{formatCount(oppWon)}</span>
+      <span style={{ color: OPP_COLOR }} className={cn(leader === "opp" && "font-medium")}>{oppCats}</span>
+      {tied > 0 && <span className="text-[12px] text-gray-400"> · {tiedText(tied)}</span>}
     </span>
   );
   if (run.status === "live")

@@ -5,7 +5,7 @@ import { panel } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import usePageMeta from "../../hooks/usePageMeta";
-import { CategoryResult, DECIDED_BY, formatCount, DEFAULT_CAP, SLOTS, capName, capUsed, formatStat, scoreRun } from "../../runit/lineup";
+import { CategoryResult, DECIDED_BY, tiedText, DEFAULT_CAP, SLOTS, capName, capUsed, formatStat, scoreRun } from "../../runit/lineup";
 import { OPP_COLOR, YOU_COLOR, ghostBtn, primaryBtn } from "../../runit/style";
 import { LineupSpot, PlayerLine, Run, RunSide } from "../../runit/types";
 import { useCancelRun, useRun } from "../../runit/useRuns";
@@ -263,14 +263,13 @@ function Box({ side, color, title }: { side: RunSide; color: string; title: stri
 
 /** After tip-off: the score, each category, and both box scores. */
 function PlayedRun({ run }: { run: Run }) {
-  const { results, youWon, oppWon, leader, decidedBy, youPts, oppPts } = scoreRun(run);
+  const { results, youCats, oppCats, tied, leader, decidedBy, youPts, oppPts } = scoreRun(run);
   const live = run.status === "live";
   const opp = run.opponent.name;
   const headline = live
     ? leader === "you" ? "You're up" : leader === "opp" ? `${opp} is up` : "All square"
     : leader === "you" ? "You won the run" : `${opp} won the run`;
   const cap = run.cap ?? DEFAULT_CAP;
-  const count = formatCount;
   const side = (name: string, color: string, you: boolean, src?: string | null) => (
     <div className={cn("flex min-w-0 items-center gap-2.5", you ? "justify-end" : "flex-row-reverse justify-end")}>
       <span className={cn("truncate text-[14px] font-semibold md:text-[16px]", you ? "text-right" : "text-left")} style={{ color }}>{name}</span>
@@ -289,14 +288,17 @@ function PlayedRun({ run }: { run: Run }) {
         {/* You  6 – 2  Mike */}
         <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 md:gap-6">
           {side("You", YOU_COLOR, true, run.you.imageUrl)}
-          <div className="flex items-center gap-3 text-[52px] leading-none md:gap-5 md:text-[68px]" aria-label={`Categories: you ${count(youWon)}, ${opp} ${count(oppWon)}`}>
-            <span className={leader === "you" ? "font-medium" : "font-light text-gray-300"} style={leader === "you" ? { color: YOU_COLOR } : undefined}>{count(youWon)}</span>
+          <div className="flex items-center gap-3 text-[52px] leading-none md:gap-5 md:text-[68px]" aria-label={`Categories: you ${youCats}, ${opp} ${oppCats}${tied ? `, ${tied} tied` : ""}`}>
+            <span className={leader === "you" ? "font-medium" : "font-light text-gray-300"} style={leader === "you" ? { color: YOU_COLOR } : undefined}>{youCats}</span>
             <span className="text-[28px] font-light text-gray-500 md:text-[36px]">–</span>
-            <span className={leader === "opp" ? "font-medium" : "font-light text-gray-300"} style={leader === "opp" ? { color: OPP_COLOR } : undefined}>{count(oppWon)}</span>
+            <span className={leader === "opp" ? "font-medium" : "font-light text-gray-300"} style={leader === "opp" ? { color: OPP_COLOR } : undefined}>{oppCats}</span>
           </div>
           {side(opp, OPP_COLOR, false, run.opponent.imageUrl)}
         </div>
-        <p className="mt-2 text-center text-[15px] font-semibold text-white">{headline}</p>
+        <p className="mt-2 text-center text-[15px] font-semibold text-white">
+          {headline}
+          {tied > 0 && <span className="font-normal text-gray-400"> · {tiedText(tied)}</span>}
+        </p>
 
         {/* Who leads each category, at a glance. */}
         <ol className="mx-auto mt-5 grid max-w-[640px] grid-cols-4 gap-1.5 sm:grid-cols-8" aria-label="Category leaders">

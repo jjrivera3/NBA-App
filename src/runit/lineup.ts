@@ -154,11 +154,16 @@ export function scoreRun(run: Run) {
       [leader, decidedBy] = [youFirst ? "you" : "opp", "first"];
     }
   }
-  return { results, youWon, oppWon, leader, decidedBy, youPts: a.pts, oppPts: b.pts };
+  // Shown as wins–losses with a tie count ("4–0 · 4 tied"): the same order as the
+  // half-point count that decides it, without the confusing halves.
+  const youCats = results.filter((r) => r.winner === "you").length;
+  const oppCats = results.filter((r) => r.winner === "opp").length;
+  const tied = results.length - youCats - oppCats;
+  return { results, youWon, oppWon, youCats, oppCats, tied, leader, decidedBy, youPts: a.pts, oppPts: b.pts };
 }
 
-/** Categories won; a split category makes a half: 5.5 → "5½". */
-export const formatCount = (n: number) => (n % 1 ? `${Math.floor(n)}½` : String(n));
+/** "4 tied", or nothing when no category is tied. */
+export const tiedText = (n: number) => (n ? `${n} tied` : "");
 
 /** "53.1", "66" */
 export const formatStat = (v: number, pct?: boolean) => (pct ? v.toFixed(1) : String(Math.round(v)));
