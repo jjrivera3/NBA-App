@@ -13,7 +13,7 @@ export class UsersController {
     return meView(await this.users.findOrCreate(auth.clerkId));
   }
 
-  /** PATCH /api/me { username?, favoriteTeam?, ageConfirmed? }: the welcome screen and profile settings. */
+  /** PATCH /api/me { username?, nickname?, favoriteTeam?, ageConfirmed? }: the welcome screen and profile settings. */
   @Patch()
   async update(@CurrentAuth() auth: AuthContext, @Body() body: ProfileUpdate) {
     const user = await this.users.findOrCreate(auth.clerkId);

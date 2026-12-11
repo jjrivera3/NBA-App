@@ -210,7 +210,10 @@ export class RunsService {
 // ─── What the site sees ───────────────────────────────────────
 
 export interface SideView {
+  /** "You", or their nickname, else their username. */
   name: string;
+  /** Their username, when `name` is a nickname. */
+  handle?: string;
   imageUrl: string | null;
   favoriteTeam: string | null;
   /** Their five is in (it may still be hidden). */
@@ -221,7 +224,8 @@ export interface SideView {
 }
 
 const side = (e: (RunEntry & { user: User }) | undefined, you: boolean, reveal: boolean): SideView => ({
-  name: you ? "You" : (e?.user.username ?? "Your opponent"),
+  name: you ? "You" : (e?.user.nickname || e?.user.username || "Your opponent"),
+  ...(!you && e?.user.nickname && e.user.username ? { handle: e.user.username } : {}),
   imageUrl: e?.user.imageUrl ?? null,
   favoriteTeam: e?.user.favoriteTeam ?? null,
   built: Boolean(e),

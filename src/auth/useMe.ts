@@ -19,6 +19,8 @@ export function useMe() {
 
 export interface ProfileChange {
   username?: string;
+  /** "" clears it. */
+  nickname?: string;
   favoriteTeam?: string | null;
   ageConfirmed?: boolean;
 }

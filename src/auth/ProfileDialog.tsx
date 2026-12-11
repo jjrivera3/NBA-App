@@ -11,6 +11,8 @@ import { useMe, useUpdateProfile } from "./useMe";
 
 const TEAMS = [...nbaTeams].sort((a, b) => a.name.localeCompare(b.name));
 const USERNAME = /^[A-Za-z0-9_]{3,20}$/;
+/** Same rule as the server (users.service.ts). */
+const NICKNAME = /^[\p{L}\p{N}][\p{L}\p{N} .'’-]{0,19}$/u;
 
 /** "Joseph Rivera" -> "Joseph"; letters and digits only, padded to 3. */
 const suggest = (first?: string | null) => {
@@ -33,6 +35,7 @@ export default function ProfileDialog() {
   const welcome = me.data ? !me.data.onboarded : false;
 
   const [username, setUsername] = useState("");
+  const [nickname, setNickname] = useState("");
   const [team, setTeam] = useState("");
   const [age, setAge] = useState(false);
   const [touched, setTouched] = useState(false);
@@ -46,6 +49,7 @@ export default function ProfileDialog() {
   useEffect(() => {
     if (!isOpen || !me.data) return;
     setUsername(me.data.username ?? suggest(user?.firstName));
+    setNickname(me.data.nickname ?? "");
     setTeam(me.data.favoriteTeam ?? "");
     setAge(false);
     setTouched(false);
@@ -54,12 +58,14 @@ export default function ProfileDialog() {
   }, [isOpen, me.data?.id]);
 
   const nameOk = USERNAME.test(username.trim());
-  const canSave = nameOk && (!welcome || age) && !save.isPending;
+  const nick = nickname.trim().replace(/\s+/g, " ");
+  const nickOk = !nick || NICKNAME.test(nick);
+  const canSave = nameOk && nickOk && (!welcome || age) && !save.isPending;
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setTouched(true);
     if (!canSave) return;
-    const change = { username: username.trim(), favoriteTeam: team || null, ...(welcome ? { ageConfirmed: true } : {}) };
+    const change = { username: username.trim(), nickname: nick, favoriteTeam: team || null, ...(welcome ? { ageConfirmed: true } : {}) };
     save.mutate(change, { onSuccess: () => setOpen(false) });
   };
 
@@ -79,7 +85,7 @@ export default function ProfileDialog() {
           </Dialog.Close>
           <Dialog.Title className="pr-8 text-[22px] font-semibold">{welcome ? "Welcome to Heat Check Hub" : "Your profile"}</Dialog.Title>
           <Dialog.Description className="mt-1 text-[14px] text-gray-300">
-            {welcome ? "Two quick things and you're in." : "Change your username or your team any time."}
+            {welcome ? "Two quick things and you're in." : "Change your username, nickname or team any time."}
           </Dialog.Description>
 
           <form onSubmit={submit} className="mt-5 space-y-4" noValidate>
@@ -99,6 +105,26 @@ export default function ProfileDialog() {
               />
               <p id="profile-username-help" className={cn("mt-1 text-[12px]", touched && !nameOk ? "text-red-300" : "text-gray-400")}>
                 What friends see when you play Run It. 3 to 20 letters, numbers or underscores.
+              </p>
+            </div>
+
+            <div>
+              <label htmlFor="profile-nickname" className="text-[13px] font-semibold text-gray-100">
+                Nickname <span className="font-normal text-gray-400">(optional)</span>
+              </label>
+              <input
+                id="profile-nickname"
+                value={nickname}
+                onChange={(e) => setNickname(e.target.value)}
+                autoComplete="off"
+                maxLength={20}
+                placeholder="What they call you at the run"
+                aria-invalid={touched && !nickOk}
+                aria-describedby="profile-nickname-help"
+                className={cn(field, "mt-1.5 placeholder:text-gray-500", touched && !nickOk && "border-red-400")}
+              />
+              <p id="profile-nickname-help" className={cn("mt-1 text-[12px]", touched && !nickOk ? "text-red-300" : "text-gray-400")}>
+                Shown in Run It instead of your username, with @{username.trim() || "username"} under it. Up to 20 characters.
               </p>
             </div>
 
@@ -128,7 +154,7 @@ export default function ProfileDialog() {
             >
               {save.isPending ? "Saving…" : welcome ? "Let's go" : "Save"}
             </button>
-            {welcome && <p className="text-center text-[12px] text-gray-400">Your full name stays private. Only your username is shown.</p>}
+            {welcome && <p className="text-center text-[12px] text-gray-400">Your full name stays private. Only your username and nickname are shown.</p>}
           </form>
         </Dialog.Content>
       </Dialog.Portal>

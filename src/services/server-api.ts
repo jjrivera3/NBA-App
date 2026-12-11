@@ -52,6 +52,8 @@ export interface Me {
   id: string;
   /** Shown to other people. Chosen on the welcome screen. */
   username: string | null;
+  /** Optional: what Run It shows instead of the username. */
+  nickname: string | null;
   /** From Google: private. */
   displayName: string | null;
   imageUrl: string | null;

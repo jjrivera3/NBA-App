@@ -36,6 +36,16 @@ export interface PlayerLine {
   key: string;
   line: StatLine;
   status: string; // "Q3 4:12", "Final", "7:30 PM", "No game"
+  /** His team's game score, from his side, once it has tipped off. */
+  score?: GameScore;
+}
+
+export interface GameScore {
+  us: number;
+  them: number;
+  /** The other team (our abbreviation). */
+  opp: string;
+  home: boolean;
 }
 
 export const CAPS = [400, 430, 460] as const;

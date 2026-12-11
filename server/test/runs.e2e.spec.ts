@@ -108,6 +108,15 @@ describe.skipIf(!DB)("Run It (e2e)", () => {
     // Later edits: one field at a time.
     const team = await request(server).patch("/api/me").set("Authorization", as("user_a")).send({ favoriteTeam: null }).expect(200);
     expect(team.body).toMatchObject({ username: "JJBuckets", favoriteTeam: null });
+
+    // An optional nickname: squeezed, checked, and cleared with "".
+    const nick = await request(server).patch("/api/me").set("Authorization", as("user_a")).send({ nickname: "  Splash   Bro " }).expect(200);
+    expect(nick.body).toMatchObject({ username: "JJBuckets", nickname: "Splash Bro" });
+    await request(server).patch("/api/me").set("Authorization", as("user_a")).send({ nickname: "<script>" }).expect(400);
+    await request(server).patch("/api/me").set("Authorization", as("user_a")).send({ nickname: "You" }).expect(400);
+    await request(server).patch("/api/me").set("Authorization", as("user_a")).send({ nickname: "x".repeat(21) }).expect(400);
+    const cleared = await request(server).patch("/api/me").set("Authorization", as("user_a")).send({ nickname: "" }).expect(200);
+    expect(cleared.body.nickname).toBeNull();
   });
 
   it("tells the build page which night a new run is for, signed out", async () => {

@@ -10,8 +10,12 @@ import { isTeam } from "../runs/teams.js";
 export const USERNAME_RULE = /^[A-Za-z0-9_]{3,20}$/;
 const RESERVED = new Set(["you", "admin", "administrator", "heatcheck", "heatcheckhub", "support", "official", "nba", "moderator", "system", "null", "undefined"]);
 
+/** Nicknames: 1 to 20 letters, numbers, spaces, periods, apostrophes or hyphens. */
+export const NICKNAME_RULE = /^[\p{L}\p{N}][\p{L}\p{N} .'’-]{0,19}$/u;
+
 export interface ProfileUpdate {
   username?: unknown;
+  nickname?: unknown;
   favoriteTeam?: unknown;
   ageConfirmed?: unknown;
 }
@@ -20,6 +24,7 @@ export interface ProfileUpdate {
 export const meView = (u: User) => ({
   id: u.id,
   username: u.username,
+  nickname: u.nickname,
   displayName: u.displayName,
   imageUrl: u.imageUrl,
   favoriteTeam: u.favoriteTeam,
@@ -66,6 +71,14 @@ export class UsersService {
       if (RESERVED.has(name.toLowerCase())) throw new BadRequestException("That username is reserved");
       data.username = name;
       data.usernameKey = name.toLowerCase();
+    }
+    if (body.nickname !== undefined) {
+      // "" or null clears it; spaces inside are squeezed to one.
+      const nick = typeof body.nickname === "string" ? body.nickname.trim().replace(/\s+/g, " ") : body.nickname === null ? "" : null;
+      if (nick === null) throw new BadRequestException("Nickname must be text");
+      if (nick && !NICKNAME_RULE.test(nick)) throw new BadRequestException("Nicknames are up to 20 letters, numbers, spaces, periods, apostrophes or hyphens");
+      if (nick && RESERVED.has(nick.toLowerCase())) throw new BadRequestException("That nickname is reserved");
+      data.nickname = nick || null;
     }
     if (body.favoriteTeam !== undefined) {
       if (body.favoriteTeam !== null && !isTeam(body.favoriteTeam)) throw new BadRequestException("Unknown team");

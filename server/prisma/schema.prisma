@@ -21,6 +21,8 @@ model User {
   username     String?
   /// username lowercased: names are unique ignoring case.
   usernameKey  String?   @unique
+  /// Optional: what Run It shows instead of the username ("Hannah", "Splash").
+  nickname     String?
   /// From Clerk (Google): full name, kept private.
   displayName  String?
   imageUrl     String?
