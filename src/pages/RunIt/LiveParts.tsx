@@ -319,47 +319,52 @@ export function HeadToHead({ run, results, shared }: { run: { you: RunSide; oppo
  * category's winner filled in their color, and the categories won.
  */
 export function CategoryTable({ results, you, opp, youCats, oppCats }: { results: CategoryResult[]; you: string; opp: string; youCats: number; oppCats: number }) {
+  // Grid lines on every cell, so each category reads as its own box.
+  const cell = "border border-line-strong";
   const row = (who: "you" | "opp", name: string, color: string, won: number) => (
-    <tr className="border-t border-line">
-      <th scope="row" className="py-3 pl-4 text-left text-[15px] font-medium" style={{ color }}>{name}</th>
+    <tr>
+      <th scope="row" className={cn(cell, "py-2 pl-3.5 text-left text-[14px] font-medium")} style={{ color }}>{name}</th>
       {results.map((r) => {
         const lead = r.winner === who;
         return (
           <StatTd
             key={r.label}
             value={formatStat(who === "you" ? r.you : r.opp, r.pct)}
-            className={cn("py-3 text-center text-[16px] tabular-nums", lead ? "font-semibold text-white" : "text-gray-400")}
+            className={cn(cell, "py-2 text-center text-[15px] tabular-nums", lead ? "font-semibold text-white" : "text-gray-400")}
             style={lead ? { background: WIN_FILL } : undefined}
           />
         );
       })}
-      <td className="bg-page/60 py-3 text-center text-[22px] font-semibold tabular-nums" style={{ color: won >= (who === "you" ? oppCats : youCats) ? color : undefined }}>{won}</td>
+      <td className={cn(cell, "bg-page/60 py-2 text-center text-[18px] font-semibold tabular-nums")} style={{ color: won >= (who === "you" ? oppCats : youCats) ? color : undefined }}>{won}</td>
     </tr>
   );
   return (
-    <table className="w-full table-fixed overflow-hidden rounded-lg border border-line">
-      <colgroup>
-        <col className="w-[22%]" />
-        {results.map((r) => <col key={r.label} />)}
-        <col className="w-[90px]" />
-      </colgroup>
-      <thead className="bg-page/60">
-        <tr className="text-[11px] font-bold tracking-[0.06em] text-gray-400">
-          <th className="py-2.5 pl-4 text-left">TEAM</th>
-          {results.map((r) => (
-            <th key={r.label} className="py-2.5 text-center">
-              {r.label}
-              {r.lowerWins && <span className="font-medium tracking-normal normal-case"> (fewer)</span>}
-            </th>
-          ))}
-          <th className="py-2.5 text-center">WON</th>
-        </tr>
-      </thead>
-      <tbody>
-        {row("you", you, YOU_COLOR, youCats)}
-        {row("opp", opp, OPP_COLOR, oppCats)}
-      </tbody>
-    </table>
+    // The wrapper keeps the rounded corners (a collapsed table can't round them).
+    <div className="overflow-hidden rounded-lg border border-line-strong">
+      <table className="-m-px w-[calc(100%+2px)] table-fixed border-collapse">
+        <colgroup>
+          <col className="w-[20%]" />
+          {results.map((r) => <col key={r.label} />)}
+          <col className="w-[76px]" />
+        </colgroup>
+        <thead className="bg-page/60">
+          <tr className="text-[10px] font-bold tracking-[0.06em] text-gray-400">
+            <th className={cn(cell, "py-2 pl-3.5 text-left")}>TEAM</th>
+            {results.map((r) => (
+              <th key={r.label} className={cn(cell, "py-2 text-center")}>
+                {r.label}
+                {r.lowerWins && <span className="font-medium tracking-normal normal-case"> (fewer)</span>}
+              </th>
+            ))}
+            <th className={cn(cell, "py-2 text-center")}>WON</th>
+          </tr>
+        </thead>
+        <tbody>
+          {row("you", you, YOU_COLOR, youCats)}
+          {row("opp", opp, OPP_COLOR, oppCats)}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -479,19 +484,19 @@ export function RunStrip({ runs, current }: { runs: Run[]; current: string }) {
             to={`/run-it/${r.id}`}
             aria-current={on ? "page" : undefined}
             className={cn(
-              "flex w-[210px] flex-none items-center gap-3 rounded-xl border px-3 py-2.5 transition-colors",
+              "flex w-[196px] flex-none items-center gap-2.5 rounded-lg border px-2.5 py-2 transition-colors",
               on ? "border-[#f8991d]/60 bg-raised" : "border-line bg-card hover:border-line-strong hover:bg-raised/60",
             )}
           >
-            <Avatar name={r.opponent.name} src={r.opponent.imageUrl} color={OPP_COLOR} className="size-9 text-[14px]" />
+            <Avatar name={r.opponent.name} src={r.opponent.imageUrl} color={OPP_COLOR} className="size-7 text-[12px]" />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[14px] text-white">vs {r.opponent.name}</span>
-              <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-gray-400">
+              <span className="block truncate text-[13px] text-white">vs {r.opponent.name}</span>
+              <span className="flex items-center gap-1.5 text-[11px] text-gray-400">
                 {live && <span className="size-1.5 flex-none rounded-full bg-[#fc8181]" />}
                 {live ? "Live" : "Final"} · {how}
               </span>
             </span>
-            <span className="flex-none text-[17px] tabular-nums">
+            <span className="flex-none text-[15px] tabular-nums">
               <span className={leader === "you" ? "font-medium" : "text-gray-400"} style={leader === "you" ? { color: YOU_COLOR } : undefined}><Flash value={youCats} /></span>
               <span className="px-0.5 text-gray-500">–</span>
               <span className={leader === "opp" ? "font-medium text-white" : "text-gray-400"}><Flash value={oppCats} /></span>

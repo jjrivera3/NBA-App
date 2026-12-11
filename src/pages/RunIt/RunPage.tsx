@@ -270,11 +270,11 @@ function PlayedRun({ run }: { run: Run }) {
     const name = you ? "You" : opp;
     const sub = you ? (run.record ? `${run.record} vs ${opp}` : "") : s.handle ? `@${s.handle}` : "";
     return (
-      <div className={cn("flex min-w-0 flex-col items-center gap-2 md:gap-4", you ? "md:flex-row-reverse md:justify-start" : "md:flex-row md:justify-start")}>
-        <Avatar name={name} src={s.imageUrl} color={color} className="size-12 text-[20px] md:size-16 md:text-[26px]" />
+      <div className={cn("flex min-w-0 flex-col items-center gap-1.5 md:gap-3", you ? "md:flex-row-reverse md:justify-start" : "md:flex-row md:justify-start")}>
+        <Avatar name={name} src={s.imageUrl} color={color} className="size-10 text-[16px] md:size-11 md:text-[18px]" />
         <div className={cn("min-w-0 max-w-full text-center", you ? "md:text-right" : "md:text-left")}>
-          <p className="truncate text-[16px] font-medium md:text-[22px] md:leading-tight" style={{ color }}>{name}</p>
-          {sub && <p className="truncate text-[12px] text-gray-400 md:text-[14px]">{sub}</p>}
+          <p className="truncate text-[15px] font-medium md:text-[19px] md:leading-tight" style={{ color }}>{name}</p>
+          {sub && <p className="truncate text-[12px] text-gray-400 md:text-[13px]">{sub}</p>}
         </div>
       </div>
     );
@@ -299,11 +299,11 @@ function PlayedRun({ run }: { run: Run }) {
         </div>
 
         {/* You (avatar)  6 vs 2  (avatar) Hannah */}
-        <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-3 md:gap-8">
+        <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 md:gap-6">
           {side(true)}
-          <div className="flex items-center gap-3 text-[44px] leading-none md:gap-5 md:text-[60px]" aria-label={`Categories: you ${youCats}, ${opp} ${oppCats}${tied ? `, ${tied} tied` : ""}`}>
+          <div className="flex items-center gap-3 text-[38px] leading-none md:gap-4 md:text-[46px]" aria-label={`Categories: you ${youCats}, ${opp} ${oppCats}${tied ? `, ${tied} tied` : ""}`}>
             {big(youCats, leader === "you", YOU_COLOR)}
-            <span className="grid size-8 place-items-center rounded-full bg-raised-2 text-[12px] font-medium text-gray-400 md:size-9">vs</span>
+            <span className="grid size-7 place-items-center rounded-full bg-raised-2 text-[11px] font-medium text-gray-400">vs</span>
             {big(oppCats, leader === "opp", OPP_COLOR)}
           </div>
           {side(false)}
@@ -316,7 +316,7 @@ function PlayedRun({ run }: { run: Run }) {
         <div className="mt-6 lg:hidden">
           <CategoryGrid results={results} opp={opp} />
         </div>
-        <div className="mt-6 hidden lg:block">
+        <div className="mt-5 hidden lg:block">
           <CategoryTable key={run.id} results={results} you="You" opp={opp} youCats={youCats} oppCats={oppCats} />
         </div>
 
