@@ -456,7 +456,7 @@ export function RunStrip({ runs, current }: { runs: Run[]; current: string }) {
   return (
     <nav aria-label="Tonight's runs" className="-mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:px-0">
       {runs.map((r) => {
-        const { youCats, oppCats, leader } = scoreRun(r);
+        const { youCats, oppCats, ahead: leader } = scoreRun(r);
         const on = r.id === current;
         const live = r.status === "live";
         const how = live ? (leader === "you" ? "Up" : leader === "opp" ? "Down" : "Tied") : leader === "you" ? "Won" : "Lost";
@@ -497,12 +497,12 @@ export function RunStrip({ runs, current }: { runs: Run[]; current: string }) {
  * so a long name truncates in its column instead of crowding the score; the
  * score and how it stands between them; a bar for the split.
  */
-export function PhoneScore({ run, youCats, oppCats, tied, leader }: { run: Run; youCats: number; oppCats: number; tied: number; leader: string }) {
+export function PhoneScore({ run, youCats, oppCats, tied, leader, ahead, onPoints }: { run: Run; youCats: number; oppCats: number; tied: number; leader: string; ahead: string; onPoints: boolean }) {
   const opp = run.opponent.name;
   const live = run.status === "live";
   // From your side, so it never repeats a long name.
   const standing = live
-    ? leader === "you" ? "You're up" : leader === "opp" ? "You're down" : "All square"
+    ? onPoints ? "Tied" : leader === "you" ? "You're up" : leader === "opp" ? "You're down" : "All square"
     : leader === "you" ? "You won" : "You lost";
   const num = (n: number, lead: boolean, color: string) => (
     <span className={cn("tabular-nums", lead ? "font-medium" : "font-light text-gray-300")} style={lead ? { color } : undefined}>
@@ -528,11 +528,12 @@ export function PhoneScore({ run, youCats, oppCats, tied, leader }: { run: Run; 
         {side(true)}
         <div className="flex flex-col items-center pt-1">
           <div className="flex items-center gap-2.5 text-[40px] leading-none" aria-label={`Categories: you ${youCats}, ${opp} ${oppCats}`}>
-            {num(youCats, leader === "you", YOU_COLOR)}
+            {num(youCats, ahead === "you", YOU_COLOR)}
             <span className="text-[20px] font-light text-gray-500">–</span>
-            {num(oppCats, leader === "opp", OPP_COLOR)}
+            {num(oppCats, ahead === "opp", OPP_COLOR)}
           </div>
           <p className="mt-2 text-[12px] font-semibold whitespace-nowrap text-white">{standing}</p>
+          {onPoints && <p className="text-[11px] whitespace-nowrap text-gray-400">{leader === "you" ? "Up" : "Down"} on points</p>}
         </div>
         {side(false)}
       </div>

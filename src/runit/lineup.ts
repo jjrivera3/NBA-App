@@ -159,7 +159,10 @@ export function scoreRun(run: Run) {
   const youCats = results.filter((r) => r.winner === "you").length;
   const oppCats = results.filter((r) => r.winner === "opp").length;
   const tied = results.length - youCats - oppCats;
-  return { results, youWon, oppWon, youCats, oppCats, tied, leader, decidedBy, youPts: a.pts, oppPts: b.pts };
+  // Who to show as ahead on the scoreboard: the side with more categories while
+  // it's live (level stays level, even when points would break the tie), the winner once final.
+  const ahead: typeof leader = run.status === "final" ? leader : youWon > oppWon ? "you" : oppWon > youWon ? "opp" : "tie";
+  return { results, youWon, oppWon, youCats, oppCats, tied, leader, ahead, decidedBy, youPts: a.pts, oppPts: b.pts };
 }
 
 /** "4 tied", or nothing when no category is tied. */

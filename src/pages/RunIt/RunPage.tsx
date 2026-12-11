@@ -258,13 +258,15 @@ const tonightRuns = (current: Run, mine: Run[]) => {
 const PHONE_TABS = ["Head to head", "Your five", "Their five"] as const;
 
 function PlayedRun({ run }: { run: Run }) {
-  const { results, youCats, oppCats, tied, leader, decidedBy, youPts, oppPts } = scoreRun(run);
+  const { results, youCats, oppCats, tied, leader, ahead, decidedBy, youPts, oppPts } = scoreRun(run);
   // Tonight's other runs, to switch between (Yahoo's matchup list).
   const others = tonightRuns(run, useMyRuns().runs);
   const live = run.status === "live";
   const opp = run.opponent.name;
+  // Level on categories while live: points would break the tie, so say who leads on them.
+  const onPoints = live && decidedBy === "points";
   const headline = live
-    ? leader === "you" ? "You're up" : leader === "opp" ? `${opp} is up` : "All square"
+    ? onPoints ? "Tied on categories" : leader === "you" ? "You're up" : leader === "opp" ? `${opp} is up` : "All square"
     : leader === "you" ? "You won the run" : `${opp} won the run`;
   // Yahoo's header: each side's name, avatar and line under it, the score between.
   const side = (you: boolean) => {
@@ -303,7 +305,7 @@ function PlayedRun({ run }: { run: Run }) {
         </div>
 
         <div className="mt-4 lg:hidden">
-          <PhoneScore run={run} youCats={youCats} oppCats={oppCats} tied={tied} leader={leader} />
+          <PhoneScore run={run} youCats={youCats} oppCats={oppCats} tied={tied} leader={leader} ahead={ahead} onPoints={onPoints} />
           <div className="mt-5">
             <CategoryList key={run.id} results={results} />
           </div>
@@ -314,13 +316,19 @@ function PlayedRun({ run }: { run: Run }) {
           {side(true)}
           <div className="flex flex-col items-center" aria-label={`Categories: you ${youCats}, ${opp} ${oppCats}${tied ? `, ${tied} tied` : ""}`}>
             <div className="flex items-center gap-7 text-[60px] leading-none">
-              {big(youCats, leader === "you", YOU_COLOR)}
+              {big(youCats, ahead === "you", YOU_COLOR)}
               <span className="grid size-8 place-items-center rounded-full bg-raised-2 text-[12px] font-medium text-gray-400">vs</span>
-              {big(oppCats, leader === "opp", OPP_COLOR)}
+              {big(oppCats, ahead === "opp", OPP_COLOR)}
             </div>
             <p className="mt-4 text-center text-[15px] font-semibold text-white">
               {headline}
-              {tied > 0 && <span className="font-normal text-gray-400"> · {tiedText(tied)}</span>}
+              {onPoints ? (
+                <span className="font-normal text-gray-400">
+                  {" "}· {leader === "you" ? "you lead" : `${opp} leads`} on points, {Math.max(youPts, oppPts)}–{Math.min(youPts, oppPts)}
+                </span>
+              ) : (
+                tied > 0 && <span className="font-normal text-gray-400"> · {tiedText(tied)}</span>
+              )}
             </p>
           </div>
           {side(false)}

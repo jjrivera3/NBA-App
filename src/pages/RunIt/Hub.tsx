@@ -31,12 +31,12 @@ function describe(run: Run) {
     };
   if (run.status === "expired" || run.status === "canceled")
     return { pill: <StatusPill kind="wait">{run.status === "expired" ? "Expired" : "Canceled"}</StatusPill>, detail: "Nobody answered before tip-off", cta: "View", primary: false };
-  const { youCats, oppCats, tied, leader } = scoreRun(run);
+  const { youCats, oppCats, tied, leader, ahead } = scoreRun(run);
   const score = (
     <span className="text-[15px] font-light">
-      <span style={{ color: YOU_COLOR }} className={cn(leader === "you" && "font-medium")}>{youCats}</span>
+      <span style={{ color: YOU_COLOR }} className={cn(ahead === "you" && "font-medium")}>{youCats}</span>
       <span className="text-gray-500"> – </span>
-      <span style={{ color: OPP_COLOR }} className={cn(leader === "opp" && "font-medium")}>{oppCats}</span>
+      <span style={{ color: OPP_COLOR }} className={cn(ahead === "opp" && "font-medium")}>{oppCats}</span>
       {tied > 0 && <span className="text-[12px] text-gray-400"> · {tiedText(tied)}</span>}
     </span>
   );
