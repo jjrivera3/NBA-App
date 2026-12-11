@@ -429,7 +429,7 @@ export function RunStrip({ runs, current }: { runs: Run[]; current: string }) {
 /**
  * The score card: each side in its own column (avatar, name, line under it),
  * so a long name truncates in its column instead of crowding the score; the
- * score and how it stands between them; a bar for the split.
+ * score and how it stands between them.
  */
 export function PhoneScore({ run, youCats, oppCats, tied, leader, ahead, onPoints }: { run: Run; youCats: number; oppCats: number; tied: number; leader: string; ahead: string; onPoints: boolean }) {
   const opp = run.opponent.name;
@@ -467,19 +467,10 @@ export function PhoneScore({ run, youCats, oppCats, tied, leader, ahead, onPoint
             {num(oppCats, ahead === "opp", OPP_COLOR)}
           </div>
           <p className="mt-2 text-[12px] font-semibold whitespace-nowrap text-white">{standing}</p>
+          {!onPoints && tied > 0 && <p className="text-[11px] whitespace-nowrap text-gray-400">{tiedText(tied)}</p>}
           {onPoints && <p className="text-[11px] whitespace-nowrap text-gray-400">{leader === "you" ? "Up" : "Down"} on points</p>}
         </div>
         {side(false)}
-      </div>
-      <div className="mt-4 flex h-1.5 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
-        {youCats > 0 && <div style={{ flex: youCats, background: YOU_COLOR }} />}
-        {tied > 0 && <div style={{ flex: tied, background: "#4a4f58" }} />}
-        {oppCats > 0 && <div style={{ flex: oppCats, background: OPP_COLOR }} />}
-      </div>
-      <div className="mt-1.5 flex justify-between text-[12px] text-gray-400">
-        <span>{youCats} won</span>
-        <span>{tied > 0 ? tiedText(tied) : ""}</span>
-        <span>{oppCats} won</span>
       </div>
     </div>
   );
