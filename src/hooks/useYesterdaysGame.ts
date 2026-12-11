@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import APIClient from "../services/nba-api-client";
 import GameData from "../entities/GameData";
+import { keepNewerGames } from "../utils/gameProgress";
 import { scoreboardTopic, useLiveTopic } from "./useLiveTopic";
 
 interface TodaysGameParams {
@@ -32,6 +33,8 @@ const useYesterdaysTodaysGame = (
 
       return data;
     },
+    // Past midnight local time, tonight's late games are on this board: never let an older copy replace a newer one.
+    structuralSharing: keepNewerGames,
     staleTime: p0.staleTime, // Use the provided staleTime parameter
     refetchOnWindowFocus: p0.refetchOnWindowFocus, // Use the provided refetchOnWindowFocus parameter
     refetchOnReconnect: false, // Disable refetch on reconnect

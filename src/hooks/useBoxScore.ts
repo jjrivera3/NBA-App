@@ -94,7 +94,10 @@ const useBoxScore = (gameId: string, options: Options) => {
   // score into the cached scoreboards, so the home and Scores pages match it.
   const game = query.data?.game;
   useEffect(() => {
-    if (game) queryClient.setQueriesData<GameData>({ queryKey: ["todaysGame"] }, (old) => withBoxScore(old, gameId, game));
+    if (!game) return;
+    // The home page's "yesterday" board holds games still live after midnight local time.
+    for (const key of ["todaysGame", "yesterdaysGame"])
+      queryClient.setQueriesData<GameData>({ queryKey: [key] }, (old) => withBoxScore(old, gameId, game));
   }, [game, gameId, queryClient]);
 
   return query;
