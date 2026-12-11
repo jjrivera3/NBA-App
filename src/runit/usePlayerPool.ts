@@ -5,6 +5,7 @@ import Player from "../entities/Player";
 import { eligibleFor } from "./lineup";
 import { RunPlayer } from "./types";
 import type { SlateGame } from "./useSlate";
+import useInjuries from "./useInjuries";
 
 /** A team's game on the run's night, as the picker shows it. */
 export interface PoolGame {
@@ -74,6 +75,7 @@ const time = (d: Date) => d.toLocaleTimeString([], { hour: "numeric", minute: "2
 export default function usePlayerPool(slate: SlateGame[] | undefined) {
   const board = use2KBoard();
   const { players: rostered } = usePlayerSearch(); // same cached request as the board
+  const injuries = useInjuries(); // ESPN's report; the roster data's injury field until it loads
 
   return useMemo(() => {
     const games = new Map<string, PoolGame>();
@@ -98,10 +100,10 @@ export default function usePlayerPool(slate: SlateGame[] | undefined) {
         playerID: byEspn.get(String(p.espnID))?.playerID,
         path: p.path,
         avg: seasonAvg(byEspn.get(String(p.espnID))),
-        injury: injuryOf(byEspn.get(String(p.espnID))),
+        injury: injuries ? (injuries.get(String(p.espnID)) ?? null) : injuryOf(byEspn.get(String(p.espnID))),
         ratings: SORTS.filter((x) => x.key !== "ovr").map((x) => ({ short: x.short, label: x.label, value: Math.round(p.values[x.key as SortKey]) })),
       }))
       .sort((a, b) => b.ovr - a.ovr || a.name.localeCompare(b.name));
     return { players, loading: board.length === 0 || !slate };
-  }, [board, slate, rostered]);
+  }, [board, slate, rostered, injuries]);
 }

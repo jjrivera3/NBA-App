@@ -136,17 +136,17 @@ export function HowToWin({ className }: { className?: string }) {
   );
 }
 
-/** "Out" (red) or "DTD" (yellow, day-to-day), from the injury report. */
+/** "OUT" (red) or "GTD" (yellow: day-to-day, a game-time decision), from the injury report. */
 export const InjuryTag = ({ injury, className }: { injury?: { out: boolean } | null; className?: string }) =>
   injury ? (
     <span
-      title={injury.out ? "Out (injury report)" : "Day-to-day (injury report)"}
+      title={injury.out ? "Out (injury report)" : "Game-time decision (injury report)"}
       className={cn(
         "inline-block flex-none rounded px-1.5 py-px align-[1px] text-[10px] leading-[14px] font-bold tracking-[0.04em]",
         injury.out ? "bg-[rgba(229,62,62,0.2)] text-[#ffb4b4]" : "bg-[rgba(236,201,75,0.16)] text-[#f6e05e]",
         className,
       )}
     >
-      {injury.out ? "OUT" : "DTD"}
+      {injury.out ? "OUT" : "GTD"}
     </span>
   ) : null;

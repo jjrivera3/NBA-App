@@ -119,7 +119,7 @@ export default function PlayerSheet({
                 <div className={cn("mt-4 rounded-lg px-3 py-2.5 text-[13px]", p.injury.out ? "bg-[rgba(229,62,62,0.12)]" : "bg-[rgba(236,201,75,0.1)]")}>
                   <p className="flex items-center gap-2 font-semibold text-white">
                     <InjuryTag injury={p.injury} />
-                    {p.injury.returns ? `Expected back ${returnDate(p.injury.returns)}` : p.injury.out ? "Out" : "Day-to-day"}
+                    {p.injury.returns ? `Expected back ${returnDate(p.injury.returns)}` : p.injury.out ? "Out" : "Game-time decision"}
                   </p>
                   {p.injury.note && <p className="mt-1 text-gray-300">{p.injury.note}</p>}
                 </div>

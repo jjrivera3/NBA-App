@@ -10,12 +10,14 @@ import { OPP_COLOR, YOU_COLOR, ghostBtn, primaryBtn } from "../../runit/style";
 import { LineupSpot, PlayerLine, Run, RunSide } from "../../runit/types";
 import { useCancelRun, useRun } from "../../runit/useRuns";
 import { nightName, shortDate, tipTime } from "../../runit/useSlate";
-import { Avatar, Breadcrumb, Headshot, OvrChip, SlotTag, StatusPill } from "../../runit/ui";
+import { Avatar, Breadcrumb, Headshot, InjuryTag, OvrChip, SlotTag, StatusPill } from "../../runit/ui";
+import useInjuries from "../../runit/useInjuries";
 import { errorText, ServerApiError } from "../../services/server-api";
 
 const time = tipTime;
 
 function Lineup({ lineup, title, color, cap }: { lineup: LineupSpot[]; title: string; color: string; cap: number }) {
+  const injuries = useInjuries();
   return (
     <section className={cn(panel, "p-4")}>
       <div className="mb-3 flex items-baseline justify-between">
@@ -29,7 +31,10 @@ function Lineup({ lineup, title, color, cap }: { lineup: LineupSpot[]; title: st
             <Headshot p={player} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-[14px] font-medium text-white">{player.name}</p>
-              <p className="text-[12px] text-gray-400">{player.team} · {player.pos}</p>
+              <p className="text-[12px] text-gray-400">
+                <InjuryTag injury={injuries?.get(String(player.espnID))} className="mr-1.5" />
+                {player.team} · {player.pos}
+              </p>
             </div>
             <OvrChip ovr={player.ovr} />
           </li>
@@ -104,6 +109,36 @@ function Rules() {
   );
 }
 
+/** Before the lock: anyone in your five who's out or a game-time decision, with the way to swap them. */
+function InjuryWarning({ run }: { run: Run }) {
+  const injuries = useInjuries();
+  const hurt = (run.you.lineup ?? []).flatMap(({ player }) => {
+    const i = injuries?.get(String(player.espnID));
+    return i ? [{ player, i }] : [];
+  });
+  if (!hurt.length) return null;
+  const anyOut = hurt.some((h) => h.i.out);
+  return (
+    <section role="alert" className={cn("rounded-xl px-4 py-3", anyOut ? "bg-[rgba(229,62,62,0.12)]" : "bg-[rgba(236,201,75,0.1)]")}>
+      <ul className="space-y-1.5 text-[14px] text-white">
+        {hurt.map(({ player, i }) => (
+          <li key={player.key} className="flex items-baseline gap-2">
+            <InjuryTag injury={i} />
+            <span>
+              <span className="font-semibold">{player.name}</span>
+              <span className="text-gray-300"> {i.out ? "is listed as out" : "is a game-time decision"}{i.note ? `: ${i.note}` : "."}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-[13px] text-gray-300">
+        Lineups lock at {time(run.lockAt)}.{" "}
+        <Link to={`/run-it/new?edit=${run.id}`} className="font-semibold text-orange hover:underline">Swap {hurt.length === 1 ? "him" : "them"} out</Link>
+      </p>
+    </section>
+  );
+}
+
 /** Before tip-off: someone sent you the link, or you're in and waiting for the lock. */
 function OpenRun({ run }: { run: Run }) {
   const opp = run.opponent.name;
@@ -156,6 +191,7 @@ function OpenRun({ run }: { run: Run }) {
             </>
           )}
         </section>
+        {run.you.lineup && Date.parse(run.lockAt) > Date.now() && <InjuryWarning run={run} />}
         {run.you.lineup && <Lineup lineup={run.you.lineup} title="Your five" color={YOU_COLOR} cap={cap} />}
         {run.you.lineup && Date.parse(run.lockAt) > Date.now() && (
           <Link to={`/run-it/new?edit=${run.id}`} className={cn(ghostBtn, "h-11 w-full")}>
@@ -220,6 +256,7 @@ function CategoryBar({ r }: { r: CategoryResult }) {
 }
 
 function Box({ side, color, title }: { side: RunSide; color: string; title: string }) {
+  const injuries = useInjuries();
   const lines = new Map((side.lines ?? []).map((l) => [l.key, l]));
   const cols = ["PTS", "REB", "AST", "STL", "BLK", "3PM", "FG", "TO"];
   const cells = (l: PlayerLine | undefined) =>
@@ -246,7 +283,10 @@ function Box({ side, color, title }: { side: RunSide; color: string; title: stri
                       <Headshot p={player} className="h-[30px] w-10" />
                       <div className="min-w-0">
                         <p className="truncate font-medium text-white">{player.name}</p>
-                        <p className="text-[11px] text-gray-400">{player.team} · {l?.status ?? "–"}</p>
+                        <p className="text-[11px] whitespace-nowrap text-gray-400">
+                          <InjuryTag injury={injuries?.get(String(player.espnID))} className="mr-1.5" />
+                          {player.team} · {l?.status ?? "–"}
+                        </p>
                       </div>
                     </div>
                   </td>
