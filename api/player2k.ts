@@ -6,6 +6,8 @@
 // Server-side key (NBA2K_API_KEY), cached at Vercel's edge for 6 hours, so
 // each player costs at most one upstream request per 6 hours.
 
+import { fetch2k } from "./_nba2k.js";
+
 interface Req {
   url?: string;
 }
@@ -54,10 +56,7 @@ export default async function handler(req: Req, res: Res) {
   }
 
   try {
-    const upstream = await fetch(
-      `https://api.nba2kapi.com/api/players/slug/${slug}?teamType=curr`,
-      { headers: { "X-API-Key": key } }
-    );
+    const upstream = await fetch2k(`/api/players/slug/${slug}?teamType=curr`, key);
     if (upstream.status === 404) {
       res.setHeader("cache-control", "public, max-age=0, s-maxage=3600");
       res.status(404).json({ error: "Player not found" });

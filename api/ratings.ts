@@ -8,7 +8,9 @@
 // caches the response for 6 hours, so the free tier's 500 requests/hour is
 // never a concern no matter how many people visit. 2K ratings change weekly.
 
-const UPSTREAM = "https://api.nba2kapi.com/api/players/bulk?teamType=curr";
+import { fetch2k } from "./_nba2k.js";
+
+const UPSTREAM = "/api/players/bulk?teamType=curr";
 
 interface ApiPlayer {
   name: string;
@@ -61,7 +63,7 @@ export default async function handler(_req: unknown, res: Res) {
   }
 
   try {
-    const upstream = await fetch(UPSTREAM, { headers: { "X-API-Key": key } });
+    const upstream = await fetch2k(UPSTREAM, key);
     if (!upstream.ok) {
       res.status(502).json({ error: `2K API responded ${upstream.status}` });
       return;
